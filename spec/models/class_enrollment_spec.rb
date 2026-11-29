@@ -320,6 +320,39 @@ RSpec.describe ClassEnrollment, type: :model do
           expect(deliveries.last.subject).not_to eq("Inscrição de M01 - ana na turma Alquimia - 2026/2 foi realizada")
         end
       end
+
+      it "should send email to every professor of a class with two professors" do
+        @destroy_later << student = FactoryBot.create(:student, name: "ana")
+        @destroy_later << professor_a = FactoryBot.create(:professor, name: "professor a", email: "professor.a@example.com")
+        @destroy_later << professor_b = FactoryBot.create(:professor, name: "professor b", email: "professor.b@example.com")
+        @destroy_later << course = FactoryBot.create(:course, name: "Alquimia")
+        @destroy_later << course_class = FactoryBot.create(:course_class, professors: [professor_a, professor_b], course: course, year: 2026, semester: 2)
+        @destroy_later << enrollment = FactoryBot.create(:enrollment, student: student, enrollment_number: "M01")
+        @destroy_later << FactoryBot.create(:class_schedule, year: course_class.year, semester: course_class.semester, period_start: 1.day.ago, enrollment_insert: 1.day.from_now, enrollment_remove: 1.day.from_now)
+
+        @destroy_later << FactoryBot.create(:class_enrollment, course_class: course_class, enrollment: enrollment)
+        deliveries = ActionMailer::Base.deliveries
+        expect(deliveries.last.to).to contain_exactly("professor.a@example.com", "professor.b@example.com")
+        expect(deliveries.last.subject).to eq("Inscrição de M01 - ana na turma Alquimia - 2026/2 foi realizada")
+      end
+
+      # E-mail de professor é opcional. Com um professor só e sem e-mail, o
+      # destinatário sai "" e o Notifier pula a mensagem; com dois, os vazios
+      # juntados saem ", ", que não é blank, e a entrega levanta ArgumentError
+      # por destinatário vazio, derrubando a inscrição.
+      it "should enroll in a class whose professors have no email" do
+        @destroy_later << student = FactoryBot.create(:student, name: "ana")
+        @destroy_later << professor_a = FactoryBot.create(:professor, name: "professor a", email: nil)
+        @destroy_later << professor_b = FactoryBot.create(:professor, name: "professor b", email: "")
+        @destroy_later << course = FactoryBot.create(:course, name: "Alquimia")
+        @destroy_later << course_class = FactoryBot.create(:course_class, professors: [professor_a, professor_b], course: course, year: 2026, semester: 2)
+        @destroy_later << enrollment = FactoryBot.create(:enrollment, student: student, enrollment_number: "M01")
+        @destroy_later << FactoryBot.create(:class_schedule, year: course_class.year, semester: course_class.semester, period_start: 1.day.ago, enrollment_insert: 1.day.from_now, enrollment_remove: 1.day.from_now)
+
+        expect {
+          @destroy_later << FactoryBot.create(:class_enrollment, course_class: course_class, enrollment: enrollment)
+        }.to change { ClassEnrollment.where(course_class: course_class).count }.by(1)
+      end
     end
   end
 end

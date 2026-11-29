@@ -489,5 +489,21 @@ RSpec.describe "CourseClassProfessorEscalation", type: :request do
       expect(@course_class.reload.professors.map(&:id)).to include(@professor_2.id),
         "colega removido; sobraram #{@course_class.reload.professors.map(&:name).inspect}"
     end
+
+    # Sem o próprio id na lista, o professor deixa de ser dono da turma antes de
+    # a validação rodar: professors= grava a junção na hora, e o guarda da
+    # validação (can?(:post_grades, self)) já lê a turma sem ele, sai falso e a
+    # validação nem roda. O nome vai junto para mostrar que a coluna também
+    # passa.
+    it "não entrega a turma a outro professor tirando o próprio id da lista" do
+      nome = @course_class.name
+      put course_class_path(@course_class), params: {
+        record: { professors: [@professor_3.id.to_s], name: "Turma tomada" }
+      }
+      @course_class.reload
+      expect(@course_class.professors).to contain_exactly(@professor_1, @professor_2),
+        "professores agora são #{@course_class.professors.map(&:name).inspect}"
+      expect(@course_class.name).to eq(nome)
+    end
   end
 end
