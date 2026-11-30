@@ -165,8 +165,12 @@ RSpec.describe "Falha de entrega no processo seletivo", type: :request do
       expect(flash[:alert]).to be_nil
     end
 
-    it "a carta fica marcada e nao volta no proximo envio" do
+    it "a carta fica marcada e nao sai quando o modelo e religado" do
       expect(@inscricao.letter_requests.reload.map(&:sent_email)).to eq(["rec@example.com"])
+      EmailTemplate.find_by!(name: "admissions/apply:request_letter").update!(enabled: true)
+      ActionMailer::Base.deliveries.clear
+      enviar("pessoa@example.com")
+      expect(enviados).to eq(["pessoa@example.com"])
     end
   end
 
