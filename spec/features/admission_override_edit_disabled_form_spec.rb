@@ -143,7 +143,16 @@ RSpec.describe "Candidatura: edicao administrativa com formulario desabilitado",
         }
       }
     end
+    # Campo depois da lista, com script que registra validacao no ready.
+    fields["Bolsa"] = {
+      field_type: Admissions::FormField::RADIO,
+      configuration: { "required" => true, "values" => ["Sim", "Nao"] }
+    }
     setup_application_with(fields)
+  end
+
+  def script_do_campo_seguinte_rodou?
+    page.evaluate_script("Object.values(window.customFormValidations).flat().length") == 1
   end
 
   def habilitar_e_conferir_campo_liberado
@@ -164,9 +173,21 @@ RSpec.describe "Candidatura: edicao administrativa com formulario desabilitado",
     habilitar_e_conferir_campo_liberado
   end
 
+  it "controle: o script do campo depois da lista com opcoes roda" do
+    string_e_caixas(sql_das_opcoes: "SELECT 'Uma' UNION SELECT 'Outra'")
+    open_override_edit
+    expect(script_do_campo_seguinte_rodou?).to be true
+  end
+
   it "o toggle libera o formulario com a lista de caixas sem opcao nenhuma" do
     string_e_caixas(sql_das_opcoes: "SELECT 'Nenhuma' WHERE 1 = 0")
     habilitar_e_conferir_campo_liberado
+  end
+
+  it "o script do campo depois da lista sem opcao nenhuma roda" do
+    string_e_caixas(sql_das_opcoes: "SELECT 'Nenhuma' WHERE 1 = 0")
+    open_override_edit
+    expect(script_do_campo_seguinte_rodou?).to be true
   end
 
   # O formulario vem desabilitado do servidor e so o toggle o libera. Um script
