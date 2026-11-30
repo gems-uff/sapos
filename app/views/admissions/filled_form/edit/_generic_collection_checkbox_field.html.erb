@@ -53,6 +53,14 @@ $(document).ready(function() {
 
   <%# O minimo nao depende do maximo: o servidor o confere sempre. %>
   <% if configuration["minselection"].to_i >= 1 %>
+    // Mudou a selecao, a mensagem do envio anterior deixa de valer (com
+    // maximo, o check_count tambem a limpa).
+    $("#<%= collection_id %> input:checkbox").change(function() {
+      let input = $("#<%= collection_id %> input").get(1)
+      if (input) {
+        input.setCustomValidity("");
+      }
+    })
     window.customFormValidations["<%= filled_class %>"].push(function() {
       let hidden_input = $("#<%= collection_id %> input[type=hidden]").get(0)
       if (hidden_input.matches(":disabled")) {

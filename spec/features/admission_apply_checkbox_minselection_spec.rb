@@ -46,4 +46,29 @@ RSpec.describe "Admission apply: mínimo do Checkbox Múltiplo no navegador", ty
     check "B"
     expect(validacoes_aprovam).to be true
   end
+
+  def mensagem_da_caixa
+    page.evaluate_script(<<~JS)
+      Array.from(document.querySelectorAll("input[type=checkbox]"))
+        .map(function (i) { return i.validationMessage; }).join("")
+    JS
+  end
+
+  it "sem máximo, marcar a segunda opção limpa a mensagem do mínimo" do
+    abrir_com({})
+    check "A"
+    validacoes_aprovam
+    expect(mensagem_da_caixa).not_to be_empty
+    check "B"
+    expect(mensagem_da_caixa).to be_empty
+  end
+
+  # O clique no botao, e nao a chamada direta, e o caminho do candidato.
+  it "sem máximo, o botão de enviar confere o mínimo" do
+    abrir_com({})
+    check "A"
+    find("#submit").click
+    expect(page).to have_current_path(/apply\/new/)
+    expect(mensagem_da_caixa).not_to be_empty
+  end
 end
