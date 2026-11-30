@@ -80,13 +80,17 @@ engana quem a lê hoje.
   cada worker sorteia a ordem só sobre os seus arquivos: a seed sozinha não
   repete a ordem que falhou. O resumo transcreve o comando do worker que
   falhou; rode-o em serial, e o `--bisect` sobre ele.
-- **Uma rodada de testes por vez no mesmo checkout.** O `db/test.sqlite3` é
-  um arquivo só, e duas rodadas simultâneas nele se travam: a suíte e um
-  `/code-review` ou subagente que roda specs para conferir achados, ou duas
-  suítes. `SQLite3::BusyException: database is locked` derruba exemplos ao
-  acaso nas duas, e o revisor confirma ou descarta achado por uma falha que
-  não vem do código. Rode a suíte antes ou depois do review, nunca durante.
-  Rodada paralela de verdade vai para outro worktree, que tem banco próprio.
+- **Uma rodada de testes por vez sobre o mesmo banco de teste.** O
+  `db/test.sqlite3` é um arquivo só, e duas rodadas simultâneas nele se
+  travam: a suíte e um `/code-review` ou subagente que roda specs para
+  conferir achados, ou duas suítes. `SQLite3::BusyException: database is
+  locked` derruba exemplos ao acaso nas duas, e o revisor confirma ou
+  descarta achado por uma falha que não vem do código. Não dispare a suíte
+  enquanto um review roda; o review, sozinho, roda specs normalmente. Para
+  rodar em paralelo, dê banco próprio à segunda rodada: `TEST_ENV_NUMBER=2`
+  usa o `db/test2.sqlite3` (carregue-o antes com `RAILS_ENV=test
+  TEST_ENV_NUMBER=2 rake db:schema:load`), ou outro worktree, preparado como
+  a skill `revisar-pr` descreve.
 - **Vermelho logo depois de trocar de ramo pode ser o banco de teste velho.** O
   `maintain_test_schema!` não recarrega o `db/test.sqlite3` quando a troca de
   ramo muda o esquema, então ele fica com as colunas do ramo anterior e o
