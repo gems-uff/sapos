@@ -370,7 +370,7 @@ jobs:
         run: |
           repetidos=$(cat partes/*/tmp/parallel_runtime_rspec.log | sed 's/:[^:]*$//' | sort | uniq -d)
           if [ -n "$repetidos" ]; then
-            echo "::error title=RSpec (chrome)::arquivos rodados em mais de uma maquina: $repetidos"
+            echo "::error title=RSpec (chrome)::arquivos rodados em mais de uma maquina: $(echo $repetidos)"
             exit 1
           fi
           bash .github/scripts/rspec-summary.sh "chrome, todas as maquinas" \
@@ -388,8 +388,17 @@ jobs:
           path: tmp/parallel_runtime_rspec.log
           key: parallel-runtime-chrome-${{ github.run_id }}-${{ github.run_attempt }}
 
+      # Uma maquina sem resultset faria a cobertura publicada cobrir so as
+      # outras, com o job verde: o glob simplesmente a deixaria de fora.
       - name: Join the coverage
-        run: bundle exec ruby .github/scripts/collate-coverage.rb partes/*/coverage/.resultset.json
+        run: |
+          for parte in partes/*/; do
+            if [ ! -s "${parte}coverage/.resultset.json" ]; then
+              echo "::error title=Cobertura::sem coverage/.resultset.json em $parte"
+              exit 1
+            fi
+          done
+          bundle exec ruby .github/scripts/collate-coverage.rb partes/*/coverage/.resultset.json
 
       - name: Publish code coverage
         uses: qltysh/qlty-action/coverage@v1

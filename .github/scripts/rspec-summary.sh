@@ -78,7 +78,9 @@ fi
   else
     echo "- exemplos: $exemplos (piso $piso)"
   fi
-  for linha in "${linhas[@]}"; do
+  # A forma ${a[@]+...} porque, com set -u, o bash anterior ao 4.4 (o do
+  # macOS) trata a lista vazia como variavel nao definida.
+  for linha in ${linhas[@]+"${linhas[@]}"}; do
     echo "- resumo: \`$linha\`"
   done
   echo "- seed: \`${seed:-desconhecida}\`"
@@ -102,7 +104,20 @@ fi
   fi
 } >>"$resumo"
 
+# Comando de workflow: "%", quebra de linha, e na propriedade tambem "," e
+# ":", saem codificados, senao a anotacao chega truncada.
+codificar() {
+  local s=${1//'%'/%25}
+  s=${s//$'\r'/%0D}
+  s=${s//$'\n'/%0A}
+  if [ "${2:-}" = propriedade ]; then
+    s=${s//,/%2C}
+    s=${s//:/%3A}
+  fi
+  printf '%s' "$s"
+}
+
 if [ -n "$problema" ]; then
-  echo "::error title=RSpec ($rotulo)::$problema"
+  echo "::error title=$(codificar "RSpec ($rotulo)" propriedade)::$(codificar "$problema")"
   exit 1
 fi

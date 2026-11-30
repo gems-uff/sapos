@@ -14,6 +14,10 @@ require "simplecov"
 require "simplecov-cobertura"
 
 abort "uso: collate-coverage.rb RESULTSET..." if ARGV.empty?
+# O simplecov le resultset ausente ou vazio como {}, e a cobertura sairia so
+# das outras maquinas, sem erro.
+vazios = ARGV.reject { |caminho| File.size?(caminho) }
+abort "resultset ausente ou vazio: #{vazios.join(" ")}" if vazios.any?
 
 SimpleCov.collate(ARGV, "rails") do
   formatter SimpleCov::Formatter::CoberturaFormatter
