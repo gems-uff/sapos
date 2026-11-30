@@ -19,35 +19,42 @@ function runFilledFormValidations(container) {
         console.error(error);
       }
       if (!valid) {
-        // A validacao propria deixa a mensagem no campo (setCustomValidity).
-        revealHiddenInvalidField(container, function(field) { return field.validity.customError; });
+        // As validacoes rodam na ordem da pagina e limpam a propria mensagem
+        // quando passam: o primeiro campo com mensagem e o que reprovou agora.
+        // Um campo adiante pode guardar a de um envio anterior.
+        revealFirstInvalidField(container, function(field) { return field.validity.customError; });
         return false;
       }
     }
   }
   // As proprias passaram; o navegador ainda confere required, padrao e tipo,
-  // mas nao mostra a mensagem de campo escondido.
-  return !revealHiddenInvalidField(container, function() { return true; });
+  // e mostra a mensagem do primeiro campo invalido, se ele estiver visivel.
+  return !revealFirstInvalidField(container, function() { return true; });
 }
 
-// Abre as areas recolhidas em volta do primeiro campo invalido escondido que
-// `accept` aceita e mostra a mensagem dele. true se achou um.
-function revealHiddenInvalidField(container, accept) {
+// Se o primeiro campo invalido que `accept` aceita esta escondido so por
+// areas recolhidas, abre as areas e mostra a mensagem dele: true. Campo
+// visivel, ou escondido por outra coisa (linha removida pelo cocoon, widget),
+// fica como esta: false.
+function revealFirstInvalidField(container, accept) {
   let field = $(container).find("input, select, textarea").filter(function() {
-    return !this.disabled && this.willValidate && !this.validity.valid &&
-      !$(this).is(":visible") && accept(this);
+    return !this.disabled && this.willValidate && !this.validity.valid && accept(this);
   }).get(0);
-  if (!field) {
+  if (!field || $(field).is(":visible")) {
     return false;
   }
-  $(field).parents().filter(function() { return this.style.display === "none"; }).each(function() {
-    // O link "Mostrar" da area fica no titulo logo antes dela (toggable_area).
-    let link = $(this).prev().find("a.visibility-toggle");
-    $(this).show();
-    link.html(link.data("hide"));
-  });
-  if ($(field).is(":visible")) {
-    field.reportValidity();
+  // A area recolhivel tem, no titulo logo antes dela, o link "Mostrar"
+  // (toggable_area).
+  let hidden = $(field).parents().filter(function() { return this.style.display === "none"; });
+  let links = hidden.map(function() { return $(this).prev().find("a.visibility-toggle").get(0); });
+  if (links.length !== hidden.length) {
+    return false;
   }
+  hidden.show();
+  links.each(function() { $(this).html($(this).data("hide")); });
+  if (!$(field).is(":visible")) {
+    return false;
+  }
+  field.reportValidity();
   return true;
 }

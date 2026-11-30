@@ -97,11 +97,12 @@
     // So o botao deste formulario: com duas edicoes abertas na lista, o de
     // outra candidatura nao roda as validacoes desta.
     $("#<%= subid %>").closest("form").find(".submit").click(function(e){
-      window.onbeforeunload = null;
       if (!runFilledFormValidations($("#<%= subid %>"))) {
         e.preventDefault();
         return false;
       }
+      // So o envio que segue desliga o aviso de saida da pagina.
+      window.onbeforeunload = null;
     })
   });
 </script>

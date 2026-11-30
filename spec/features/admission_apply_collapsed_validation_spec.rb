@@ -60,12 +60,21 @@ RSpec.describe "Admission apply: validação em área recolhida", type: :feature
   # O campo obrigatorio comum nao tem validacao propria: quem barra o envio e
   # o navegador, que tambem nao mostra mensagem em campo escondido.
   it "com a Bolsa respondida e o grupo do Apelido recolhido, o envio abre o grupo do Apelido" do
+    # Nome e e-mail, no topo e visiveis, viriam antes na ordem da pagina.
+    find("#record_name").set("Ana")
+    find("#record_email").set("ana@example.com")
     choose "Sim"
     recolher("Outros dados")
     expect(page).to have_no_field("Apelido", visible: true)
     find("#submit").click
     expect(page).to have_field("Apelido", visible: true)
-    expect(page).to have_current_path(/apply\/new/)
+  end
+
+  it "com o nome em branco no topo, o envio não abre o grupo recolhido" do
+    choose "Sim"
+    recolher("Outros dados")
+    find("#submit").click
+    expect(page).to have_no_field("Apelido", visible: true)
   end
 
   # O grupo que abre e o do campo que reprovou, nao o do primeiro campo

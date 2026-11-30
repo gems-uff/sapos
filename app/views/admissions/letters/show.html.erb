@@ -79,11 +79,12 @@
   $(document).ready(function() {
     // As validacoes que o template registra, como no formulario de inscricao.
     $("#submit").click(function(e){
-      window.onbeforeunload = null;
       if (!runFilledFormValidations($(this).closest("form"))) {
         e.preventDefault();
         return false;
       }
+      // So o envio que segue desliga o aviso de saida da pagina.
+      window.onbeforeunload = null;
     })
   });
 </script>
