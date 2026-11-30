@@ -98,18 +98,9 @@
     // outra candidatura nao roda as validacoes desta.
     $("#<%= subid %>").closest("form").find(".submit").click(function(e){
       window.onbeforeunload = null;
-      for (let filled_id_def of $("#<%= subid %> .filled-form-html-id")) {
-        let filled_id = $(filled_id_def).text().trim()
-        for (let validation of window.customFormValidations[filled_id]) {
-          try {
-            if (!validation()) {
-              e.preventDefault();
-              return false;
-            }
-          } catch (error) {
-            console.error(error)
-          }
-        }
+      if (!runFilledFormValidations($("#<%= subid %>"))) {
+        e.preventDefault();
+        return false;
       }
     })
   });
