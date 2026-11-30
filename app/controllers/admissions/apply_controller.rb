@@ -91,8 +91,10 @@ class Admissions::ApplyController < Admissions::ProcessBaseController
       email_change = email_change_message
       emails << email_change if email_change
       undelivered = Notifier.send_emails(notifications: emails)
+      # Com o modelo desabilitado a instalacao escolheu nao mandar o pedido: a
+      # carta fica marcada, como antes da #755, e nao entra no aviso de falha.
       unsent_letters = letters.filter_map do |letter_request, message|
-        next letter_request unless delivered?(message, undelivered)
+        next letter_request unless message[:skip_message] || delivered?(message, undelivered)
 
         letter_request.update(sent_email: letter_request.email)
         nil

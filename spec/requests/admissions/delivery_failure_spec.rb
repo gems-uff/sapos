@@ -146,6 +146,30 @@ RSpec.describe "Falha de entrega no processo seletivo", type: :request do
     expect(flash[:alert]).to include("Rec (rec@example.com)")
   end
 
+  context "com o modelo do pedido de carta desabilitado pela instalacao" do
+    # Modelo desabilitado e escolha de quem administra, nao falha de entrega:
+    # a carta nao sai, e a tela nao diz que o sistema falhou nem a deixa
+    # pendente para sair de uma vez quando o modelo for religado.
+    before(:each) do
+      FactoryBot.create(:email_template, name: "admissions/apply:request_letter",
+        to: "{{ letter_request.email }}", subject: "Carta", body: "Pedido", enabled: false)
+      enviar("pessoa@example.com", cartas: carta)
+    end
+
+    it "controle: o pedido de carta nao sai" do
+      expect(enviados).to eq(["pessoa@example.com"])
+    end
+
+    it "a tela nao acusa falha de entrega" do
+      expect(flash[:notice]).to eq(I18n.t("admissions.apply.update.edit_notice"))
+      expect(flash[:alert]).to be_nil
+    end
+
+    it "a carta fica marcada e nao volta no proximo envio" do
+      expect(@inscricao.letter_requests.reload.map(&:sent_email)).to eq(["rec@example.com"])
+    end
+  end
+
   it "o candidato nao recebe erro 500 quando a entrega falha" do
     @falhar = true
     enviar("nova@example.com")
