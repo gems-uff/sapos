@@ -60,10 +60,18 @@ RSpec.describe "Candidatura: edicao administrativa com formulario desabilitado",
   end
 
   def open_override_edit
+    visit_candidate_list
+    open_override_edit_on_list
+  end
+
+  def visit_candidate_list
     visit admission_applications_path(
       admission_process_id: @process.id, admission_phase_id: @phase.id,
       simple_view: "1"
     )
+  end
+
+  def open_override_edit_on_list
     within(find("tr", text: @application.name)) do
       find(".advanced-config").click
       find(".edit-override").click
@@ -161,6 +169,46 @@ RSpec.describe "Candidatura: edicao administrativa com formulario desabilitado",
   it "o toggle libera o formulario com a lista de caixas sem opcao nenhuma" do
     string_e_caixas(sql_das_opcoes: "SELECT 'Nenhuma' WHERE 1 = 0")
     habilitar_e_conferir_campo_liberado
+  end
+
+  # O formulario vem desabilitado do servidor e so o toggle o libera. Um script
+  # de outra parte da pagina que falhe nao pode tirar o toggle de servico.
+  it "o toggle libera o formulario mesmo com um script anterior da pagina quebrado" do
+    string_e_caixas(sql_das_opcoes: nil)
+    visit_candidate_list
+    page.execute_script("try { $(function () { throw new Error('script quebrado'); }); } catch (e) {}")
+    open_override_edit_on_list
+    within(edit_div_selector) do
+      check "Habilitar formulário nesta submissão"
+    end
+    expect(field_input("Nome social", "input[type=text]")).not_to be_disabled
+  end
+
+  context "com escolaridade" do
+    before(:each) do
+      setup_application("Formacao", {
+        field_type: Admissions::FormField::SCHOLARITY,
+        configuration: { "values" => ["Graduação"], "statuses" => ["Completo"] }
+      })
+      open_override_edit
+    end
+
+    def itens = all("#{edit_div_selector} .scholarity", visible: true)
+
+    it "controle: com o formulario desligado, adicionar formacao nao acrescenta item" do
+      antes = itens.size
+      within(edit_div_selector) { click_link "Adicionar formação" }
+      expect(itens.size).to eq(antes)
+    end
+
+    it "controle: com o formulario ligado, adicionar formacao acrescenta item" do
+      antes = itens.size
+      within(edit_div_selector) do
+        check "Habilitar formulário nesta submissão"
+        click_link "Adicionar formação"
+      end
+      expect(page).to have_css("#{edit_div_selector} .scholarity", visible: true, count: antes + 1)
+    end
   end
 
   it "mantem o asterisco vermelho no rotulo do campo obrigatorio" do
