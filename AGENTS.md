@@ -332,6 +332,11 @@ cada uma explica o porquê no próprio cabeçalho:
   O método redefinido mantém a visibilidade da gem: público, ele vira ação em
   todo controller que inclui o módulo, e o
   `spec/config/initializer_action_methods_spec.rb` acusa.
+- active_scaffold, id de campo de formulário: `active_scaffold_input_id.rb`
+  (`prepend` em `Helpers::FormColumnHelpers#active_scaffold_input_options`).
+  O id que a gem gera passa pelo `clean_id` dela: só letra, dígito, `-` e
+  `_`. O id que a view passa em `options` fica como veio.
+  `spec/requests/scaffold_input_id_from_url_spec.rb` cobra isso.
 - active_scaffold, filtro da lista vindo da URL:
   `active_scaffold_list_url_columns.rb` (`prepend` em
   `ActiveScaffold::Actions::Core#conditions_from_params`). A gem filtra a
