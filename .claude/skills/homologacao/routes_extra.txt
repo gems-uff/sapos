@@ -68,3 +68,11 @@
 # varredura estatica registra so a casca -- 1,4 KB de texto, sem uma data. O
 # rotulo com o periodo aparece em /admission_processes/4/complete_pdf, que ja
 # esta no routes_binary.txt.
+
+# Ordenacao da lista de candidaturas pela Situacao, que monta SQL com o usuario
+# logado. Quebrada, responde 500. A ordem certa se confere no screenshot: na
+# descendente, as pendentes de quem esta logado no topo.
+# FICAM POR ULTIMO: o active_scaffold guarda a ordenacao na sessao, e as
+# listas de candidaturas capturadas depois sairiam ordenadas por ela.
+/admission_applications?sort=status&sort_direction=asc
+/admission_applications?sort=status&sort_direction=desc
