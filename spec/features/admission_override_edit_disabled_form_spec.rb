@@ -126,12 +126,10 @@ RSpec.describe "Candidatura: edicao administrativa com formulario desabilitado",
     expect(page).to have_no_selector(edit_div_selector)
   end
 
-  # O toggle so ganha o handler no $(document).ready do _filled_form_template,
-  # que roda depois do ready de cada campo. No jQuery 1.x, uma excecao num
-  # ready deixa a fila de callbacks travada, e os seguintes nao rodam: com o
-  # <fieldset disabled> vindo do servidor, o formulario ficaria preso
-  # desabilitado. Uma lista de caixas cujas opcoes vem de SQL pode chegar sem
-  # opcao nenhuma, e o check_count dela nao pode estourar.
+  # Uma lista de caixas cujas opcoes vem de SQL pode chegar sem opcao nenhuma,
+  # e o check_count dela nao pode estourar: no jQuery 1.x, uma excecao num
+  # ready trava a fila, e os scripts dos campos seguintes nao rodam. O toggle
+  # do formulario nao depende dessa fila (handler delegado).
   def string_e_caixas(sql_das_opcoes:)
     fields = {
       "Nome social" => Admissions::FormField::STRING
