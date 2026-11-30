@@ -6,9 +6,7 @@
 require "spec_helper"
 
 # Issue #703: o script do local acha os campos do item pelo id dele, e id
-# repetido entre dois itens grava num a juncao dos locais dos dois. O id saia
-# de um sorteio entre 10000 valores; o stub repete esse sorteio para provar
-# que ele deixou de decidir o id.
+# repetido entre dois itens grava num a juncao dos locais dos dois.
 
 RSpec.describe "Escolaridade com id de item repetido", type: :feature, js: true do
   before(:each) do
@@ -39,17 +37,18 @@ RSpec.describe "Escolaridade com id de item repetido", type: :feature, js: true 
     expect(page).to have_no_current_path(/edit/)
   end
 
-  it "grava em cada item o próprio local, mesmo com o sorteio antigo repetido" do
-    allow(Random).to receive(:rand).and_call_original
-    allow(Random).to receive(:rand).with(10000).and_return(4242)
+  # Id repetido junta os locais; o formato prende o id a 64 bits sorteados,
+  # longe do sorteio entre 10000 valores que repetia.
+  it "dá a cada item um id próprio, de 64 bits" do
+    visit edit_admission_apply_path(admission_id: @process.simple_id, id: @application.token)
+    ids = all("ol.scholarity", visible: :all).map { |item| item[:id] }
 
-    reenviar_sem_mudar
-
-    expect(@graduacao.reload.location).to eq "Niteroi, RJ"
-    expect(@mestrado.reload.location).to eq "Campinas, SP"
+    expect(ids.size).to eq 2
+    expect(ids.uniq.size).to eq 2
+    expect(ids).to all(match(/\Ascholarity-item-\h{16}\z/))
   end
 
-  it "controle: sem sorteio igual, cada item fica com o próprio local" do
+  it "cada item fica com o próprio local ao reenviar" do
     reenviar_sem_mudar
 
     expect(@graduacao.reload.location).to eq "Niteroi, RJ"
