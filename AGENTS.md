@@ -80,6 +80,13 @@ engana quem a lê hoje.
   cada worker sorteia a ordem só sobre os seus arquivos: a seed sozinha não
   repete a ordem que falhou. O resumo transcreve o comando do worker que
   falhou; rode-o em serial, e o `--bisect` sobre ele.
+- **Uma rodada de testes por vez no mesmo checkout.** O `db/test.sqlite3` é
+  um arquivo só, e duas rodadas simultâneas nele se travam: a suíte e um
+  `/code-review` ou subagente que roda specs para conferir achados, ou duas
+  suítes. `SQLite3::BusyException: database is locked` derruba exemplos ao
+  acaso nas duas, e o revisor confirma ou descarta achado por uma falha que
+  não vem do código. Rode a suíte antes ou depois do review, nunca durante.
+  Rodada paralela de verdade vai para outro worktree, que tem banco próprio.
 - **Vermelho logo depois de trocar de ramo pode ser o banco de teste velho.** O
   `maintain_test_schema!` não recarrega o `db/test.sqlite3` quando a troca de
   ramo muda o esquema, então ele fica com as colunas do ramo anterior e o
