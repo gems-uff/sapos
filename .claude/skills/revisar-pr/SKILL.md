@@ -166,6 +166,12 @@ fechar o passo 6: dentro dele ela derruba a precondição de árvore limpa da
 `release`, e esquecida acumula uma por PR — a `release` confere `git status`,
 nunca `git worktree list`.
 
+**O relato ao mantenedor abre pelo assunto, não pelos achados.** PR de várias
+rodadas chega a ele meses depois da issue, e as decisões que vêm em seguida pedem
+contexto que ele não tem à mão. Antes da triagem, em poucas linhas e em linguagem
+comum: onde o defeito aparece para quem usa (tela, ação, sintoma), por que
+acontecia, e o que o PR muda, parte por parte. Termo técnico, só definido na hora.
+
 ## 4. De quem é o conserto?
 
 É a decisão central da skill, e ela tem quatro saídas.
