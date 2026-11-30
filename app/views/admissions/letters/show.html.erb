@@ -77,8 +77,22 @@
 
 <script>
   $(document).ready(function() {
+    // As validacoes que o template registra, como no formulario de inscricao.
     $("#submit").click(function(e){
       window.onbeforeunload = null;
+      for (let filled_id_def of $(this).closest("form").find(".filled-form-html-id")) {
+        let filled_id = $(filled_id_def).text().trim()
+        for (let validation of window.customFormValidations[filled_id]) {
+          try {
+            if (!validation()) {
+              e.preventDefault();
+              return false;
+            }
+          } catch (error) {
+            console.error(error)
+          }
+        }
+      }
     })
   });
 </script>
