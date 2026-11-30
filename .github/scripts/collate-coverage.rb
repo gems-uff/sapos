@@ -15,8 +15,15 @@ require "simplecov-cobertura"
 
 abort "uso: collate-coverage.rb RESULTSET..." if ARGV.empty?
 # O simplecov le resultset ausente ou vazio como {}, e a cobertura sairia so
-# das outras maquinas, sem erro.
-vazios = ARGV.reject { |caminho| File.size?(caminho) }
+# das outras maquinas, sem erro. Vale tambem para o arquivo que contem {}.
+require "json"
+vazios = ARGV.reject do |caminho|
+  File.size?(caminho) && JSON.parse(File.read(caminho)).values.any? do |entrada|
+    entrada.is_a?(Hash) && !entrada["coverage"].to_h.empty?
+  end
+rescue JSON::ParserError
+  false
+end
 abort "resultset ausente ou vazio: #{vazios.join(" ")}" if vazios.any?
 
 SimpleCov.collate(ARGV, "rails") do

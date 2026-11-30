@@ -86,11 +86,16 @@ fi
   echo "- seed: \`${seed:-desconhecida}\`"
   [ -n "$problema" ] && echo "- **falhou:** $problema"
   echo
-  echo "Reproduzir localmente:"
-  echo '```'
-  echo "$reproduzir --seed ${seed:-0}"
-  echo "$reproduzir --seed ${seed:-0} --bisect   # se for dependencia de ordem"
-  echo '```'
+  # Sem seed no log nao ha ordem a repetir: "--seed 0" seria outra ordem.
+  if [ -n "$seed" ]; then
+    echo "Reproduzir localmente:"
+    echo '```'
+    echo "$reproduzir --seed $seed"
+    echo "$reproduzir --seed $seed --bisect   # se for dependencia de ordem"
+    echo '```'
+  else
+    echo "Sem seed no log: a ordem desta rodada nao se reproduz."
+  fi
   # Com o parallel_rspec, a ordem que falhou e a de um worker sobre o seu
   # subconjunto de arquivos, e a suite inteira com a mesma seed nao a repete.
   # O --verbose-rerun-command imprime o comando exato de cada worker que

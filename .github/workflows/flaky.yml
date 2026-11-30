@@ -59,7 +59,7 @@ jobs:
       - name: Registrar a contagem e a seed
         if: ${{ !cancelled() }}
         run: |
-          bash .github/scripts/rspec-summary.sh "trial ${{ matrix.trial }}" "bundle exec rspec" \
+          bash .github/scripts/rspec-summary.sh "chrome, trial ${{ matrix.trial }}" "SELENIUM_BROWSER=chrome bundle exec rspec" \
             "test-log-trial-${{ matrix.trial }}.log"
 
       - name: Upload logs
