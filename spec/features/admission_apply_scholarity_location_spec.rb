@@ -5,11 +5,10 @@
 
 require "spec_helper"
 
-# Reproducao da issue #703, que ainda nao foi consertada: o exemplo dela esta
-# marcado como pending e falha hoje sem deixar a suite vermelha. Quando o
-# conserto chegar ele passa, e o RSpec acusa o pending que deixou de falhar --
-# e a hora de tirar a marca. O controle nao e pending: e ele que prova que o
-# cenario monta, e que o pending falha pela issue e nao por outro motivo.
+# Issue #703: o script do local acha os campos do item pelo id dele, e id
+# repetido entre dois itens grava num a juncao dos locais dos dois. O id saia
+# de um sorteio entre 10000 valores; o stub repete esse sorteio para provar
+# que ele deixou de decidir o id.
 
 RSpec.describe "Escolaridade com id de item repetido", type: :feature, js: true do
   before(:each) do
@@ -40,7 +39,7 @@ RSpec.describe "Escolaridade com id de item repetido", type: :feature, js: true 
     expect(page).to have_no_current_path(/edit/)
   end
 
-  it "grava em cada item o próprio local, mesmo com ids sorteados iguais", pending: "issue #703" do
+  it "grava em cada item o próprio local, mesmo com o sorteio antigo repetido" do
     allow(Random).to receive(:rand).and_call_original
     allow(Random).to receive(:rand).with(10000).and_return(4242)
 

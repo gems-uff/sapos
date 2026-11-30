@@ -1,5 +1,5 @@
 <%
-  sid = "scholarity-item-#{Random.rand(10000)}"
+  sid = "scholarity-item-#{SecureRandom.hex(8)}"
   first_year = 100.years.ago.year
   last_year = 10.years.from_now.year
 

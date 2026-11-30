@@ -1,5 +1,5 @@
 <%
-  sid = "scholarity-#{Random.rand(10000)}"
+  sid = "scholarity-#{SecureRandom.hex(8)}"
   form_field = field.object.form_field
   local_options = {
     configuration: configuration,
