@@ -166,6 +166,12 @@ fechar o passo 6: dentro dele ela derruba a precondição de árvore limpa da
 `release`, e esquecida acumula uma por PR — a `release` confere `git status`,
 nunca `git worktree list`.
 
+**O relato ao mantenedor abre pelo assunto, não pelos achados.** PR de várias
+rodadas chega a ele meses depois da issue, e as decisões que vêm em seguida pedem
+contexto que ele não tem à mão. Antes da triagem, em poucas linhas e em linguagem
+comum: onde o defeito aparece para quem usa (tela, ação, sintoma), por que
+acontecia, e o que o PR muda, parte por parte. Termo técnico, só definido na hora.
+
 ## 4. De quem é o conserto?
 
 É a decisão central da skill, e ela tem quatro saídas.
@@ -282,9 +288,10 @@ nunca pelo código de retorno.
 
 **Vermelho num navegador só é sinal, não ruído** (`AGENTS.md`) — mas antes de
 cobrá-lo do PR, compare com a mesma perna na `main` (`gh run list --workflow
-rubyonrails.yml --branch main --limit 1`, job `test (<navegador>)`): vermelho lá
-também não é do PR. O resumo de cada perna traz a seed e o comando que a repete
-localmente. Três categorias, e a diferença importa:
+rubyonrails.yml --branch main --limit 1`, jobs `test (chrome N/M)`, um por máquina; o
+Firefox, no `firefox.yml`, que só roda por disparo manual e toda semana):
+vermelho lá também não é do PR. O resumo de cada perna traz a seed e o comando
+que a repete localmente. Três categorias, e a diferença importa:
 
 1. **Teste que supõe um navegador.** Foco, ordem de evento, tempo de animação,
    espaço e quebra de linha que cada um normaliza a seu modo: o teste afirma o
@@ -292,7 +299,7 @@ localmente. Três categorias, e a diferença importa:
 2. **Defeito que o outro navegador escondia.** JS que só um motor tolera,
    atributo que só um honra, contorno de bug de navegador que a mudança removeu
    — o `autocomplete="off"` nos hidden, que o Rails emitia por causa do Firefox.
-   É defeito de verdade, e é para isso que a matriz existe: vira reprodução que
+   É defeito de verdade, e é para isso que os dois navegadores rodam: vira reprodução que
    falha naquele navegador, pelas regras do passo 5.
 3. **Artefato do ambiente.** Driver que não casa com o navegador que o runner
    instalou, navegador atualizado entre duas execuções, timeout de
