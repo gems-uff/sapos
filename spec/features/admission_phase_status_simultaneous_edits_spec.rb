@@ -116,15 +116,19 @@ RSpec.describe "Admission phase status: edições inline simultâneas", type: :f
     expect(Admissions::FilledFormField.where(form_field_id: nil)).to be_empty
   end
 
-  it "usa um data-id diferente no widget de webcam de cada candidatura" do
+  # O widget de cada edicao monta os campos da camera so no proprio div. Com o
+  # seletor global, o de B montava no div de A um segundo conjunto, com o id
+  # de A.
+  it "monta o widget de webcam de cada candidatura só no div dela" do
     visit_candidate_list
     open_override_edit(@application_a)
     open_override_edit(@application_b)
 
-    div_a = find("#{edit_div_selector(@application_a)} .webcam-photo", visible: :all)
-    div_b = find("#{edit_div_selector(@application_b)} .webcam-photo", visible: :all)
-
-    expect(div_a["data-id"]).not_to eq(div_b["data-id"])
+    [@application_a, @application_b].each do |application|
+      div = find("#{edit_div_selector(application)} .webcam-photo", visible: :all)
+      camera_inputs = div.all("[id$='_camera_inputs']", visible: :all)
+      expect(camera_inputs.map { |inputs| inputs[:id] }).to eq(["#{div["data-id"]}_camera_inputs"])
+    end
   end
   it "habilitar o formulário de uma candidatura não libera o da outra" do
     visit_candidate_list
