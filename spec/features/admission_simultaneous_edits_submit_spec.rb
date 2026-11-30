@@ -5,11 +5,8 @@
 
 require "spec_helper"
 
-# Reproducao da issue #702, que ainda nao foi consertada: o exemplo dela esta
-# marcado como pending e falha hoje sem deixar a suite vermelha. Quando o
-# conserto chegar ele passa, e o RSpec acusa o pending que deixou de falhar --
-# e a hora de tirar a marca. O controle nao e pending: e ele que prova que o
-# cenario monta, e que o pending falha pela issue e nao por outro motivo.
+# Issue #702: com duas edicoes inline abertas, o "Atualizar" de uma nao roda
+# as validacoes da outra. O controle prova que o cenario monta.
 
 RSpec.describe "Atualizar com duas edicoes inline abertas", type: :feature, js: true do
   include AdmissionsScenarioHelpers
@@ -58,7 +55,7 @@ RSpec.describe "Atualizar com duas edicoes inline abertas", type: :feature, js: 
     wait_for_ajax
   end
 
-  it "salva A mesmo com B aberta e inválida", pending: "issue #702" do
+  it "salva A mesmo com B aberta e inválida" do
     abrir_as_duas(habilitar_b: true)
     atualizar(@a)
     expect(page).to have_no_selector(edit_div(@a))
