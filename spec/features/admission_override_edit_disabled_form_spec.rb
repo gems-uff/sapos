@@ -41,9 +41,11 @@ RSpec.describe "Candidatura: edicao administrativa com formulario desabilitado",
   end
 
   def setup_application(field_name, field_definition)
-    @template = create_admission_template("Inscricao", {
-      field_name => field_definition
-    })
+    setup_application_with(field_name => field_definition)
+  end
+
+  def setup_application_with(fields)
+    @template = create_admission_template("Inscricao", fields)
     @process = create_closed_admission_process(
       @template, simple_url: "desabilitado-#{SecureRandom.hex(4)}"
     )
@@ -114,6 +116,51 @@ RSpec.describe "Candidatura: edicao administrativa com formulario desabilitado",
     submit_override_edit
 
     expect(page).to have_no_selector(edit_div_selector)
+  end
+
+  # O toggle so ganha o handler no $(document).ready do _filled_form_template,
+  # que roda depois do ready de cada campo. No jQuery 1.x, uma excecao num
+  # ready deixa a fila de callbacks travada, e os seguintes nao rodam: com o
+  # <fieldset disabled> vindo do servidor, o formulario ficaria preso
+  # desabilitado. Uma lista de caixas cujas opcoes vem de SQL pode chegar sem
+  # opcao nenhuma, e o check_count dela nao pode estourar.
+  def string_e_caixas(sql_das_opcoes:)
+    fields = {
+      "Nome social" => Admissions::FormField::STRING
+    }
+    unless sql_das_opcoes.nil?
+      fields["Areas"] = {
+        field_type: Admissions::FormField::COLLECTION_CHECKBOX,
+        configuration: {
+          "values_use_sql" => "1", "values_sql" => sql_das_opcoes,
+          "maxselection" => 1
+        }
+      }
+    end
+    setup_application_with(fields)
+  end
+
+  def habilitar_e_conferir_campo_liberado
+    open_override_edit
+    within(edit_div_selector) do
+      check "Habilitar formulário nesta submissão"
+    end
+    expect(field_input("Nome social", "input[type=text]")).not_to be_disabled
+  end
+
+  it "controle: o toggle libera o formulario sem a lista de caixas" do
+    string_e_caixas(sql_das_opcoes: nil)
+    habilitar_e_conferir_campo_liberado
+  end
+
+  it "controle: o toggle libera o formulario com a lista de caixas com opcoes" do
+    string_e_caixas(sql_das_opcoes: "SELECT 'Uma' UNION SELECT 'Outra'")
+    habilitar_e_conferir_campo_liberado
+  end
+
+  it "o toggle libera o formulario com a lista de caixas sem opcao nenhuma" do
+    string_e_caixas(sql_das_opcoes: "SELECT 'Nenhuma' WHERE 1 = 0")
+    habilitar_e_conferir_campo_liberado
   end
 
   it "mantem o asterisco vermelho no rotulo do campo obrigatorio" do

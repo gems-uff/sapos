@@ -40,8 +40,10 @@ RSpec.describe Admissions::FilledForm, type: :model do
   end
   describe "Methods" do
     describe "#erase_non_filled_file_fields" do
-      # form_field_id faz o nested attributes instanciar um FilledFormField com form_field nil.
-      # Antes da correção, field.form_field.is_file_field? estourava NoMethodError e a view devolvia 500 em vez da mensagem de validação.
+      # Uma entrada de fields_attributes sem form_field_id faz o nested
+      # attributes instanciar um FilledFormField com form_field nil, e o
+      # metodo tem de pula-lo: e no render da submissao invalida que ele roda,
+      # e o NoMethodError ali virava 500 no lugar da mensagem de validacao.
       it "não estoura quando um field não tem form_field associado" do
         filled_form.fields << Admissions::FilledFormField.new(form_field: nil)
         expect { filled_form.erase_non_filled_file_fields }.not_to raise_error
