@@ -49,3 +49,47 @@ RSpec.describe "Carta de recomendação: validação no navegador", type: :featu
     expect(@carta.filled_form.reload.is_filled).to be false
   end
 end
+
+# Issue #605: campo obrigatorio comum (sem validacao propria; quem barra e o
+# navegador) dentro de um grupo recolhido da carta. O envio abre o grupo e a
+# mensagem aparece no campo, como na inscricao.
+RSpec.describe "Carta de recomendação: validação em área recolhida", type: :feature, js: true do
+  include AdmissionsScenarioHelpers
+  include FilledFormValidationHelpers
+
+  before(:each) do
+    letter_template = create_admission_template(
+      "Carta", {
+        "Avaliacao" => Admissions::FormField::GROUP,
+        "Parecer" => { field_type: Admissions::FormField::STRING, configuration: { "required" => true } },
+      },
+      template_type: Admissions::FormTemplate::RECOMMENDATION_LETTER
+    )
+    process = FactoryBot.create(
+      :admission_process, simple_url: "carta-recolhida-#{SecureRandom.hex(4)}", letter_template: letter_template,
+      start_date: Date.current - 10.days, end_date: Date.current + 10.days
+    )
+    application = FactoryBot.create(:admission_application, admission_process: process, name: "Candidata")
+    @carta = FactoryBot.create(
+      :letter_request, admission_application: application, name: "Recomendador",
+      email: "recomendador@example.com",
+      filled_form: FactoryBot.create(:filled_form, form_template: letter_template, is_filled: false)
+    )
+    visit admission_letter_path(admission_id: process.simple_id, id: @carta.access_token)
+  end
+
+  it "controle: com o grupo aberto, o envio para no Parecer em branco" do
+    find("#submit").click
+    expect_foco_no_campo("Parecer")
+    expect(@carta.filled_form.reload.is_filled).to be false
+  end
+
+  it "com o grupo recolhido, o envio abre o grupo e mostra o Parecer em branco" do
+    within(find("h5", text: "Avaliacao")) { click_link "Ocultar" }
+    expect(page).to have_no_field("Parecer", visible: true)
+    find("#submit").click
+    expect(page).to have_field("Parecer", visible: true)
+    expect_foco_no_campo("Parecer")
+    expect(@carta.filled_form.reload.is_filled).to be false
+  end
+end
