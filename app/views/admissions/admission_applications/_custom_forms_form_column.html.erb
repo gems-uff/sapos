@@ -97,12 +97,15 @@
     // So o botao deste formulario: com duas edicoes abertas na lista, o de
     // outra candidatura nao roda as validacoes desta.
     $("#<%= subid %>").closest("form").find(".submit").click(function(e){
+      // O aviso de saida da pagina e decidido no envio, para todo formulario
+      // de template (form_widgets/filled_form_exit_warning.js): aberta na
+      // lista, esta edicao vai pelo iframe ou por AJAX, a pagina fica, e o
+      // aviso tambem; aberta como pagina inteira, o envio a descarrega, e o
+      // aviso e desligado.
       if (!runFilledFormValidations($("#<%= subid %>"))) {
         e.preventDefault();
         return false;
       }
-      // So o envio que segue desliga o aviso de saida da pagina.
-      window.onbeforeunload = null;
     })
   });
 </script>

@@ -146,9 +146,10 @@ RSpec.describe "Admission apply: área recolhida por tipo de campo", type: :feat
       expect_foco_no_campo("Apelido")
     end
 
-    it "pelo Enter no nome, o envio abre o grupo" do
+    it "pelo Enter no nome, o envio abre o grupo e o aviso de saída continua armado" do
       find("#record_name").send_keys(:enter)
       expect_foco_no_campo("Apelido")
+      expect(aviso_de_saida_armado?).to be true
     end
   end
 end
