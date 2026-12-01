@@ -330,6 +330,15 @@ dentro de `node_modules/codemirror` passa batido.
 `.gitignore` só alcança arquivo não rastreado — enquanto sugeria a quem lia que
 a pasta era descartável.
 
+O jQuery não é dependência JS nesse sentido: vem da gem `jquery-rails`, que
+traz as três séries, e quem escolhe a série é o `//= require jquery` do
+`application.js`. Trocar a série é trocar de biblioteca, não subir gem, e o
+`cocoon` depende da atual: o `cocoon.js` esconde as linhas marcadas para
+remoção em `$(document).on("ready ...")`, evento que o jQuery 3 não dispara.
+Sem ele, a formação ou o pedido de carta que o candidato removeu reaparece
+quando o servidor recusa o envio. Quem acusa são os exemplos de recusa do
+`spec/features/admission_apply_removed_row_spec.rb`.
+
 ## Parte 4 — O que a suíte verde não prova
 
 **Conteúdo de PDF e planilha está coberto** pelo golden-master de
