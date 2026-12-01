@@ -102,8 +102,11 @@ class EnrollmentRequestsController < ApplicationController
   end
   record_select(
     per_page: 10,
-    search_on: [:year, :semester, :enrollment],
-    order_by: "year DESC, semester DESC",
+    search_on: [
+      "enrollment_requests.year",
+      "enrollment_requests.semester",
+      "enrollments.enrollment_number"],
+    order_by: "enrollment_requests.year DESC, enrollment_requests.semester DESC",
     full_text_search: true
   )
 
@@ -129,6 +132,9 @@ class EnrollmentRequestsController < ApplicationController
   end
 
   protected
+    def record_select_includes
+      :enrollment
+    end
     def before_update_save(record)
       @comment = nil
       message = params[:record][:comment_message]
