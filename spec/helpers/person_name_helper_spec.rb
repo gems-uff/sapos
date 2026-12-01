@@ -6,48 +6,48 @@ require "rails_helper"
 RSpec.describe PersonNameHelper do
   def normalize(name) = described_class.normalize_name_case(name)
 
-  describe "casos de normalização" do
-    it "partícula simples" do
+  describe "casos de normalizacao" do
+    it "particula simples" do
       nome = "MARIA DA SILVA"
       esperado = "Maria da Silva"
       expect(normalize(nome)).to eq(esperado)
     end
-    it "partícula plural + sufixo" do
+    it "particula plural + sufixo" do
       nome = "JOAO CARLOS DOS SANTOS JUNIOR"
       esperado = "Joao Carlos dos Santos Junior"
       expect(normalize(nome)).to eq(esperado)
     end
-    it "acentos maiúsculos + sufixo" do
+    it "acentos maiusculos + sufixo" do
       nome = "JOSÉ DA CONCEIÇÃO NETO"
       esperado = "José da Conceição Neto"
       expect(normalize(nome)).to eq(esperado)
     end
-    it "conjunção 'e' como partícula" do
+    it "conjuncao 'e' como particula" do
       nome = "ANA MARIA DE OLIVEIRA E SOUZA"
       esperado = "Ana Maria de Oliveira e Souza"
       expect(normalize(nome)).to eq(esperado)
     end
-    it "partícula na primeira posição não minúsculiza" do
+    it "particula na primeira posicao nao minusculiza" do
       nome = "DA SILVA JOAO"
       esperado = "Da Silva Joao"
       expect(normalize(nome)).to eq(esperado)
     end
-    it "partícula árabe não entra na lista de minúsculas" do
+    it "particula arabe nao entra na lista de minusculas" do
       nome = "PEDRO EL AMIN"
       esperado = "Pedro El Amin"
       expect(normalize(nome)).to eq(esperado)
     end
-    it "apóstrofo" do
+    it "apostrofo" do
       nome = "LUIZA D'ÁVILA SANT'ANNA"
       esperado = "Luiza D'Ávila Sant'Anna"
       expect(normalize(nome)).to eq(esperado)
     end
-    it "hífen" do
+    it "hifen" do
       nome = "ANA-MARIA GOMES"
       esperado = "Ana-Maria Gomes"
       expect(normalize(nome)).to eq(esperado)
     end
-    it "caixa mista não é alterada" do
+    it "caixa mista nao e alterada" do
       nome = "Maria da Silva"
       esperado = "Maria da Silva"
       expect(normalize(nome)).to eq(esperado)
