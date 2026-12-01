@@ -7,7 +7,8 @@ require "rails_helper"
 
 # Colunas da lista que o active_scaffold ordena por metodo do modelo
 # (sort_by method:), e que nenhum exemplo ordenava (#720): ativo e
-# coorientacao na lista de orientacoes, pontos de orientacao na de professores.
+# coorientacao na lista de orientacoes, pontos de orientacao na de professores,
+# horarios da turma na de pedidos de inscricao em disciplina.
 RSpec.describe "Ordenacao por coluna calculada", type: :request do
   before(:each) do
     sign_in create_confirmed_user(
@@ -71,5 +72,23 @@ RSpec.describe "Ordenacao por coluna calculada", type: :request do
 
     expect(response).to have_http_status(:ok)
     expect(ordem("Ana Sem Pontos", "Zeca Com Pontos")).to eq(["Zeca Com Pontos", "Ana Sem Pontos"])
+  end
+
+  it "ordena os pedidos de inscricao em disciplina pelos horarios da turma" do
+    # Pelo texto que a coluna mostra: "Quarta (...)" vem antes de "Segunda (...)".
+    { "M-SEGUNDA" => "Segunda", "M-QUARTA" => "Quarta" }.each do |numero, dia|
+      turma = FactoryBot.create(:course_class)
+      FactoryBot.create(:allocation, course_class: turma, day: dia)
+      pedido = FactoryBot.create(:enrollment_request,
+        enrollment: FactoryBot.create(:enrollment, enrollment_number: numero, level: @nivel))
+      FactoryBot.create(:class_enrollment_request, enrollment_request: pedido, course_class: turma)
+    end
+
+    get class_enrollment_requests_path, params: { sort: "allocations", sort_direction: "ASC" }
+    expect(response).to have_http_status(:ok)
+    expect(ordem("M-SEGUNDA", "M-QUARTA")).to eq(["M-QUARTA", "M-SEGUNDA"])
+
+    get class_enrollment_requests_path, params: { sort: "allocations", sort_direction: "DESC" }
+    expect(ordem("M-SEGUNDA", "M-QUARTA")).to eq(["M-SEGUNDA", "M-QUARTA"])
   end
 end
