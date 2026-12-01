@@ -2,6 +2,11 @@
 // servidor num <fieldset disabled>, e a caixa "Habilitar formulario nesta
 // submissao" o liga e desliga. Handler delegado, ligado uma vez com a pagina:
 // vale para toda edicao inserida depois e nao depende dos scripts de cada uma.
+//
+// A linha removida (cocoon) aparece ou some com o formulario: so as linhas do
+// proprio fieldset (syncRemovedNestedRows, em filled_form_validations.js).
 $(document).on("change", ".filled-form-toggle", function() {
-  $("#" + $(this).data("filled-class") + "-fieldset").prop("disabled", !this.checked);
+  let fieldset = $("#" + $(this).data("filled-class") + "-fieldset");
+  fieldset.prop("disabled", !this.checked);
+  syncRemovedNestedRows(fieldset);
 });

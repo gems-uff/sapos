@@ -37,11 +37,28 @@ function runFilledFormValidations(container) {
 // E na hora do envio, e nao no evento do cocoon, porque a linha que volta do
 // servidor ja marcada (.destroyed, _destroy "true") nao passa por esse evento.
 function disableRemovedNestedRows(container) {
-  $(container).find("input[type=hidden]").filter(function() {
-    return /\[_destroy\]$/.test(this.name) && (this.value === "1" || this.value === "true");
-  }).each(function() {
+  removedNestedRowMarks(container).each(function() {
     $(this).closest(".nested-fields")
       .find("input, select, textarea").not("[type=hidden]")
       .prop("disabled", true);
+  });
+}
+
+// Na edicao da equipe, a remocao so vai no envio se o _destroy nao esta
+// desabilitado, isto e, se a linha nao esta num formulario desligado
+// (<fieldset disabled> do "Habilitar"). Linha removida fica escondida se, e
+// so se, a remocao dela vai no envio: com o formulario desligado, o registro
+// fica no banco, e a linha aparece. Linha sem a marca nao e tocada.
+function syncRemovedNestedRows(container) {
+  removedNestedRowMarks(container).each(function() {
+    $(this).closest(".nested-fields").toggle(this.matches(":disabled"));
+  });
+}
+
+// O _destroy marcado das linhas removidas pelo cocoon: "1" quando a remocao
+// foi na tela, "true" quando a linha volta do servidor ja marcada.
+function removedNestedRowMarks(container) {
+  return $(container).find("input[type=hidden]").filter(function() {
+    return /\[_destroy\]$/.test(this.name) && (this.value === "1" || this.value === "true");
   });
 }

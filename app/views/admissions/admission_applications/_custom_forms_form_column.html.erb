@@ -94,6 +94,12 @@
 
 <script>
   $(document).ready(function() {
+    // A linha removida segue o "Habilitar" do formulario dela, tambem na
+    // edicao que chega com linha ja marcada (a que o servidor devolve depois de
+    // recusar o envio). No timer porque, em pagina inteira, o cocoon esconde
+    // as linhas marcadas no evento "ready", que o jQuery dispara depois dos
+    // callbacks de $(document).ready.
+    setTimeout(function() { syncRemovedNestedRows($("#<%= subid %>")); }, 0);
     // So o botao deste formulario: com duas edicoes abertas na lista, o de
     // outra candidatura nao roda as validacoes desta.
     $("#<%= subid %>").closest("form").find(".submit").click(function(e){

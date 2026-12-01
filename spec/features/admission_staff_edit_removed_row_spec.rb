@@ -6,15 +6,13 @@
 require "rails_helper"
 
 # Issue #605: formacao gravada que a equipe remove na edicao administrativa da
-# candidatura (cocoon), na lista ou aberta como pagina inteira. A linha
-# removida nao participa da validacao e a remocao chega ao servidor, pelo
-# iframe da lista ou pelo envio que descarrega a pagina. Em pagina inteira, a
-# linha segue escondida quando o servidor recusa o envio por outro campo: a
-# recusa recarrega a pagina, a linha volta marcada como removida (.destroyed),
-# e o cocoon a esconde no carregamento.
+# candidatura (cocoon), com o formulario ligado, na lista ou aberta como pagina
+# inteira. A linha removida nao participa da validacao, nem pelo obrigatorio em
+# branco nem pela data invalida digitada, e a remocao chega ao servidor, pelo
+# iframe da lista ou pelo envio que descarrega a pagina.
 #
-# O formulario que a recusa devolve vem desligado ("Habilitar formulario nesta
-# submissao" desmarcado), como toda edicao administrativa que abre.
+# A linha removida com o formulario desligado, pela caixa ou pela recusa do
+# servidor, esta em admission_staff_edit_removed_row_toggle_spec.rb.
 RSpec.describe "Edição da candidatura pela equipe: linha removida", type: :feature, js: true do
   include AdmissionsScenarioHelpers
   include FilledFormValidationHelpers
@@ -50,6 +48,34 @@ RSpec.describe "Edição da candidatura pela equipe: linha removida", type: :fea
     within(edit_div) { check "Habilitar formulário nesta submissão" }
   end
 
+  # Abre a edicao e liga o formulario.
+  def abrir(process, phase)
+    if na_lista?
+      visit admission_applications_path(
+        admission_process_id: process.id, admission_phase_id: phase.id, simple_view: "1"
+      )
+      within(find("tr", text: @application.name)) do
+        find(".advanced-config").click
+        find(".edit-override").click
+      end
+    else
+      visit edit_admission_application_path(@application, override: true)
+    end
+    expect(page).to have_selector(edit_div)
+    habilitar
+  end
+
+  def atualizar
+    if na_lista?
+      within(find(edit_div).find(:xpath, "./ancestor::form")) do
+        find("input[type='submit'][value='Atualizar']", visible: :all).click
+      end
+      wait_for_ajax
+    else
+      find("input[type='submit'][value='Atualizar']").click
+    end
+  end
+
   def remover_formacao
     within(edit_div) { click_link I18n.t("admissions.apply.edit.scholarity.remove") }
     # O cocoon marca o _destroy e esconde a linha num timer, depois do clique.
@@ -58,28 +84,15 @@ RSpec.describe "Edição da candidatura pela equipe: linha removida", type: :fea
 
   # B1 na lista: o envio vai pelo iframe, e a pagina fica.
   context "na lista, com uma formação gravada com a instituição obrigatória em branco" do
+    define_method(:na_lista?) { true }
+
     before(:each) do
       template = template_de_formacao(institution_required: true)
       process = create_closed_admission_process(template, simple_url: "removida-lista-#{SecureRandom.hex(4)}")
       phase = add_phase(process, 1)
       @application = create_application(process, name: "Ana", admission_phase: phase)
       gravar_formacao(@application, institution: "")
-      visit admission_applications_path(
-        admission_process_id: process.id, admission_phase_id: phase.id, simple_view: "1"
-      )
-      within(find("tr", text: @application.name)) do
-        find(".advanced-config").click
-        find(".edit-override").click
-      end
-      expect(page).to have_selector(edit_div)
-      habilitar
-    end
-
-    def atualizar
-      within(find(edit_div).find(:xpath, "./ancestor::form")) do
-        find("input[type='submit'][value='Atualizar']", visible: :all).click
-      end
-      wait_for_ajax
+      abrir(process, phase)
     end
 
     it "controle: a formação mantida barra o envio na instituição em branco" do
@@ -98,19 +111,15 @@ RSpec.describe "Edição da candidatura pela equipe: linha removida", type: :fea
 
   # B1 na edicao aberta como pagina inteira: o envio descarrega a pagina.
   context "em página inteira, com uma formação gravada com a instituição obrigatória em branco" do
+    define_method(:na_lista?) { false }
+
     before(:each) do
       template = template_de_formacao(institution_required: true)
       process = create_closed_admission_process(template, simple_url: "removida-inteira-#{SecureRandom.hex(4)}")
       phase = add_phase(process, 1)
       @application = create_application(process, name: "Ana", admission_phase: phase)
       gravar_formacao(@application, institution: "")
-      visit edit_admission_application_path(@application, override: true)
-      expect(page).to have_selector(edit_div)
-      habilitar
-    end
-
-    def atualizar
-      find("input[type='submit'][value='Atualizar']").click
+      abrir(process, phase)
     end
 
     it "controle: a formação mantida barra o envio na instituição em branco" do
@@ -127,57 +136,34 @@ RSpec.describe "Edição da candidatura pela equipe: linha removida", type: :fea
     end
   end
 
-  # B5 na edicao aberta como pagina inteira. O servidor recusa pelo e-mail
-  # repetido de outra candidatura do mesmo processo, que o navegador nao
-  # confere.
-  context "em página inteira, com o envio recusado no servidor por outro campo" do
-    before(:each) do
-      template = template_de_formacao(institution_required: false)
-      process = create_closed_admission_process(template, simple_url: "removida-recusa-#{SecureRandom.hex(4)}")
-      phase = add_phase(process, 1)
-      @application = create_application(process, name: "Ana", email: "ana@example.com", admission_phase: phase)
-      create_application(process, name: "Bia", email: "bia@example.com", admission_phase: phase)
-      gravar_formacao(@application, institution: "UFF")
-      visit edit_admission_application_path(@application, override: true)
-      expect(page).to have_selector(edit_div)
-      habilitar
-      find("#{edit_div} input[name='record[email]']").set("bia@example.com")
-    end
+  # B2: data invalida digitada na formacao gravada.
+  { "na lista" => true, "em página inteira" => false }.each do |onde, lista|
+    context "#{onde}, com uma data inválida digitada na formação gravada" do
+      define_method(:na_lista?) { lista }
 
-    def atualizar
-      find("input[type='submit'][value='Atualizar']").click
-    end
+      before(:each) do
+        template = template_de_formacao(institution_required: false)
+        process = create_closed_admission_process(template, simple_url: "removida-data-#{SecureRandom.hex(4)}")
+        phase = add_phase(process, 1)
+        @application = create_application(process, name: "Ana", admission_phase: phase)
+        gravar_formacao(@application, institution: "UFF")
+        abrir(process, phase)
+        within(edit_div) { find("input.scholarity-start_date").set("31/13/2020") }
+      end
 
-    def expect_recusado
-      expect(page).to have_content("Email já existe")
-      expect(page).to have_selector(edit_div)
-    end
+      it "controle: a data inválida na formação mantida barra o envio" do
+        atualizar
+        expect_foco_em("input.scholarity-start_date")
+        expect(page).to have_selector(edit_div)
+        expect(Admissions::FilledFormFieldScholarity.exists?(@formacao.id)).to be true
+      end
 
-    it "controle: com a formação mantida, a recusa devolve a formação na tela" do
-      atualizar
-      expect_recusado
-      expect(page).to have_css(".scholarity", visible: true)
-    end
-
-    it "a formação removida segue escondida depois da recusa" do
-      remover_formacao
-      atualizar
-      expect_recusado
-      expect(page).to have_css(".scholarity", visible: :all)
-      expect(page).to have_no_css(".scholarity", visible: true)
-    end
-
-    it "corrigido o e-mail e religado o formulário, o reenvio segue e a formação some do banco" do
-      remover_formacao
-      atualizar
-      expect_recusado
-      expect(page).to have_no_css(".scholarity", visible: true)
-      find("#{edit_div} input[name='record[email]']").set("ana2@example.com")
-      habilitar
-      atualizar
-      expect(page).to have_no_selector(edit_div)
-      expect(@application.reload.email).to eq "ana2@example.com"
-      expect(Admissions::FilledFormFieldScholarity.exists?(@formacao.id)).to be false
+      it "a data inválida na formação removida não barra o envio, e o registro some do banco" do
+        remover_formacao
+        atualizar
+        expect(page).to have_no_selector(edit_div)
+        expect(Admissions::FilledFormFieldScholarity.exists?(@formacao.id)).to be false
+      end
     end
   end
 end
