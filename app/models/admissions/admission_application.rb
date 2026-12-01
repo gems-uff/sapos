@@ -613,6 +613,8 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
           end
           student.photo.retrieve_from_store!(filled_field.file.identifier)
         end
+      elsif student_field == "name"
+        filled_field.set_model_field(update_log, student, "name", simple: normalized_name_for(filled_field))
       elsif student.has_attribute?(student_field)
         filled_field.set_model_field(update_log, student, student_field)
       elsif student_field == "special_address"
@@ -671,7 +673,7 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
     return if only_photo
     sync_name = self.attribute_as_field("name") if sync_name.nil?
     sync_email = self.attribute_as_field("email") if sync_email.nil?
-    sync_name.set_model_field(update_log, student, "name") if sync_name
+    sync_name.set_model_field(update_log, student, "name", simple: normalized_name_for(sync_name)) if sync_name
     sync_email.set_model_field(update_log, student, "email") if sync_email
     if update_log.present?
       student.obs = "" if student.obs.nil?
@@ -845,6 +847,9 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
   end
 
   private
+    def normalized_name_for(filled_field)
+      PersonNameHelper.normalize_name_case(filled_field.simple_value)
+    end
     def nested_entries(entries)
       Admissions::FilledForm.nested_entries(entries)
     end

@@ -148,6 +148,16 @@ RSpec.describe Admissions::AdmissionApplication, "cópia para o aluno e envio de
       expect(student.obs).to include("foto/Foto alterada. Foto anterior: ")
       expect(student.obs).to include(first_hash)
     end
+    it "copia em caixa mista o nome em caixa alta e preserva o da candidatura" do
+      application = create_application(@process, name: "MARIA DA SILVA",
+        fields: { "nome" => "MARIA DA SILVA" })
+      student = Student.new
+
+      application.reload.update_student(student)
+
+      expect(student.name).to eq("Maria da Silva")
+      expect(application.name).to eq("MARIA DA SILVA")
+    end
 
     it "com only_photo troca a foto sem anotar nada" do
       application = create_application(@process, fields: { "foto" => { file: png } })
