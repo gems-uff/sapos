@@ -75,7 +75,6 @@ RSpec.describe ReportConfiguration, type: :model do
           stored.save!
           expect(ReportConfiguration.find(stored.id).image).to be_blank
         end
-
       end
 
       # Duplicar copia os bytes da imagem gravada como envio novo, e eles sao

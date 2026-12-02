@@ -466,11 +466,6 @@ RSpec.describe CustomVariable, type: :model do
       end
     end
     context "max upload size mb" do
-      before(:each) do
-        config = CustomVariable.find_by_variable(:max_upload_size_mb)
-        config.delete unless config.nil?
-      end
-
       it "should return 15 when there is no variable defined" do
         expect(CustomVariable.max_upload_size_mb).to eq(15)
       end

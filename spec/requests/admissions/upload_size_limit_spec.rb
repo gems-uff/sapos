@@ -5,16 +5,14 @@
 
 require "rails_helper"
 
-# O limite de upload virou configuravel pela variavel max_upload_size_mb, mas so
-# no servidor. Os campos de arquivo do formulario de inscricao registram em
-# customFormValidations uma checagem propria, com 15 MB escrito no proprio ERB, e
-# essa checagem roda antes do envio: o edit.html.erb percorre
-# customFormValidations no clique do submit e chama preventDefault na primeira
-# que devolve false. Com a variavel configurada abaixo de 15, o navegador deixa
-# passar o arquivo que o servidor recusa, e a mensagem ainda fala em 15MB -- o
-# candidato so descobre o limite depois do envio. O valor fica abaixo de 15
-# porque o teto da variavel e 15 enquanto o conteudo dos arquivos estiver no
-# banco.
+# O limite de upload e configuravel pela variavel max_upload_size_mb, e o
+# navegador tem de usar o mesmo valor que o servidor. Os campos de arquivo e de
+# foto do formulario registram em customFormValidations uma checagem de tamanho
+# que roda antes do envio e o barra. Se ela tivesse o limite escrito a mao, com a
+# variavel abaixo dele o navegador deixaria passar o arquivo que o servidor
+# recusa, e a mensagem falaria no limite errado. O valor configurado fica abaixo
+# de 15 porque esse e o teto da variavel enquanto o conteudo dos arquivos estiver
+# no banco.
 RSpec.describe "Admissions upload size limit", type: :request do
   def processo_com(simple_url, field_type:, configuration:)
     template = FactoryBot.create(:form_template, name: "Inscrição")

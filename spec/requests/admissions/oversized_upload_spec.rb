@@ -5,16 +5,12 @@
 
 require "rails_helper"
 
-# size_of_file muta o proprio registro dentro da validacao: alem de acrescentar o
-# erro, faz self.file = nil. Como o erro depende do arquivo ainda estar ali, a
-# segunda passada de validacao sobre o mesmo objeto nao encontra mais nada para
-# reclamar e devolve valido.
-#
-# O caminho da candidatura faz exatamente duas passadas: assign_form chama
-# self.valid? (admission_application.rb:476) e o apply_controller chama save em
-# seguida (apply_controller.rb:52), que revalida pela cadeia de autosave. O
-# resultado e a inscricao sendo aceita com o anexo descartado, sem que o
-# candidato veja erro nenhum.
+# A inscricao passa duas vezes pela validacao do mesmo arquivo: o assign_form
+# chama valid?, e o save do apply_controller revalida pela cadeia de autosave. A
+# checagem de tamanho nao pode mexer no registro: se apagasse o arquivo recusado
+# (como fazia, com self.file = nil), a segunda passada nao acharia mais o que
+# recusar, e a inscricao seria aceita com o anexo descartado, sem erro nenhum
+# para o candidato.
 RSpec.describe "Admissions oversized upload", type: :request do
   before(:each) do
     @template = FactoryBot.create(:form_template, name: "Inscrição")
