@@ -72,7 +72,7 @@ RSpec.describe "CustomVariables features", type: :feature do
     end
 
     it "should have a selection for variable options" do
-      expect(page.all("select#record_variable_ option").map(&:text)).to eq ([""] + CustomVariable::VARIABLES.keys)
+      expect(page.all("select#record_variable_ option").map(&:text)).to eq ([""] + CustomVariable::VARIABLES.keys.sort)
     end
   end
 

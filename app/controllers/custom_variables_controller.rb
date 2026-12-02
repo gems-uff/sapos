@@ -10,7 +10,7 @@ class CustomVariablesController < ApplicationController
     config.list.sorting = { variable: "ASC" }
     config.columns[:variable].form_ui = :select
     config.columns[:variable].options = {
-      options: CustomVariable::VARIABLES.keys
+      options: CustomVariable::VARIABLES.keys.sort
     }
     config.create.multipart = true
     config.update.multipart = true

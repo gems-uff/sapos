@@ -34,8 +34,8 @@ class CustomVariable < ApplicationRecord
 
   validates :variable, presence: true
   validate :check_constraints_between_variables
+  validate :variable_is_unique
   before_destroy :validate_destroy
-  before_validation :validate_create, on: :create
 
   def self.single_advisor_points
     config = CustomVariable.find_by_variable(:single_advisor_points)
@@ -213,12 +213,13 @@ class CustomVariable < ApplicationRecord
       self.errors.blank?
     end
 
-    def validate_create
-      case self.variable
-      when "max_upload_size_mb", "minimum_grade_for_approval", "grade_of_disapproval_for_absence"
-        if CustomVariable.find_by_variable(self.variable).present?
-          self.errors.add(:base, :check_duplicate, variable: self.variable)
-        end
+    # Toda variavel e lida por find_by_variable, que devolve uma linha so e sem
+    # ordem garantida: com duas, a tela mostra um valor e o sistema usa outro.
+    # Vale na criacao e na edicao, que tambem troca o nome da variavel.
+    def variable_is_unique
+      return if self.variable.blank?
+      if CustomVariable.where(variable: self.variable).where.not(id: self.id).exists?
+        self.errors.add(:base, :check_duplicate, variable: self.variable)
       end
     end
 end

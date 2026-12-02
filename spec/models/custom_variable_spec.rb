@@ -26,55 +26,72 @@ RSpec.describe CustomVariable, type: :model do
     it { should validate_presence_of(:variable) }
 
     context "max_upload_size_mb" do
-     before(:each) do
-       config = CustomVariable.find_by_variable(:max_upload_size_mb)
-       config.delete unless config.nil?
-     end
+      let(:max) { CustomVariable::MAX_UPLOAD_SIZE_MB }
 
-     let(:max) { CustomVariable::MAX_UPLOAD_SIZE_MB }
+      it "is invalid when value is zero" do
+        cv = CustomVariable.new(variable: :max_upload_size_mb, value: "0")
+        expect(cv).to have_error(:max_upload_size_mb_invalid).on(:value).with_parameters(max: max)
+      end
 
-     it "is invalid when value is zero" do
-       cv = CustomVariable.new(variable: :max_upload_size_mb, value: "0")
-       expect(cv).to have_error(:max_upload_size_mb_invalid).on(:value).with_parameters(max: max)
-     end
+      it "is invalid when value is negative" do
+        cv = CustomVariable.new(variable: :max_upload_size_mb, value: "-5")
+        expect(cv).to have_error(:max_upload_size_mb_invalid).on(:value).with_parameters(max: max)
+      end
 
-     it "is invalid when value is negative" do
-       cv = CustomVariable.new(variable: :max_upload_size_mb, value: "-5")
-       expect(cv).to have_error(:max_upload_size_mb_invalid).on(:value).with_parameters(max: max)
-     end
+      it "is invalid when value is not a number" do
+        cv = CustomVariable.new(variable: :max_upload_size_mb, value: "abc")
+        expect(cv).to have_error(:max_upload_size_mb_invalid).on(:value).with_parameters(max: max)
+      end
 
-     it "is invalid when value is not a number" do
-       cv = CustomVariable.new(variable: :max_upload_size_mb, value: "abc")
-       expect(cv).to have_error(:max_upload_size_mb_invalid).on(:value).with_parameters(max: max)
-     end
+      it "is invalid when value exceeds the maximum" do
+        cv = CustomVariable.new(variable: :max_upload_size_mb, value: (max + 1).to_s)
+        expect(cv).to have_error(:max_upload_size_mb_invalid).on(:value).with_parameters(max: max)
+      end
 
-     it "is invalid when value exceeds the maximum" do
-       cv = CustomVariable.new(variable: :max_upload_size_mb, value: (max + 1).to_s)
-       expect(cv).to have_error(:max_upload_size_mb_invalid).on(:value).with_parameters(max: max)
-     end
+      it "is valid when value is the maximum" do
+        cv = CustomVariable.new(variable: :max_upload_size_mb, value: max.to_s)
+        expect(cv).to be_valid
+      end
 
-     it "is valid when value is the maximum" do
-       cv = CustomVariable.new(variable: :max_upload_size_mb, value: max.to_s)
-       expect(cv).to be_valid
-     end
+      it "is valid when value is within range" do
+        cv = CustomVariable.new(variable: :max_upload_size_mb, value: "10")
+        expect(cv).to be_valid
+      end
 
-     it "is valid when value is within range" do
-       cv = CustomVariable.new(variable: :max_upload_size_mb, value: "10")
-       expect(cv).to be_valid
-     end
+      it "is valid when value has surrounding whitespace" do
+        cv = CustomVariable.new(variable: :max_upload_size_mb, value: " 10 ")
+        expect(cv).to be_valid
+      end
+    end
 
-     it "is valid when value has surrounding whitespace" do
-       cv = CustomVariable.new(variable: :max_upload_size_mb, value: " 10 ")
-       expect(cv).to be_valid
-     end
+    # Toda variavel e lida por find_by_variable, que devolve uma linha so e sem
+    # ordem garantida: com duas, a tela mostra um valor e o sistema usa outro.
+    context "uniqueness" do
+      before(:each) do
+        CustomVariable.create!(variable: :instance_name, value: "Programa A")
+      end
 
-     it "does not allow a second variable with the same name" do
-       @destroy_later << CustomVariable.create!(variable: :max_upload_size_mb, value: "10")
-       duplicate = CustomVariable.new(variable: :max_upload_size_mb, value: "12")
+      it "refuses a second row of any variable" do
+        duplicate = CustomVariable.new(variable: :instance_name, value: "Programa B")
 
-       expect(duplicate).to have_error(:check_duplicate).on(:base).with_parameters(variable: "max_upload_size_mb")
-     end
-   end
+        expect(duplicate).to have_error(:check_duplicate).on(:base).with_parameters(variable: "instance_name")
+      end
+
+      it "refuses renaming another row to a variable that exists" do
+        other = CustomVariable.create!(variable: :reply_to, value: "secretaria@example.com")
+        other.variable = "instance_name"
+
+        expect(other).to have_error(:check_duplicate).on(:base).with_parameters(variable: "instance_name")
+      end
+
+      # Controle: a propria linha nao conta como repetida ao ser editada.
+      it "accepts editing the value of the existing row" do
+        existing = CustomVariable.find_by_variable(:instance_name)
+        existing.value = "Programa C"
+
+        expect(existing).to be_valid
+      end
+    end
   end
 
   describe "Methods" do
