@@ -67,7 +67,7 @@ tr.form-field-configuration td dt label {
   }
 }
 
-.disabled-links a {
+fieldset:disabled .scholarity-links a {
   color: grey;
   cursor: not-allowed;
 }

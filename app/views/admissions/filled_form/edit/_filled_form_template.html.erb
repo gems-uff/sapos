@@ -21,7 +21,7 @@
       current_group << filled_hash[field.id]
     end
   end
-  filled_class = "filledform-#{Random.rand(10000)}"
+  filled_class = "filledform-#{SecureRandom.random_number(1_000_000)}"
 %>
 <script>
   if (!window.customFormValidations) {
@@ -39,11 +39,15 @@
           for: "#{filled_class}-toggle",
           title: "Habilita parte do formulário com suas validações e resolução de pendências para esta submissão" %>
       </dt>
-      <dd> <%= filled_form.check_box :enable_submission, checked: false, data: { filled_class: }, id: "#{filled_class}-toggle" %> </dd>
+      <dd> <%= filled_form.check_box :enable_submission, checked: false, autocomplete: "off",
+        class: "filled-form-toggle", data: { filled_class: }, id: "#{filled_class}-toggle" %> </dd>
     </dl>
   </li>
 <% else %>
   <%= filled_form.hidden_field :enable_submission, value: "1" %>
+<% end %>
+<% if can_disable_submission %>
+  <fieldset id="<%= filled_class %>-fieldset" class="filled-form-fieldset" disabled>
 <% end %>
 <% groups.each do |gfield, gtag, fields| %>
   <% if gfield.present? %>
@@ -65,18 +69,7 @@
     <% end %>
   <% end %>
 <% end %>
-
-<script>
-$(document).ready(function() {
-  <% if can_disable_submission %>
-    if (!$(`#<%= filled_class %>-toggle`).is(":checked")) {
-      $(".<%= filled_class %>:input").prop('disabled', true);
-      $(".<%= filled_class %>-link").addClass("disabled-links")
-    }
-    $(`#<%= filled_class %>-toggle`).on("change", function(e){
-      $(".<%= filled_class %>:input").prop('disabled', !this.checked);
-      $(".<%= filled_class %>-link").toggleClass("disabled-links")
-    })
-  <% end %>
-})
-</script>
+<% if can_disable_submission %>
+  <%# O toggle liga e desliga o fieldset em form_widgets/filled_form_toggle.js. %>
+  </fieldset>
+<% end %>
