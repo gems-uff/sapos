@@ -119,7 +119,9 @@ class Student < ApplicationRecord
 
   private
     def photo_size_within_limit
+      # so o envio novo e medido, nao a foto que esta sendo removida
       return unless photo.present? && will_save_change_to_photo?
+      return if remove_photo?
       if photo.file.size > MAX_PHOTO_SIZE_MB.megabytes
         errors.add(:photo, :file_too_large, count: MAX_PHOTO_SIZE_MB)
       end

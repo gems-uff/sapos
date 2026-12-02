@@ -117,7 +117,11 @@ class Admissions::FilledFormField < ActiveRecord::Base
 
   def size_of_file
     return unless self.file.present?
+    # So o envio novo e medido. Remover tambem muda a coluna, mas o arquivo
+    # ainda e o gravado ate o save: medi-lo recusaria tirar um arquivo acima
+    # de um limite baixado depois de ele entrar.
     return unless will_save_change_to_file?
+    return if remove_file?
     max_size = CustomVariable.max_upload_size_mb
     size = self.file.file.size.to_f
     if size > max_size.megabytes.to_f

@@ -106,10 +106,29 @@ RSpec.describe Student, type: :model do
         expect(student).to have_error(:file_too_large).on(:photo).with_parameters(count: 15)
       end
 
-      it "does not revalidate a photo that is already stored" do
-        stub_photo_size(16.megabytes)
-        allow(student).to receive(:will_save_change_to_photo?).and_return(false)
-        expect(student).to be_valid
+      context "when the stored photo is above the limit" do
+        # A foto nao tinha limite antes, e a coluna guarda ate 16 MiB: pode
+        # haver foto gravada acima de 15 MB. O tamanho gravado e o da linha em
+        # carrier_wave_files, que se infla aqui para nao gravar 16 MB.
+        let(:stored) do
+          student.save!
+          CarrierWave::Storage::ActiveRecord::ActiveRecordFile
+            .find_by(medium_hash: student.photo_identifier)
+            .update_column(:size, 16.megabytes)
+          Student.find(student.id)
+        end
+
+        it "does not measure the stored photo again" do
+          expect(stored).to be_valid
+        end
+
+        it "lets the photo be removed" do
+          stored.remove_photo = "1"
+
+          expect(stored).to be_valid
+          stored.save!
+          expect(Student.find(stored.id).photo).to be_blank
+        end
       end
     end
   end

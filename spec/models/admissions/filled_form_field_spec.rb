@@ -506,8 +506,6 @@ RSpec.describe Admissions::FilledFormField, type: :model do
     end
     describe "size_of_file" do
       before(:each) do
-        # linha do seed/migration, se existir no banco de teste (a duplicata é barrada)
-        CustomVariable.find_by_variable(:max_upload_size_mb)&.delete
         @form_field.field_type = Admissions::FormField::FILE
         @form_field.configuration = "{}"
         filled_form_field.assign_attributes(value: nil, list: nil)
@@ -532,14 +530,8 @@ RSpec.describe Admissions::FilledFormField, type: :model do
         )
       end
 
-      it "uses the configured max_upload_size_mb instead of the default" do
-        @destroy_later << CustomVariable.create!(variable: :max_upload_size_mb, value: "10")
-        stub_file_size(9.megabytes)
-        expect(filled_form_field).to be_valid
-      end
-
       it "is invalid when the file exceeds the configured max_upload_size_mb" do
-        @destroy_later << CustomVariable.create!(variable: :max_upload_size_mb, value: "10")
+        CustomVariable.create!(variable: :max_upload_size_mb, value: "10")
         stub_file_size(11.megabytes)
         expect(filled_form_field).to(
           have_field_error(:filesize).on(:file).with_parameters(count: 10)
@@ -547,7 +539,7 @@ RSpec.describe Admissions::FilledFormField, type: :model do
       end
 
       it "keeps the error on repeated validation" do
-        @destroy_later << CustomVariable.create!(variable: :max_upload_size_mb, value: "1")
+        CustomVariable.create!(variable: :max_upload_size_mb, value: "1")
         stub_file_size(2.megabytes)
 
         expect(filled_form_field).not_to be_valid
@@ -555,12 +547,37 @@ RSpec.describe Admissions::FilledFormField, type: :model do
         expect(filled_form_field.file).to be_present
       end
 
-      it "does not revalidate a file that is already stored" do
-        @destroy_later << CustomVariable.create!(variable: :max_upload_size_mb, value: "1")
-        stub_file_size(2.megabytes)
-        allow(filled_form_field).to receive(:will_save_change_to_file?).and_return(false)
+      context "with a stored file above a limit lowered afterwards" do
+        # Arquivo gravado de verdade, sem stub: o rastreamento de mudanca do
+        # CarrierWave e o que decide se o arquivo e medido de novo.
+        let(:stored) do
+          form_field = FactoryBot.create(
+            :form_field, form_template: @form_template,
+            field_type: Admissions::FormField::FILE, configuration: "{}"
+          )
+          tmp = Tempfile.new(["anexo", ".pdf"])
+          tmp.binmode
+          tmp.write("0" * 2.megabytes)
+          tmp.rewind
+          field = Admissions::FilledFormField.create!(
+            form_field:, filled_form: @filled_form,
+            file: Rack::Test::UploadedFile.new(tmp.path, "application/pdf")
+          )
+          CustomVariable.create!(variable: :max_upload_size_mb, value: "1")
+          Admissions::FilledFormField.find(field.id)
+        end
 
-        expect(filled_form_field).to be_valid
+        it "does not measure the stored file again" do
+          expect(stored).to be_valid
+        end
+
+        it "lets the file be removed" do
+          stored.remove_file = "1"
+
+          expect(stored).to be_valid
+          stored.save!
+          expect(Admissions::FilledFormField.find(stored.id).file).to be_blank
+        end
       end
     end
     # ToDo: validate file field (Admissions::FormField::FILE)

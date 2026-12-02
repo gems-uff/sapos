@@ -52,10 +52,46 @@ RSpec.describe ReportConfiguration, type: :model do
         expect(query).to have_error(:file_too_large).on(:image).with_parameters(count: 15)
       end
 
-      it "does not revalidate an image that is already stored" do
-        stub_image_size(16.megabytes)
-        allow(query).to receive(:will_save_change_to_image?).and_return(false)
-        expect(query).to be_valid
+      context "when the stored image is above the limit" do
+        # A imagem nao tinha limite antes, e a coluna guarda ate 16 MiB: pode
+        # haver imagem gravada acima de 15 MB. O tamanho gravado e o da linha em
+        # carrier_wave_files, que se infla aqui para nao gravar 16 MB.
+        let(:stored) do
+          query.save!
+          CarrierWave::Storage::ActiveRecord::ActiveRecordFile
+            .find_by(medium_hash: query.image_identifier)
+            .update_column(:size, 16.megabytes)
+          ReportConfiguration.find(query.id)
+        end
+
+        it "does not measure the stored image again" do
+          expect(stored).to be_valid
+        end
+
+        it "lets the image be removed" do
+          stored.remove_image = "1"
+
+          expect(stored).to be_valid
+          stored.save!
+          expect(ReportConfiguration.find(stored.id).image).to be_blank
+        end
+
+      end
+
+      # Duplicar copia os bytes da imagem gravada como envio novo, e eles sao
+      # medidos. A copia e recusada, e o motivo aparece na imagem: quem duplica
+      # troca o logo e duplica de novo.
+      it "refuses a duplicate of a stored image above the limit and says why" do
+        tmp = Tempfile.new(["logo", ".png"])
+        tmp.binmode
+        tmp.write("0" * 16.megabytes)
+        tmp.rewind
+        query.image = Rack::Test::UploadedFile.new(tmp.path, "image/png")
+        query.save!(validate: false)
+
+        copia = ReportConfiguration.find(query.id).dup
+
+        expect(copia).to have_error(:file_too_large).on(:image).with_parameters(count: 15)
       end
     end
   end

@@ -35,7 +35,9 @@ class ReportConfiguration < ApplicationRecord
 
   private
     def image_size_within_limit
+      # so o envio novo e medido, nao a imagem que esta sendo removida
       return unless image.present? && will_save_change_to_image?
+      return if remove_image?
       if image.file.size > MAX_IMAGE_SIZE_MB.megabytes
         errors.add(:image, :file_too_large, count: MAX_IMAGE_SIZE_MB)
       end
