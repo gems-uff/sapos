@@ -5,6 +5,7 @@
 
 class Admissions::AdmissionApplicationsController < ApplicationController
   authorize_resource
+  before_action :status_sort_by_user
 
   I18N_BASE = "activerecord.attributes.admissions/admission_application"
 
@@ -120,7 +121,6 @@ class Admissions::AdmissionApplicationsController < ApplicationController
 
     config.columns[:status].search_sql = ""
     config.columns[:status].search_ui = :select
-    config.columns[:status].sort_by method: "status_sort_sql"
 
     config.columns[:mapping].search_sql = ""
     config.columns[:mapping].search_ui = :select
@@ -171,8 +171,17 @@ class Admissions::AdmissionApplicationsController < ApplicationController
     ]
   end
 
+  # A situação ordena pelo texto que a coluna mostra, e ele depende de quem
+  # está logado (a pendência é dele). Por isso o SQL é montado a cada
+  # requisição, e o override restringe a mudança a ela: sort_by method:
+  # chamaria o método em cada registro, onde ele não existe.
+  def status_sort_by_user
+    active_scaffold_config.columns.override(:status).sort_by sql: status_sort_sql
+  end
+
   def status_sort_sql
     if current_user
+      pendent = Admissions::AdmissionApplication.connection.quote(Admissions::AdmissionPendency::PENDENT)
       Arel.sql("
         CONCAT(
           CASE
@@ -180,7 +189,7 @@ class Admissions::AdmissionApplicationsController < ApplicationController
             WHEN `admission_applications`.`id` IN (
               SELECT `admission_application_id`
               FROM `admission_pendencies`
-              WHERE `admission_pendencies`.`status`=\"#{Admissions::AdmissionPendency::PENDENT}\"
+              WHERE `admission_pendencies`.`status`=#{pendent}
               AND (
                 (
                   `admission_pendencies`.`admission_phase_id` IS NULL AND
@@ -190,13 +199,13 @@ class Admissions::AdmissionApplicationsController < ApplicationController
                 )
               )
               AND `admission_pendencies`.`user_id`=#{current_user.id}
-            ) THEN \"#{Admissions::AdmissionPendency::PENDENT}\"
-            ELSE \"-\"
+            ) THEN #{pendent}
+            ELSE '-'
           END,
           CASE
-            WHEN `admission_applications`.`enrollment_id` IS NOT NULL THEN \" - Com matrícula\"
-            WHEN `admission_applications`.`student_id` IS NOT NULL THEN \" - Com aluno\"
-            ELSE \"\"
+            WHEN `admission_applications`.`enrollment_id` IS NOT NULL THEN ' - Com matrícula'
+            WHEN `admission_applications`.`student_id` IS NOT NULL THEN ' - Com aluno'
+            ELSE ''
           END
         )
       ")

@@ -5,8 +5,8 @@
 
 require "rails_helper"
 
-# Checkbox Multiplo com minimo e sem maximo (issue #605): o script que confere
-# o minimo no navegador so e gerado quando ha maximo; o servidor confere sempre.
+# Checkbox Multiplo com minimo e sem maximo (issue #605): o servidor confere o
+# minimo sempre, e a pagina tambem tem de conferi-lo, haja maximo ou nao.
 RSpec.describe "Minimo do Checkbox Multiplo no navegador", type: :request do
   before(:each) do
     sign_in create_confirmed_user([FactoryBot.create(:role_administrador)], "adm.minsel@ic.uff.br", "Adm")
@@ -40,7 +40,7 @@ RSpec.describe "Minimo do Checkbox Multiplo no navegador", type: :request do
     expect(Nokogiri::HTML(response.body).at_css("#errorExplanation")).to be_present
   end
 
-  it "sem maximo, a pagina confere o minimo", pending: "issue #605" do
+  it "sem maximo, a pagina confere o minimo" do
     expect(pagina(minselection: 2)).to include(aviso)
   end
 end
