@@ -54,6 +54,9 @@
                     <% end %>
                   </li>
                 <% end %>
+                <% if @show_reupload_files_notice %>
+                  <li><%= t "admissions.apply.edit.upload_notice" %></li>
+                <% end %>
               </ul>
             </div>
           <% end %>

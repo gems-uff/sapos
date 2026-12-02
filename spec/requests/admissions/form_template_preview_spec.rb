@@ -64,4 +64,46 @@ RSpec.describe "Pre-visualizacao de formulario", type: :request do
     expect(html.at_css("#errorExplanation")).to be_nil
     expect(response.body).to include("Quero estudar")
   end
+
+  # O arquivo recusado fica em cache no registro (a validacao nao o apaga), e a
+  # pre-visualizacao o mostraria como anexado depois do erro.
+  describe "com arquivo acima do limite" do
+    before(:each) do
+      @arquivo = FactoryBot.create(
+        :form_field, form_template: @template, name: "Anexo",
+        field_type: Admissions::FormField::FILE, configuration: "{}"
+      )
+      CustomVariable.create!(variable: :max_upload_size_mb, value: "1")
+    end
+
+    def com_arquivo(bytes)
+      tmp = Tempfile.new(["anexo", ".pdf"])
+      tmp.binmode
+      tmp.write("0" * bytes)
+      tmp.rewind
+      {
+        record: {
+          form_template_id: @template.id,
+          fields_attributes: {
+            "0" => { form_field_id: @campo.id, value: "Quero estudar" },
+            "1" => { form_field_id: @arquivo.id, file: Rack::Test::UploadedFile.new(tmp.path, "application/pdf") },
+          },
+        },
+      }
+    end
+
+    it "acusa o tamanho e volta com o campo vazio" do
+      post preview_form_template_path(@template), params: com_arquivo(2.megabytes)
+
+      expect(response.body).to include("não pode ser maior do que 1MB")
+      expect(response.body).not_to include("remove-file-btn")
+    end
+
+    # Controle: dentro do limite o formulario e valido.
+    it "confirma o formulario com o arquivo dentro do limite" do
+      post preview_form_template_path(@template), params: com_arquivo(512.kilobytes)
+
+      expect(Nokogiri::HTML(response.body).at_css(".messages-container .success")).to be_present
+    end
+  end
 end
