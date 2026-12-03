@@ -26,7 +26,7 @@ RSpec.describe ClassEnrollment, "mensagem de campo nao permitido ao professor", 
     expect(valida_como_professor).to be_empty
   end
 
-  it "explica a recusa em portugues", pending: "issue #727" do
+  it "explica a recusa em portugues" do
     @inscricao.attendance = 1 if @inscricao.respond_to?(:attendance=)
     @inscricao.enrollment = FactoryBot.create(:enrollment)
 

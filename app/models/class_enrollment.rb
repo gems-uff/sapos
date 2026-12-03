@@ -253,7 +253,7 @@ class ClassEnrollment < ApplicationRecord
         next if (campo_modificado == "justification_grade_not_count_in_gpr") &&
           (justification_grade_not_count_in_gpr_change == ["", nil])
 
-        errors.add(:base, I18n.t(:changes_to_disallowed_fields))
+        errors.add(:base, I18n.t("activerecord.errors.models.class_enrollment.changes_to_disallowed_fields"))
         break
       end
     end
