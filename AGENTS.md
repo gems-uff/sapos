@@ -219,6 +219,7 @@ ordem do ciclo.
 - `revisar-pr` — conduz um PR do começo ao fim. **Comece por ela**; aponta para as demais.
 - `merge-downstream` — traz a `main` para dentro de um ramo de issue.
 - `dependencias` — declarar gem no `Gemfile` e conduzir atualização.
+- `ciclo-de-revisao` — conduz mudança difícil por rodadas de implementação e revisão independente contra um contrato escrito, com teto de rodadas.
 - `provar-candidato` — dá veredito a suspeita de defeito: confirmado, refutado ou plausível.
 - `safe-refactor` — mede a mudança pela suíte local, antes e depois.
 - `suite-mariadb` — roda a suíte contra MariaDB em vez do SQLite.
