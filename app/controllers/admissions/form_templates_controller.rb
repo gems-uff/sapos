@@ -58,6 +58,7 @@ class Admissions::FormTemplatesController < ApplicationController
       else
         # o arquivo recusado continua em cache e voltaria como anexado
         @filled_form.erase_non_filled_file_fields
+        @show_reupload_files_notice = @form_template.has_file_fields?
       end
       @filled_form.is_filled = false
     end

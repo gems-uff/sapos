@@ -97,13 +97,16 @@ RSpec.describe "Pre-visualizacao de formulario", type: :request do
 
       expect(response.body).to include("não pode ser maior do que 1MB")
       expect(response.body).not_to include("remove-file-btn")
+      expect(response.body).not_to match(/name="[^"]*\[file_cache\]"[^>]*value="[^"]+"/)
+      expect(response.body).to include(I18n.t("admissions.apply.edit.upload_notice"))
     end
 
-    # Controle: dentro do limite o formulario e valido.
+    # Controle: dentro do limite o formulario e valido, sem o aviso.
     it "confirma o formulario com o arquivo dentro do limite" do
       post preview_form_template_path(@template), params: com_arquivo(512.kilobytes)
 
       expect(Nokogiri::HTML(response.body).at_css(".messages-container .success")).to be_present
+      expect(response.body).not_to include(I18n.t("admissions.apply.edit.upload_notice"))
     end
   end
 end
