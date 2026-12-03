@@ -215,9 +215,10 @@ class CustomVariable < ApplicationRecord
 
     # Toda variavel e lida por find_by_variable, que devolve uma linha so e sem
     # ordem garantida: com duas, a tela mostra um valor e o sistema usa outro.
-    # Vale na criacao e na edicao, que tambem troca o nome da variavel.
+    # Confere linha nova ou nome trocado, como o validates uniqueness do Rails.
     def variable_is_unique
       return if self.variable.blank?
+      return unless new_record? || will_save_change_to_variable?
       if CustomVariable.where(variable: self.variable).where.not(id: self.id).exists?
         self.errors.add(:base, :check_duplicate, variable: self.variable)
       end

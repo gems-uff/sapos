@@ -91,6 +91,35 @@ RSpec.describe CustomVariable, type: :model do
 
         expect(existing).to be_valid
       end
+
+      # Instalacao que ja tinha a variavel repetida antes desta validacao: a
+      # edicao do valor de uma das linhas nao pode ficar presa na repeticao.
+      context "when the variable is already duplicated" do
+        before(:each) do
+          CustomVariable.new(variable: :instance_name, value: "Programa B").save!(validate: false)
+        end
+
+        it "accepts editing the value of one of the rows" do
+          existing = CustomVariable.where(variable: :instance_name).first
+          existing.value = "Programa C"
+
+          expect(existing).to be_valid
+        end
+
+        # Controles: a repeticao continua barrando linha nova e troca de nome.
+        it "refuses a third row" do
+          third = CustomVariable.new(variable: :instance_name, value: "Programa D")
+
+          expect(third).to have_error(:check_duplicate).on(:base).with_parameters(variable: "instance_name")
+        end
+
+        it "refuses renaming another row to the duplicated variable" do
+          other = CustomVariable.create!(variable: :reply_to, value: "secretaria@example.com")
+          other.variable = "instance_name"
+
+          expect(other).to have_error(:check_duplicate).on(:base).with_parameters(variable: "instance_name")
+        end
+      end
     end
   end
 
