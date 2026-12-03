@@ -72,7 +72,8 @@ RSpec.describe ReportConfiguration, type: :model do
           stored.remove_image = "1"
 
           expect(stored).to be_valid
-          stored.save!
+          # Remover so desliga o arquivo do registro: a linha fica.
+          expect { stored.save! }.not_to change(CarrierWave::Storage::ActiveRecord::ActiveRecordFile, :count)
           expect(ReportConfiguration.find(stored.id).image).to be_blank
         end
       end

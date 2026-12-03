@@ -26,8 +26,8 @@ RSpec.describe "Admissions oversized upload", type: :request do
     )
   end
 
-  def arquivo_de(bytes)
-    tmp = Tempfile.new(["curriculo", ".pdf"])
+  def arquivo_de(bytes, nome = "curriculo")
+    tmp = Tempfile.new([nome, ".pdf"])
     tmp.binmode
     tmp.write("0" * bytes)
     tmp.rewind
@@ -69,5 +69,53 @@ RSpec.describe "Admissions oversized upload", type: :request do
 
     campo = Admissions::AdmissionApplication.last.filled_form.fields.first
     expect(campo.file).to be_present
+  end
+
+  # O arquivo recusado fica em cache no registro, e a tela o mostraria como
+  # anexado: botao de remover e file_cache, que o envio seguinte nao aceita. A
+  # tela volta com o campo como esta gravado e pede o arquivo de novo.
+  describe "tela depois da recusa" do
+    let(:aviso) { I18n.t("admissions.apply.edit.upload_notice") }
+    let(:cache_preenchido) { /name="[^"]*\[file_cache\]"[^>]*value="[^"]+"/ }
+
+    before(:each) do
+      CustomVariable.create!(variable: :max_upload_size_mb, value: "1")
+    end
+
+    it "volta da inscricao nova sem o arquivo recusado e com o aviso" do
+      inscrever(arquivo_de(2.megabytes))
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("não pode ser maior do que 1MB")
+      expect(response.body).not_to include("remove-file-btn")
+      expect(response.body).not_to match(cache_preenchido)
+      expect(response.body).to include(aviso)
+    end
+
+    it "volta da edicao com o arquivo gravado, nao com o recusado" do
+      inscrever(arquivo_de(100.kilobytes, "gravado"))
+      application = Admissions::AdmissionApplication.last
+      campo = application.filled_form.fields.first
+      gravado = campo.file.identifier
+
+      put admission_apply_path(admission_id: @process.simple_id, id: application.token), params: {
+        record: {
+          filled_form_attributes: {
+            id: application.filled_form.id,
+            enable_submission: "1",
+            fields_attributes: {
+              "0" => { id: campo.id, form_field_id: @field.id, file: arquivo_de(2.megabytes, "recusado") }
+            }
+          }
+        }
+      }
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("não pode ser maior do que 1MB")
+      expect(response.body).not_to match(cache_preenchido)
+      expect(response.body).not_to include("recusado")
+      expect(response.body).to include(aviso)
+      expect(campo.reload.file.identifier).to eq(gravado)
+    end
   end
 end

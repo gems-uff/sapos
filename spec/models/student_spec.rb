@@ -126,7 +126,8 @@ RSpec.describe Student, type: :model do
           stored.remove_photo = "1"
 
           expect(stored).to be_valid
-          stored.save!
+          # Remover so desliga o arquivo do registro: a linha fica.
+          expect { stored.save! }.not_to change(CarrierWave::Storage::ActiveRecord::ActiveRecordFile, :count)
           expect(Student.find(stored.id).photo).to be_blank
         end
       end

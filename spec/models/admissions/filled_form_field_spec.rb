@@ -575,7 +575,8 @@ RSpec.describe Admissions::FilledFormField, type: :model do
           stored.remove_file = "1"
 
           expect(stored).to be_valid
-          stored.save!
+          # Remover so desliga o arquivo do registro: a linha fica.
+          expect { stored.save! }.not_to change(CarrierWave::Storage::ActiveRecord::ActiveRecordFile, :count)
           expect(Admissions::FilledFormField.find(stored.id).file).to be_blank
         end
       end
