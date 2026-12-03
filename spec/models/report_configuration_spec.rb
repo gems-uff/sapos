@@ -82,16 +82,21 @@ RSpec.describe ReportConfiguration, type: :model do
       # medidos. A copia e recusada, e o motivo aparece na imagem: quem duplica
       # troca o logo e duplica de novo.
       it "refuses a duplicate of a stored image above the limit and says why" do
+        # O limite baixa para 1 MB so aqui: gravar uma imagem acima de 15 MB
+        # de verdade nao passa no MariaDB do CI, em que o INSERT manda o
+        # binario em hexadecimal (o dobro dos bytes) e estoura o
+        # max_allowed_packet padrao, de 16 MiB.
+        stub_const("ReportConfiguration::MAX_IMAGE_SIZE_MB", 1)
         tmp = Tempfile.new(["logo", ".png"])
         tmp.binmode
-        tmp.write("0" * 16.megabytes)
+        tmp.write("0" * 2.megabytes)
         tmp.rewind
         query.image = Rack::Test::UploadedFile.new(tmp.path, "image/png")
         query.save!(validate: false)
 
         copia = ReportConfiguration.find(query.id).dup
 
-        expect(copia).to have_error(:file_too_large).on(:image).with_parameters(count: 15)
+        expect(copia).to have_error(:file_too_large).on(:image).with_parameters(count: 1)
       end
     end
   end

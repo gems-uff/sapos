@@ -28,10 +28,18 @@ RSpec.describe "Duplicar configuracao de relatorio", type: :request do
     config
   end
 
-  let(:mensagem) { "não pode ser maior do que 15MB" }
+  # O limite baixa para 1 MB so aqui: gravar um logo acima de 15 MB de verdade
+  # nao passa no MariaDB do CI, em que o INSERT manda o binario em hexadecimal
+  # (o dobro dos bytes) e estoura o max_allowed_packet padrao, de 16 MiB.
+  before(:each) do
+    stub_const("ReportConfiguration::MAX_IMAGE_SIZE_MB", 1)
+  end
+
+  let(:mensagem) { "não pode ser maior do que 1MB" }
+  let(:acima_do_limite) { 2.megabytes }
 
   it "diz o motivo quando a copia e recusada" do
-    original = configuracao_com_logo(16.megabytes)
+    original = configuracao_com_logo(acima_do_limite)
 
     expect {
       post duplicate_report_configuration_path(original), xhr: true
@@ -41,7 +49,7 @@ RSpec.describe "Duplicar configuracao de relatorio", type: :request do
   end
 
   it "diz o motivo tambem sem JavaScript" do
-    original = configuracao_com_logo(16.megabytes)
+    original = configuracao_com_logo(acima_do_limite)
 
     post duplicate_report_configuration_path(original)
     follow_redirect!
