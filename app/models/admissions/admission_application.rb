@@ -383,37 +383,27 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
     nil
   end
 
-  def students_by_cpf
-    cpf = self.filled_form.try(:find_cpf_field).try(:value)
-    return Student.none if cpf.blank?
-    cpf = cpf.delete(".").delete("-").strip
-    Student.where("
-      TRIM(REPLACE(
-        REPLACE(`students`.`cpf`, '.', ''),
-        '-', ''
-      )) = :cpf
-    ", { cpf: cpf })
+  def typed_cpf
+    self.filled_form.try(:find_cpf_field).try(:value)
   end
 
-  def students_by_email
-    email = self.email.strip.downcase
-    Student.where('
-      TRIM(
-        LOWER(`students`.`email`)
-      ) = :email
-    ', { email: email })
+  def students_by_cpf(matcher = Admissions::StudentMatcher.new)
+    Student.where(id: matcher.ids_by_cpf(typed_cpf))
+  end
+
+  def students_by_email(matcher = Admissions::StudentMatcher.new)
+    Student.where(id: matcher.ids_by_email(self.email))
   end
 
   def students
-    by_cpf = self.students_by_cpf.all
-    by_email = self.students_by_email.all
-    by_cpf_and_email = by_cpf & by_email
-    by_cpf = by_cpf - by_cpf_and_email
-    by_email = by_email - by_cpf_and_email
+    matcher = Admissions::StudentMatcher.new
+    cpf_ids = matcher.ids_by_cpf(typed_cpf)
+    email_ids = matcher.ids_by_email(self.email)
+    both_ids = cpf_ids & email_ids
     result = {}
-    result[:cpf_and_email] = by_cpf_and_email if by_cpf_and_email.present?
-    result[:cpf] = by_cpf if by_cpf.present?
-    result[:email] = by_email if by_email.present?
+    { cpf_and_email: both_ids, cpf: cpf_ids - both_ids, email: email_ids - both_ids }.each do |key, ids|
+      result[key] = Student.where(id: ids).to_a if ids.present?
+    end
     result
   end
 
