@@ -94,20 +94,23 @@
 
 <script>
   $(document).ready(function() {
-    $(`.submit`).click(function(e){
-      window.onbeforeunload = null;
-      for (let filled_id_def of $("#<%= subid %> .filled-form-html-id")) {
-        let filled_id = $(filled_id_def).text().trim()
-        for (let validation of window.customFormValidations[filled_id]) {
-          try {
-            if (!validation()) {
-              e.preventDefault();
-              return false;
-            }
-          } catch (error) {
-            console.error(error)
-          }
-        }
+    // A linha removida segue o "Habilitar" do formulario dela, tambem na
+    // edicao que chega com linha ja marcada (a que o servidor devolve depois de
+    // recusar o envio). No timer porque, em pagina inteira, o cocoon esconde
+    // as linhas marcadas no evento "ready", que o jQuery dispara depois dos
+    // callbacks de $(document).ready.
+    setTimeout(function() { syncRemovedNestedRows($("#<%= subid %>")); }, 0);
+    // So o botao deste formulario: com duas edicoes abertas na lista, o de
+    // outra candidatura nao roda as validacoes desta.
+    $("#<%= subid %>").closest("form").find(".submit").click(function(e){
+      // O aviso de saida da pagina e decidido no envio, para todo formulario
+      // de template (form_widgets/filled_form_exit_warning.js): aberta na
+      // lista, esta edicao vai pelo iframe ou por AJAX, a pagina fica, e o
+      // aviso tambem; aberta como pagina inteira, o envio a descarrega, e o
+      // aviso e desligado.
+      if (!runFilledFormValidations($("#<%= subid %>"))) {
+        e.preventDefault();
+        return false;
       }
     })
   });

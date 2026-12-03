@@ -102,7 +102,9 @@ begin
     var toggle = document.querySelector("input[id$='-toggle']");
     return {
       campos: campos.length,
-      desabilitados: campos.filter(function (e) { return e.disabled; }).length,
+      // :disabled, e nao .disabled: o campo desabilitado por um <fieldset
+      // disabled> ancestral nao tem a propriedade, so o estado efetivo.
+      desabilitados: campos.filter(function (e) { return e.matches(':disabled'); }).length,
       toggle_marcado: toggle ? toggle.checked : null,
       arquivos_com_conteudo: document.querySelectorAll('.carrierwave_controls').length
     };
