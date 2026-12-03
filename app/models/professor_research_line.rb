@@ -21,7 +21,9 @@ class ProfessorResearchLine < ApplicationRecord
   end
 
   def verify_area
-    unless professor.blank? || research_line.blank? || professor.research_areas.include?(research_line.research_area)
+    return if professor.blank? || research_line.blank?
+    areas = professor.professor_research_areas.reject(&:marked_for_destruction?).map(&:research_area).compact
+    unless areas.include?(research_line.research_area)
       errors.add(:professor, :professor_area)
     end
   end

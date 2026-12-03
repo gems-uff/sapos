@@ -32,7 +32,7 @@ RSpec.describe "Area e linha de pesquisa no mesmo envio do professor", type: :re
     expect(Professor.find_by(cpf: "area-linha-cpf")).to be_nil
   end
 
-  it "professor novo com a area e a linha dela no mesmo envio e gravado", pending: "issue #761" do
+  it "professor novo com a area e a linha dela no mesmo envio e gravado" do
     post professors_path, params: params_novo(com_linha: true)
     professor = Professor.find_by(cpf: "area-linha-cpf")
     expect(professor&.research_lines).to eq([@linha])
