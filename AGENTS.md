@@ -63,20 +63,34 @@ engana quem a lê hoje.
 - Critério de pronto: `bundle exec rspec` inteiro verde. Rode **sem**
   `SKIP_COVERAGE=1` ao menos uma vez antes de fechar: é a configuração real da
   suíte, e o caminho do simplecov só é exercitado assim.
-- **Os feature specs rodam em Firefox por padrão e em Chrome no CI também.**
-  `SELENIUM_BROWSER=chrome` troca localmente; o CI roda os dois em matriz. O
-  Firefox é o default porque faz a mesma suíte em menos da metade do tempo; o
-  Chrome fica no CI porque é o navegador da maioria dos usuários. Vermelho num
-  navegador só é sinal, não ruído — foi para isso que a matriz existe. Na
-  homologação (skill `homologacao`) o default é o Chrome, o único que expõe
-  console e log de rede pelo WebDriver.
+- **Os feature specs rodam em Firefox por padrão e em Chrome no CI.**
+  `SELENIUM_BROWSER=chrome` troca localmente. O Firefox é o default porque faz
+  a mesma suíte em menos da metade do tempo; o Chrome roda a cada push porque
+  é o navegador da maioria dos usuários. O Firefox também tem CI, no
+  `firefox.yml`, por disparo manual e toda segunda-feira sobre a `main`:
+  dispare-o antes de integrar mudança que mexe no que o navegador executa.
+  Vermelho num navegador só é sinal, não ruído — é para isso que os dois
+  rodam. Na homologação (skill `homologacao`) o default é o Chrome, o único
+  que expõe console e log de rede pelo WebDriver.
 - **Verde numa ordem não é verde.** A ordem dos exemplos é sorteada. Ao
   investigar vermelho, anote a seed que o RSpec imprime — sem ela a falha é
   irreproduzível — e use `rspec --seed <n> --bisect`, que isola o exemplo
   culpado sozinho. O CI registra a seed no resumo do job. Lá a suíte roda em
-  4 workers do `parallel_rspec`, e cada worker sorteia a ordem só sobre os seus
-  arquivos: a seed sozinha não repete a ordem que falhou. O resumo transcreve o
-  comando do worker que falhou; rode-o em serial, e o `--bisect` sobre ele.
+  workers do `parallel_rspec` (4 por máquina, e o Chrome em três máquinas), e
+  cada worker sorteia a ordem só sobre os seus arquivos: a seed sozinha não
+  repete a ordem que falhou. O resumo transcreve o comando do worker que
+  falhou; rode-o em serial, e o `--bisect` sobre ele.
+- **Uma rodada de testes por vez sobre o mesmo banco de teste.** O
+  `db/test.sqlite3` é um arquivo só, e duas rodadas simultâneas nele se
+  travam: a suíte e um `/code-review` ou subagente que roda specs para
+  conferir achados, ou duas suítes. `SQLite3::BusyException: database is
+  locked` derruba exemplos ao acaso nas duas, e o revisor confirma ou
+  descarta achado por uma falha que não vem do código. Não dispare a suíte
+  enquanto um review roda; o review, sozinho, roda specs normalmente. Para
+  rodar em paralelo, dê banco próprio à segunda rodada: `TEST_ENV_NUMBER=2`
+  usa o `db/test2.sqlite3` (carregue-o antes com `RAILS_ENV=test
+  TEST_ENV_NUMBER=2 rake db:schema:load`), ou outro worktree, preparado como
+  a skill `revisar-pr` descreve.
 - **Vermelho logo depois de trocar de ramo pode ser o banco de teste velho.** O
   `maintain_test_schema!` não recarrega o `db/test.sqlite3` quando a troca de
   ramo muda o esquema, então ele fica com as colunas do ramo anterior e o
@@ -176,6 +190,25 @@ engana quem a lê hoje.
   fato já está no repositório, a memória certa é nenhuma.
 - **Quando um comando falhar por bloqueio de sandbox, tente novamente fora do
   sandbox.** Isso dispara a pergunta de permissão; o usuário decide se executa.
+  Estes vão direto para fora, porque no sandbox do Claude Code falham — e
+  alguns falham parecendo outra coisa:
+  - **Feature specs, e portanto a suíte inteira.** O Selenium Manager não
+    grava o cache do driver, e a rodada vira centenas de falhas de feature
+    com "Operation not permitted", mais dezenas de request specs em cascata.
+    O núcleo sem feature specs roda dentro.
+  - **Git que reescreve arquivo em `.claude/skills/`, `.claude/hooks/` ou nos
+    `settings` (`checkout`, `switch`, `merge`, `rebase`, `reset`, `stash`).**
+    Essas pastas são somente leitura no sandbox, e o comando para pela
+    metade ("unable to unlink ... Operation not permitted"): o arquivo fica
+    na versão anterior e aparece como modificado. Para sair, fora do
+    sandbox: `git checkout -- <arquivo>` e repita o comando. Editar esses
+    arquivos pelo shell também falha.
+  - **`gh` e `git push`**: o proxy do sandbox quebra o TLS ("failed to
+    verify certificate").
+  - **MariaDB local**: socket e porta são negados, e "servidor desligado"
+    não se distingue de "sandbox negando" (skill `suite-mariadb`).
+  - **`rubocop` sem cache**: "0 files inspected, no offenses" é o cache
+    negado, não código limpo. Rode com `--cache false`, ou fora.
 
 ## Skills do repositório
 
@@ -186,6 +219,7 @@ ordem do ciclo.
 - `revisar-pr` — conduz um PR do começo ao fim. **Comece por ela**; aponta para as demais.
 - `merge-downstream` — traz a `main` para dentro de um ramo de issue.
 - `dependencias` — declarar gem no `Gemfile` e conduzir atualização.
+- `ciclo-de-revisao` — conduz mudança difícil por rodadas de implementação e revisão independente contra um contrato escrito, com teto de rodadas.
 - `provar-candidato` — dá veredito a suspeita de defeito: confirmado, refutado ou plausível.
 - `safe-refactor` — mede a mudança pela suíte local, antes e depois.
 - `suite-mariadb` — roda a suíte contra MariaDB em vez do SQLite.
@@ -310,6 +344,11 @@ cada uma explica o porquê no próprio cabeçalho:
   O método redefinido mantém a visibilidade da gem: público, ele vira ação em
   todo controller que inclui o módulo, e o
   `spec/config/initializer_action_methods_spec.rb` acusa.
+- active_scaffold, id de campo de formulário: `active_scaffold_input_id.rb`
+  (`prepend` em `Helpers::FormColumnHelpers#active_scaffold_input_options`).
+  O id que a gem gera passa pelo `clean_id` dela: só letra, dígito, `-` e
+  `_`. O id que a view passa em `options` fica como veio.
+  `spec/requests/scaffold_input_id_from_url_spec.rb` cobra isso.
 - active_scaffold, filtro da lista vindo da URL:
   `active_scaffold_list_url_columns.rb` (`prepend` em
   `ActiveScaffold::Actions::Core#conditions_from_params`). A gem filtra a
