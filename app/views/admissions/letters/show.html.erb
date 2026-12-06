@@ -36,30 +36,12 @@
           </ol>
         </div>
         <div class="messages-container">
-          <% count = @letter_request.errors.count + (flash[:alert].present? ? 1 : 0) %>
-          <% if count > 0 %>
-            <div id="errorExplanation" class="errorExplanation">
-              <h2><%= t("errors.admissions.invalid_letter_errors", count: count) %></h2>
-              <p><%= t "errors.template.body" %></p>
-              <ul>
-                <% if flash[:alert] %>
-                  <li><%= flash[:alert] %></li>
-                <% end %>
-                <% @letter_request.errors.each do |error| %>
-                  <li>
-                    <% if error.attribute.start_with? "filled_form.fields" %>
-                      <%= error.message %>
-                    <% else %>
-                      <%= error.full_message %>
-                    <% end %>
-                  </li>
-                <% end %>
-                <% if @show_reupload_files_notice %>
-                  <li><%= t "admissions.apply.edit.upload_notice" %></li>
-                <% end %>
-              </ul>
-            </div>
-          <% end %>
+          <%= render partial: "admissions/filled_form/error_list", locals: {
+            record: @letter_request,
+            title_key: "errors.admissions.invalid_letter_errors",
+            field_prefix: "filled_form.fields",
+            reupload_notice: @show_reupload_files_notice,
+          } %>
         </div>
         <ol class="form filled-form">
           <%= form.fields_for :filled_form do |filled_form| %>

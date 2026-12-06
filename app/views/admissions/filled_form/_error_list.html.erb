@@ -1,0 +1,29 @@
+<%# A caixa de erros das telas publicas da selecao (inscricao, carta e
+    pre-visualizacao). Locais: record (quem tem os erros), title_key (chave do
+    titulo que conta os erros), field_prefix (o erro de atributo com esse
+    prefixo e de campo do formulario e sai sem o nome do atributo) e
+    reupload_notice (o aviso de reenvio entra na lista). %>
+<% count = record.errors.count + (flash[:alert].present? ? 1 : 0) %>
+<% if count > 0 %>
+  <div id="errorExplanation" class="errorExplanation">
+    <h2><%= t(title_key, count: count) %></h2>
+    <p><%= t "errors.template.body" %></p>
+    <ul>
+      <% if flash[:alert] %>
+        <li><%= flash[:alert] %></li>
+      <% end %>
+      <% record.errors.each do |error| %>
+        <li>
+          <% if error.attribute.start_with? field_prefix %>
+            <%= error.message %>
+          <% else %>
+            <%= error.full_message %>
+          <% end %>
+        </li>
+      <% end %>
+      <% if reupload_notice %>
+        <li><%= t "admissions.apply.edit.upload_notice" %></li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>
