@@ -100,8 +100,8 @@ RSpec.describe "Admission phase status: edições inline simultâneas", type: :f
   # O caminho da #677 de ponta a ponta: B salva com o formulario do candidato
   # desligado enquanto A continua aberta. Sem o conserto, o widget de A vaza
   # para B um par de hidden sem form_field_id, o nested attributes monta um campo
-  # orfao, a submissao fica invalida e o render dela estoura em
-  # erase_non_filled_file_fields -- a linha nao fecha e nada e salvo.
+  # orfao, a submissao fica invalida e o descarte dos arquivos nao gravados
+  # estourava nele -- a linha nao fecha e nada e salvo.
   it "salva a candidatura aberta por último com o formulário do candidato desligado" do
     visit_candidate_list
     open_override_edit(@application_a)

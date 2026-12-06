@@ -153,19 +153,10 @@ class Admissions::ApplyController < Admissions::ProcessBaseController
       end
       @admission_application.filled_form.is_filled = was_filled
       prepare_admission_application_fields
-      # O arquivo recusado continua em cache no registro, e a tela o mostraria
-      # como anexado. Os campos de arquivo do formulario de inscricao e dos de
-      # fase do candidato (os unicos que ele edita) voltam ao que esta gravado,
-      # e o candidato escolhe o arquivo de novo.
-      candidate_results = @admission_application.results.select do |result|
-        result.mode == Admissions::AdmissionPhaseResult::CANDIDATE
-      end
-      forms_with_files = [
-        @admission_application.filled_form,
-        *candidate_results.filter_map(&:filled_form),
-      ].select { |filled_form| filled_form.form_template.has_file_fields? }
-      @show_reupload_files_notice = forms_with_files.any?
-      forms_with_files.each(&:erase_non_filled_file_fields)
+      # O arquivo recebido neste envio continua em cache no registro, e a tela
+      # o mostraria como anexado. Ele volta ao que esta gravado, e o candidato
+      # e avisado para escolhe-lo de novo se algum foi descartado.
+      @show_reupload_files_notice = @admission_application.discard_unsaved_uploads
       render :edit
     end
   end
@@ -255,7 +246,6 @@ class Admissions::ApplyController < Admissions::ProcessBaseController
       if !creating
         @show_name = false
         @show_email = false
-        @show_reupload_files_notice = false
         @submission_url = admission_apply_path(
           admission_id: @admission_process.simple_id,
           id: @admission_application.token

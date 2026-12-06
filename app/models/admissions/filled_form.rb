@@ -185,16 +185,22 @@ class Admissions::FilledForm < ActiveRecord::Base
     nil
   end
 
-  def erase_non_filled_file_fields
+  # A tela que volta sem gravar mostraria o arquivo recebido e nao gravado
+  # como anexado, e o envio seguinte nao o aceitaria (file_cache nao e
+  # parametro aceito). Todo campo com arquivo assim volta ao que esta gravado;
+  # os demais ficam como a tela os deixou. Percorre todos os campos e diz se
+  # algum arquivo foi descartado.
+  def discard_unsaved_uploads
+    discarded = false
     self.fields.each do |field|
-      next if field.form_field.nil?
-      if field.form_field.is_file_field?
-        if field.persisted?
-          field.reload
-        else
-          field.file = nil
-        end
+      next unless field.unsaved_upload?
+      if field.persisted?
+        field.reload
+      else
+        field.file = nil
       end
+      discarded = true
     end
+    discarded
   end
 end

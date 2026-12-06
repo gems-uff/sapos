@@ -77,4 +77,144 @@ RSpec.describe "Formulario de fase do candidato com arquivo acima do limite", ty
     expect(response).to have_http_status(:redirect)
     expect(campo.file).to be_present
   end
+
+  # A regra da tela que volta sem gravar, no formulario de fase: todo arquivo
+  # recebido naquele envio e ainda nao gravado e descartado (o campo volta ao
+  # que esta gravado), e o aviso de escolher o arquivo de novo aparece uma vez
+  # se, e so se, algum arquivo foi descartado. Um exemplo por linha da tabela.
+  describe "arquivo recebido e nao gravado, no formulario de fase" do
+    let(:aviso) { I18n.t("admissions.apply.edit.upload_notice") }
+    let(:cache_preenchido) { /name="[^"]*\[file_cache\]"[^>]*value="[^"]+"/ }
+
+    before(:each) do
+      FactoryBot.create(
+        :form_field, form_template: @phase.candidate_form, name: "Telefone", order: 2,
+        field_type: Admissions::FormField::STRING, configuration: { required: true }.to_json
+      )
+      fill_fields(@candidate.filled_form, { "Telefone" => "1234" })
+    end
+
+    def telefone
+      @candidate.filled_form.fields.joins(:form_field).find_by!(form_field: { name: "Telefone" })
+    end
+
+    def arquivo_nomeado(bytes, nome)
+      tmp = Tempfile.new([nome, ".pdf"])
+      tmp.binmode
+      tmp.write("0" * bytes)
+      tmp.rewind
+      Rack::Test::UploadedFile.new(tmp.path, "application/pdf")
+    end
+
+    def envio_do_arquivo(envio)
+      case envio
+      when :nada then {}
+      when :dentro then { file: arquivo_nomeado(200.kilobytes, "zzrecebido") }
+      when :acima then { file: arquivo_nomeado(2.megabytes, "zzrecebido") }
+      when :remover then { remove_file: "1" }
+      end
+    end
+
+    def enviar_com(envio, valor_telefone)
+      put admission_apply_path(admission_id: @process.simple_id, id: @application.token), params: { record: {
+        results_attributes: { "0" => {
+          id: @candidate.id, admission_phase_id: @phase.id,
+          mode: Admissions::AdmissionPhaseResult::CANDIDATE,
+          filled_form_attributes: {
+            id: @candidate.filled_form.id, enable_submission: "1",
+            fields_attributes: {
+              "0" => { id: campo.id }.merge(envio_do_arquivo(envio)),
+              "1" => { id: telefone.id, value: valor_telefone },
+            }
+          }
+        } }
+      } }
+    end
+
+    # linha, gravado, envio, telefone, desfecho esperado
+    [
+      ["linha 1: arquivo dentro do limite e aceito", true, :dentro, "2222-3333", :grava_novo],
+      ["linha 1b: remover e aceito", true, :remover, "2222-3333", :grava_sem_arquivo],
+      ["linha 2: arquivo acima do limite, sem gravado", false, :acima, "2222-3333", [:vazio, 1]],
+      ["linha 3: arquivo acima do limite, com gravado", true, :acima, "2222-3333", [:gravado, 1]],
+      ["linha 4: arquivo dentro, recusado por outro campo, sem gravado", false, :dentro, "", [:vazio, 1]],
+      ["linha 5: arquivo dentro, recusado por outro campo, com gravado", true, :dentro, "", [:gravado, 1]],
+      ["linha 6: nada, recusado por outro campo", true, :nada, "", [:gravado, 0]],
+      ["linha 7: remover, recusado por outro campo", true, :remover, "", [:gravado, 0]],
+      ["linha 8: arquivo acima e outro campo, dois erros, um aviso", true, :acima, "", [:gravado, 1]],
+    ].each do |linha, gravado, envio, valor_telefone, esperado|
+      it linha do
+        if gravado
+          campo.update!(value: nil, file: arquivo_nomeado(100.kilobytes, "zzgravado"))
+          arquivo_gravado = campo.file.identifier
+        end
+
+        enviar_com(envio, valor_telefone)
+
+        case esperado
+        when :grava_novo
+          expect(response).to have_http_status(:redirect)
+          expect(campo.file).to be_present
+          expect(campo.file.identifier).not_to eq(arquivo_gravado)
+        when :grava_sem_arquivo
+          expect(response).to have_http_status(:redirect)
+          expect(campo.file).to be_blank
+        else
+          estado, avisos = esperado
+          expect(response).to have_http_status(:ok)
+          expect(response.body.scan(aviso).size).to eq(avisos)
+          expect(response.body).not_to match(cache_preenchido)
+          expect(response.body).not_to include("zzrecebido")
+          if estado == :gravado
+            expect(response.body).to include("remove-file-btn")
+            expect(campo.file.identifier).to eq(arquivo_gravado)
+          else
+            expect(response.body).not_to include("remove-file-btn")
+            expect(campo.file).to be_blank
+          end
+          if linha.start_with?("linha 8")
+            expect(Nokogiri::HTML(response.body).css("#errorExplanation li").size).to be >= 3
+          end
+        end
+      end
+    end
+
+    # Inscricao e fase editaveis pelo candidato: o arquivo dentro do limite no
+    # formulario de fase tambem e descartado quando o da inscricao e recusado.
+    it "linha 10: inscricao acima do limite e fase dentro, os dois voltam vazios" do
+      curriculo = FactoryBot.create(
+        :form_field, form_template: @process.form_template, name: "Curriculo", order: 2,
+        field_type: Admissions::FormField::FILE, configuration: "{}"
+      )
+      @phase.update!(candidate_can_edit: true)
+      fill_fields(@application.filled_form, { "Curriculo" => "" })
+      principal = @application.filled_form.fields.find_by!(form_field_id: curriculo.id)
+
+      put admission_apply_path(admission_id: @process.simple_id, id: @application.token), params: { record: {
+        filled_form_attributes: {
+          id: @application.filled_form.id, enable_submission: "1",
+          fields_attributes: { "0" => { id: principal.id, file: arquivo_nomeado(2.megabytes, "zzprincipal") } }
+        },
+        results_attributes: { "0" => {
+          id: @candidate.id, admission_phase_id: @phase.id,
+          mode: Admissions::AdmissionPhaseResult::CANDIDATE,
+          filled_form_attributes: {
+            id: @candidate.filled_form.id, enable_submission: "1",
+            fields_attributes: {
+              "0" => { id: campo.id, file: arquivo_nomeado(200.kilobytes, "zzfase") },
+              "1" => { id: telefone.id, value: "2222-3333" },
+            }
+          }
+        } }
+      } }
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("não pode ser maior do que 1MB")
+      expect(response.body.scan(aviso).size).to eq(1)
+      expect(response.body).not_to match(cache_preenchido)
+      expect(response.body).not_to include("remove-file-btn")
+      expect(response.body).not_to include("zzfase")
+      expect([principal.reload.file, campo.file]).to all(be_blank)
+    end
+  end
 end

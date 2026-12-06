@@ -118,4 +118,125 @@ RSpec.describe "Admissions oversized upload", type: :request do
       expect(campo.reload.file.identifier).to eq(gravado)
     end
   end
+
+  # A regra da tela que volta sem gravar: todo arquivo recebido naquele envio e
+  # ainda nao gravado e descartado (o campo volta ao que esta gravado), e o
+  # aviso de escolher o arquivo de novo aparece uma vez se, e so se, algum
+  # arquivo foi descartado. Um exemplo por linha da tabela, na inscricao nova
+  # (sem arquivo gravado) e na edicao (com arquivo gravado).
+  describe "arquivo recebido e nao gravado, na inscricao" do
+    let(:aviso) { I18n.t("admissions.apply.edit.upload_notice") }
+    let(:cache_preenchido) { /name="[^"]*\[file_cache\]"[^>]*value="[^"]+"/ }
+
+    before(:each) do
+      @telefone = FactoryBot.create(
+        :form_field, form_template: @template, name: "Telefone", order: 2,
+        field_type: Admissions::FormField::STRING, configuration: { required: true }.to_json
+      )
+      CustomVariable.create!(variable: :max_upload_size_mb, value: "1")
+    end
+
+    def campo_do_arquivo(application)
+      application.filled_form.fields.find_by!(form_field_id: @field.id)
+    end
+
+    # O envio que a linha descreve para o campo de arquivo.
+    def envio_do_arquivo(envio)
+      case envio
+      when :nada then {}
+      when :dentro then { file: arquivo_de(200.kilobytes, "zzrecebido") }
+      when :acima then { file: arquivo_de(2.megabytes, "zzrecebido") }
+      when :remover then { remove_file: "1" }
+      end
+    end
+
+    def inscrever_com(envio, telefone)
+      post admission_apply_index_path(admission_id: @process.simple_id), params: {
+        record: {
+          name: "ZZ-TESTE Candidato", email: "zzteste@ic.uff.br",
+          filled_form_attributes: {
+            form_template_id: @template.id, enable_submission: "1",
+            fields_attributes: {
+              "0" => { form_field_id: @field.id }.merge(envio_do_arquivo(envio)),
+              "1" => { form_field_id: @telefone.id, value: telefone },
+            }
+          }
+        }
+      }
+    end
+
+    def editar_com(application, envio, telefone)
+      telefone_gravado = application.filled_form.fields.find_by!(form_field_id: @telefone.id)
+      put admission_apply_path(admission_id: @process.simple_id, id: application.token), params: {
+        record: {
+          filled_form_attributes: {
+            id: application.filled_form.id, enable_submission: "1",
+            fields_attributes: {
+              "0" => { id: campo_do_arquivo(application).id }.merge(envio_do_arquivo(envio)),
+              "1" => { id: telefone_gravado.id, value: telefone },
+            }
+          }
+        }
+      }
+    end
+
+    # Inscricao gravada com arquivo. O arquivo e guardado pelo hash do
+    # conteudo: o gravado e o recebido tem tamanhos diferentes.
+    def inscricao_gravada
+      inscrever_com(:nada, "2222-3333")
+      application = Admissions::AdmissionApplication.last
+      campo = campo_do_arquivo(application)
+      campo.update!(file: arquivo_de(100.kilobytes, "zzgravado"))
+      application
+    end
+
+    # linha, gravado, envio, telefone, desfecho esperado
+    [
+      ["linha 1: arquivo dentro do limite e aceito", true, :dentro, "2222-3333", :grava_novo],
+      ["linha 1b: remover e aceito", true, :remover, "2222-3333", :grava_sem_arquivo],
+      ["linha 2: arquivo acima do limite, sem gravado", false, :acima, "2222-3333", [:vazio, 1]],
+      ["linha 3: arquivo acima do limite, com gravado", true, :acima, "2222-3333", [:gravado, 1]],
+      ["linha 4: arquivo dentro, recusado por outro campo, sem gravado", false, :dentro, "", [:vazio, 1]],
+      ["linha 5: arquivo dentro, recusado por outro campo, com gravado", true, :dentro, "", [:gravado, 1]],
+      ["linha 6: nada, recusado por outro campo", true, :nada, "", [:gravado, 0]],
+      ["linha 7: remover, recusado por outro campo", true, :remover, "", [:gravado, 0]],
+      ["linha 8: arquivo acima e outro campo, dois erros, um aviso", true, :acima, "", [:gravado, 1]],
+    ].each do |linha, gravado, envio, telefone, esperado|
+      it linha do
+        if gravado
+          application = inscricao_gravada
+          arquivo_gravado = campo_do_arquivo(application).file.identifier
+          editar_com(application, envio, telefone)
+        else
+          expect { inscrever_com(envio, telefone) }.not_to change(Admissions::AdmissionApplication, :count)
+        end
+
+        case esperado
+        when :grava_novo
+          expect(response).to have_http_status(:redirect)
+          expect(campo_do_arquivo(application).file).to be_present
+          expect(campo_do_arquivo(application).file.identifier).not_to eq(arquivo_gravado)
+        when :grava_sem_arquivo
+          expect(response).to have_http_status(:redirect)
+          expect(campo_do_arquivo(application).file).to be_blank
+        else
+          campo, avisos = esperado
+          expect(response).to have_http_status(:ok)
+          expect(response.body.scan(aviso).size).to eq(avisos)
+          expect(response.body).not_to match(cache_preenchido)
+          expect(response.body).not_to include("zzrecebido")
+          if campo == :gravado
+            expect(response.body).to include("remove-file-btn")
+            expect(campo_do_arquivo(application).file.identifier).to eq(arquivo_gravado)
+          else
+            expect(response.body).not_to include("remove-file-btn")
+          end
+          if linha.start_with?("linha 8")
+            html = Nokogiri::HTML(response.body)
+            expect(html.css("#errorExplanation li").size).to be >= 3
+          end
+        end
+      end
+    end
+  end
 end

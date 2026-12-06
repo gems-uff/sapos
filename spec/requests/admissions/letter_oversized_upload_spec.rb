@@ -74,4 +74,111 @@ RSpec.describe "Carta com arquivo acima do limite", type: :request do
     campo = @carta.filled_form.reload.fields.find_by(form_field_id: @campo.id)
     expect(campo.file).to be_present
   end
+
+  # A regra da tela que volta sem gravar, na carta: todo arquivo recebido
+  # naquele envio e ainda nao gravado e descartado (o campo volta ao que esta
+  # gravado), e o aviso de escolher o arquivo de novo aparece uma vez se, e so
+  # se, algum arquivo foi descartado. Um exemplo por linha da tabela.
+  describe "arquivo recebido e nao gravado, na carta" do
+    let(:aviso) { I18n.t("admissions.apply.edit.upload_notice") }
+    let(:cache_preenchido) { /name="[^"]*\[file_cache\]"[^>]*value="[^"]+"/ }
+
+    before(:each) do
+      @parecer = FactoryBot.create(
+        :form_field, form_template: @letter_template, name: "Parecer", order: 2,
+        field_type: Admissions::FormField::STRING, configuration: { required: true }.to_json
+      )
+      @arquivo = FactoryBot.create(
+        :filled_form_field, filled_form: @carta.filled_form, form_field: @campo, value: nil
+      )
+      @texto = FactoryBot.create(
+        :filled_form_field, filled_form: @carta.filled_form, form_field: @parecer, value: "Recomendo"
+      )
+    end
+
+    def arquivo_nomeado(bytes, nome)
+      tmp = Tempfile.new([nome, ".pdf"])
+      tmp.binmode
+      tmp.write("0" * bytes)
+      tmp.rewind
+      Rack::Test::UploadedFile.new(tmp.path, "application/pdf")
+    end
+
+    def envio_do_arquivo(envio)
+      case envio
+      when :nada then {}
+      when :dentro then { file: arquivo_nomeado(200.kilobytes, "zzrecebido") }
+      when :acima then { file: arquivo_nomeado(2.megabytes, "zzrecebido") }
+      when :remover then { remove_file: "1" }
+      end
+    end
+
+    def enviar_com(envio, parecer)
+      put carta_path, params: {
+        record: {
+          name: @carta.name, email: @carta.email,
+          filled_form_attributes: {
+            id: @carta.filled_form.id, enable_submission: "1",
+            fields_attributes: {
+              "0" => { id: @arquivo.id }.merge(envio_do_arquivo(envio)),
+              "1" => { id: @texto.id, value: parecer },
+            },
+          },
+        },
+      }
+    end
+
+    def campo_gravado
+      Admissions::FilledFormField.find(@arquivo.id)
+    end
+
+    # linha, gravado, envio, parecer, desfecho esperado
+    [
+      ["linha 1: arquivo dentro do limite e aceito", true, :dentro, "Recomendo", :grava_novo],
+      ["linha 1b: remover e aceito", true, :remover, "Recomendo", :grava_sem_arquivo],
+      ["linha 2: arquivo acima do limite, sem gravado", false, :acima, "Recomendo", [:vazio, 1]],
+      ["linha 3: arquivo acima do limite, com gravado", true, :acima, "Recomendo", [:gravado, 1]],
+      ["linha 4: arquivo dentro, recusado por outro campo, sem gravado", false, :dentro, "", [:vazio, 1]],
+      ["linha 5: arquivo dentro, recusado por outro campo, com gravado", true, :dentro, "", [:gravado, 1]],
+      ["linha 6: nada, recusado por outro campo", true, :nada, "", [:gravado, 0]],
+      ["linha 7: remover, recusado por outro campo", true, :remover, "", [:gravado, 0]],
+      ["linha 8: arquivo acima e outro campo, dois erros, um aviso", true, :acima, "", [:gravado, 1]],
+    ].each do |linha, gravado, envio, parecer, esperado|
+      it linha do
+        if gravado
+          @arquivo.update!(file: arquivo_nomeado(100.kilobytes, "zzgravado"))
+          arquivo_gravado = campo_gravado.file.identifier
+        end
+
+        enviar_com(envio, parecer)
+
+        case esperado
+        when :grava_novo
+          expect(response).to redirect_to(admissions_path)
+          expect(campo_gravado.file).to be_present
+          expect(campo_gravado.file.identifier).not_to eq(arquivo_gravado)
+        when :grava_sem_arquivo
+          expect(response).to redirect_to(admissions_path)
+          expect(campo_gravado.file).to be_blank
+        else
+          estado, avisos = esperado
+          expect(response).to have_http_status(:ok)
+          expect(response.body.scan(aviso).size).to eq(avisos)
+          expect(response.body).not_to match(cache_preenchido)
+          expect(response.body).not_to include("zzrecebido")
+          expect(@carta.filled_form.reload.is_filled).to be(false)
+          if estado == :gravado
+            expect(response.body).to include("remove-file-btn")
+            expect(campo_gravado.file.identifier).to eq(arquivo_gravado)
+          else
+            expect(response.body).not_to include("remove-file-btn")
+            expect(campo_gravado.file).to be_blank
+          end
+          if linha.start_with?("linha 8")
+            expect(Nokogiri::HTML(response.body).css("#errorExplanation li").size).to be >= 3
+          end
+        end
+      end
+    end
+  end
 end

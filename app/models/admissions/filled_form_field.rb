@@ -115,6 +115,13 @@ class Admissions::FilledFormField < ActiveRecord::Base
     end
   end
 
+  # Se o campo tem arquivo recebido neste envio e ainda nao gravado (em cache
+  # no CarrierWave, inclusive a foto em base64). O arquivo gravado, o marcado
+  # para remover e o campo sem envio nao contam.
+  def unsaved_upload?
+    self.file.cached?
+  end
+
   def size_of_file
     return unless self.file.present?
     # So o envio novo e medido. Remover tambem muda a coluna, mas o arquivo

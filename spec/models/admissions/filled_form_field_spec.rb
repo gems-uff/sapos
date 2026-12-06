@@ -878,6 +878,61 @@ RSpec.describe Admissions::FilledFormField, type: :model do
         expect(Admissions::FilledFormField.convert_date("15/01/2024")).to eq(Date.new(2024, 1, 15))
       end
     end
+    # O fato que decide se a tela que volta sem gravar descarta o campo e avisa
+    # quem preencheu: ha arquivo recebido neste envio e ainda nao gravado.
+    describe "unsaved_upload?" do
+      let(:file_form_field) do
+        FactoryBot.create(
+          :form_field, form_template: @form_template,
+          field_type: Admissions::FormField::FILE, configuration: "{}"
+        )
+      end
+      let(:photo_form_field) do
+        FactoryBot.create(
+          :form_field, form_template: @form_template,
+          field_type: Admissions::FormField::STUDENT_FIELD, configuration: '{"field": "photo"}'
+        )
+      end
+
+      def upload
+        Rack::Test::UploadedFile.new(Rails.root.join("spec/fixtures/user.png"), "image/png")
+      end
+
+      def new_field(**attrs)
+        Admissions::FilledFormField.new(form_field: file_form_field, filled_form: @filled_form, **attrs)
+      end
+
+      def stored_field
+        field = new_field(file: upload)
+        field.save!
+        Admissions::FilledFormField.find(field.id)
+      end
+
+      [
+        ["campo novo com envio", true, -> { new_field(file: upload) }],
+        ["campo gravado com envio novo", true, -> { stored_field.tap { |field| field.file = upload } }],
+        ["foto em base64", true, -> {
+          Admissions::FilledFormField.new(
+            form_field: photo_form_field, filled_form: @filled_form,
+            file: {
+              base64_contents: Base64.encode64(File.binread(Rails.root.join("spec/fixtures/user.png"))),
+              filename: "foto.png"
+            }
+          )
+        }],
+        ["campo novo sem envio", false, -> { new_field }],
+        ["campo gravado", false, -> { stored_field }],
+        ["campo gravado marcado para remover", false, -> { stored_field.tap { |field| field.remove_file = "1" } }],
+        ["depois do save", false, -> { new_field(file: upload).tap(&:save!) }],
+        ["depois do reload", false, -> { stored_field.tap { |field| field.file = upload }.tap(&:reload) }],
+        ["depois de file = nil", false, -> { new_field(file: upload).tap { |field| field.file = nil } }],
+        ["campo orfao, sem form_field", false, -> { Admissions::FilledFormField.new(filled_form: @filled_form) }],
+      ].each do |state, expected, build|
+        it "#{state}: #{expected}" do
+          expect(instance_exec(&build).unsaved_upload?).to eq(expected)
+        end
+      end
+    end
     # ToDo: test set_model_field
   end
 end

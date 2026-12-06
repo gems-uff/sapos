@@ -27,14 +27,10 @@ class Admissions::LettersController < Admissions::ProcessBaseController
     else
       @letter_request.filled_form.is_filled = was_filled
       prepare_letter_request_fields
-      # O arquivo recusado continua em cache no registro, e a tela o mostraria
-      # como anexado. Os campos de arquivo voltam ao que esta gravado, e quem
-      # recomenda escolhe o arquivo de novo, como na inscricao.
-      @show_reupload_files_notice = @letter_request.filled_form
-        .form_template.has_file_fields?
-      if @show_reupload_files_notice
-        @letter_request.filled_form.erase_non_filled_file_fields
-      end
+      # O arquivo recebido neste envio continua em cache no registro, e a tela
+      # o mostraria como anexado. Ele volta ao que esta gravado, e quem
+      # recomenda e avisado para escolhe-lo de novo, como na inscricao.
+      @show_reupload_files_notice = @letter_request.filled_form.discard_unsaved_uploads
       render :show
     end
   end

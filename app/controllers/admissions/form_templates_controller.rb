@@ -55,11 +55,10 @@ class Admissions::FormTemplatesController < ApplicationController
       @filled_form.assign_attributes(filled_params)
       if @filled_form.valid?
         @notice = I18n.t("active_scaffold.admissions/form_template.preview.valid")
-      else
-        # o arquivo recusado continua em cache e voltaria como anexado
-        @filled_form.erase_non_filled_file_fields
-        @show_reupload_files_notice = @form_template.has_file_fields?
       end
+      # A pre-visualizacao nunca grava: o arquivo recebido, valido ou nao,
+      # continua em cache e voltaria como anexado, e sumiria no envio seguinte.
+      @show_reupload_files_notice = @filled_form.discard_unsaved_uploads
       @filled_form.is_filled = false
     end
     @filled_form.prepare_missing_fields

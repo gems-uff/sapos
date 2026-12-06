@@ -30,15 +30,15 @@
                   <% if error.attribute.start_with? "fields" %>
                     <%= error.message %>
                   <% else %>
-                    <%= error.full_message %></li>
+                    <%= error.full_message %>
                   <% end %>
                 </li>
               <% end %>
-              <% if @show_reupload_files_notice %>
-                <li><%= t "admissions.apply.edit.upload_notice" %></li>
-              <% end %>
             </ul>
           </div>
+        <% end %>
+        <% if @show_reupload_files_notice %>
+          <p class="reupload-notice"><%= t "admissions.apply.edit.upload_notice" %></p>
         <% end %>
       </div>
       <ol class="form filled-form">

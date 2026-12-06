@@ -39,14 +39,14 @@ RSpec.describe Admissions::FilledForm, type: :model do
     it { should validate_presence_of(:form_template) }
   end
   describe "Methods" do
-    describe "#erase_non_filled_file_fields" do
+    describe "#discard_unsaved_uploads" do
       # Uma entrada de fields_attributes sem form_field_id faz o nested
       # attributes instanciar um FilledFormField com form_field nil, e o
-      # metodo tem de pula-lo: e no render da submissao invalida que ele roda,
-      # e o NoMethodError ali virava 500 no lugar da mensagem de validacao.
+      # metodo tem de passar por ele: e na submissao recusada que ele roda, e o
+      # NoMethodError ali virava 500 no lugar da mensagem de validacao.
       it "não estoura quando um field não tem form_field associado" do
         filled_form.fields << Admissions::FilledFormField.new(form_field: nil)
-        expect { filled_form.erase_non_filled_file_fields }.not_to raise_error
+        expect(filled_form.discard_unsaved_uploads).to be(false)
       end
     end
   end
@@ -84,7 +84,7 @@ RSpec.describe Admissions::FilledForm, type: :model do
     # O reject_if impede o orfao de nascer pelo caminho dos parametros, mas nao
     # o de quem empurra direto em fields. that_either_value_or_file_is_filled
     # chama add_error, que le form_field para escolher o atributo do erro, antes
-    # de erase_non_filled_file_fields no mesmo caminho de render da #677.
+    # de discard_unsaved_uploads no mesmo caminho da submissao recusada (#677).
     it "nao estoura ao validar" do
       filled_form.fields << Admissions::FilledFormField.new(
         form_field: nil, value: "a", list: "b"

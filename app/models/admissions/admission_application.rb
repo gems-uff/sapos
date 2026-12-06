@@ -824,6 +824,20 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
     !END_OF_PHASE_STATUSES.include?(self.status)
   end
 
+  # FilledForm#discard_unsaved_uploads em todos os formularios da candidatura
+  # que estao na memoria: o que nao foi carregado nao recebeu envio. Chama
+  # todos antes de responder; parar no primeiro que descartou deixaria em cache
+  # o arquivo dos seguintes, e a tela o mostraria como anexado.
+  def discard_unsaved_uploads
+    filled_forms = [self.association(:filled_form).target]
+    [:letter_requests, :results, :evaluations, :rankings].each do |name|
+      self.association(name).target.each do |record|
+        filled_forms << record.association(:filled_form).target
+      end
+    end
+    filled_forms.compact.map(&:discard_unsaved_uploads).any?
+  end
+
   def ordered_rankings
     self.rankings.joins(admission_application: { admission_process: :rankings })
       .where("
