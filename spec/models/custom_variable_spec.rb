@@ -93,31 +93,58 @@ RSpec.describe CustomVariable, type: :model do
       end
 
       # Instalacao que ja tinha a variavel repetida antes desta validacao: a
-      # edicao do valor de uma das linhas nao pode ficar presa na repeticao.
+      # repeticao trava a edicao de qualquer das linhas, com mensagem que diz
+      # como sair dela (excluir a outra). Um exemplo por combinacao de gravacao
+      # (nova ou edicao), nome (trocado ou igual) e outra linha com o mesmo
+      # nome: "instance_name" esta repetida, "reply_to" esta numa linha so e
+      # "quadrennial_period" nao existe.
       context "when the variable is already duplicated" do
         before(:each) do
           CustomVariable.new(variable: :instance_name, value: "Programa B").save!(validate: false)
+          CustomVariable.create!(variable: :reply_to, value: "secretaria@example.com")
         end
 
-        it "accepts editing the value of one of the rows" do
-          existing = CustomVariable.where(variable: :instance_name).first
-          existing.value = "Programa C"
-
-          expect(existing).to be_valid
+        def duplicated_row
+          CustomVariable.where(variable: :instance_name).order(:id).first
         end
 
-        # Controles: a repeticao continua barrando linha nova e troca de nome.
-        it "refuses a third row" do
-          third = CustomVariable.new(variable: :instance_name, value: "Programa D")
-
-          expect(third).to have_error(:check_duplicate).on(:base).with_parameters(variable: "instance_name")
+        def single_row
+          CustomVariable.find_by_variable(:reply_to)
         end
 
-        it "refuses renaming another row to the duplicated variable" do
-          other = CustomVariable.create!(variable: :reply_to, value: "secretaria@example.com")
-          other.variable = "instance_name"
+        [
+          ["linha 1: nova, sem outra linha com o nome, e aceita",
+            -> { CustomVariable.new(variable: :quadrennial_period, value: "2025-2028") }, nil],
+          ["linha 2: nova, com outra linha com o nome, e recusada",
+            -> { CustomVariable.new(variable: :instance_name, value: "Programa D") }, :check_duplicate],
+          ["linha 3: edicao que troca para nome sem outra linha e aceita",
+            -> { duplicated_row.tap { |row| row.variable = "quadrennial_period" } }, nil],
+          ["linha 4: edicao que troca para nome de outra linha e recusada",
+            -> { single_row.tap { |row| row.variable = "instance_name" } }, :check_duplicate],
+          ["linha 5: edicao sem trocar o nome, sem outra linha, e aceita",
+            -> { single_row.tap { |row| row.value = "outra@example.com" } }, nil],
+          ["linha 6: edicao sem trocar o nome da variavel ja repetida e recusada",
+            -> { duplicated_row.tap { |row| row.value = "Programa C" } }, :check_duplicate_existing],
+        ].each do |description, build, error|
+          it description do
+            record = instance_exec(&build)
 
-          expect(other).to have_error(:check_duplicate).on(:base).with_parameters(variable: "instance_name")
+            if error
+              variable = record.variable.to_s
+              expect(record).to have_error(error).on(:base).with_parameters(variable:)
+            else
+              expect(record).to be_valid
+            end
+          end
+        end
+
+        it "accepts deleting one of the rows, and then editing the other" do
+          expect(duplicated_row.destroy).to be_truthy
+
+          remaining = duplicated_row
+          remaining.value = "Programa C"
+          expect(remaining).to be_valid
+          expect(CustomVariable.where(variable: :instance_name).count).to eq(1)
         end
       end
     end

@@ -215,13 +215,16 @@ class CustomVariable < ApplicationRecord
 
     # Toda variavel e lida por find_by_variable, que devolve uma linha so e sem
     # ordem garantida: com duas, a tela mostra um valor e o sistema usa outro.
-    # Confere a linha nova e a que troca de nome: a repeticao que ja estava no
-    # banco nao prende a edicao do valor.
+    # A repeticao que ja estava no banco tambem trava a edicao de cada linha,
+    # com mensagem propria: editar uma delas nao diz qual valor vale, e a saida
+    # e excluir a outra.
     def variable_is_unique
       return if self.variable.blank?
-      return unless new_record? || will_save_change_to_variable?
-      if CustomVariable.where(variable: self.variable).where.not(id: self.id).exists?
+      return unless CustomVariable.where(variable: self.variable).where.not(id: self.id).exists?
+      if new_record? || will_save_change_to_variable?
         self.errors.add(:base, :check_duplicate, variable: self.variable)
+      else
+        self.errors.add(:base, :check_duplicate_existing, variable: self.variable)
       end
     end
 end
