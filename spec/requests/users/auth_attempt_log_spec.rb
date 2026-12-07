@@ -17,6 +17,8 @@ RSpec.describe "Registro do valor tentado no login que falha e nos formularios d
     @log = StringIO.new
     @logger_original = Rails.logger
     Rails.logger = ActiveSupport::Logger.new(@log)
+    # O contrato fixa o nivel info: uma linha em debug nao sai em producao.
+    Rails.logger.level = Logger::INFO
   end
 
   after(:each) do
@@ -43,10 +45,97 @@ RSpec.describe "Registro do valor tentado no login que falha e nos formularios d
     expect(linhas).to eq(['Login falhou: login="ninguem@log.test" conta=nao existe'])
   end
 
-  it "caso 3, linha 1: acha a conta sem diferenciar caixa" do
+  # A busca do log e a do login, com o valor como veio: onde o banco acha a
+  # conta com a caixa diferente (MariaDB, collation case-insensitive) o log diz
+  # "existe"; no SQLite, que compara por byte, diz "nao existe", como o login.
+  it "caso 3, linha 1: a conta com caixa diferente consta como o banco a acha, igual ao login" do
+    acha = User.find_for_database_authentication(email: "EXISTE@LOG.TEST").present?
+
     entrar("EXISTE@LOG.TEST", "errada")
 
-    expect(linhas).to eq(['Login falhou: login="EXISTE@LOG.TEST" conta=existe'])
+    expect(linhas).to eq(['Login falhou: login="EXISTE@LOG.TEST" conta=' + (acha ? "existe" : "nao existe")])
+  end
+
+  it "caso 3, linha 1: o valor com espaco nas pontas nao e aparado antes da busca (como o login)" do
+    acha = User.find_for_database_authentication(email: " existe@log.test ").present?
+
+    entrar(" existe@log.test ", "errada")
+
+    expect(acha).to be(false)
+    expect(linhas).to eq(['Login falhou: login=" existe@log.test " conta=nao existe'])
+  end
+
+  it "caso 3, linha 2: o valor de 300 caracteres sai cortado em 254" do
+    entrar("a" * 300, "errada")
+
+    expect(linhas).to eq([%(Login falhou: login="#{"a" * 254}" conta=nao existe)])
+  end
+
+  it "caso 3, linha 2: o valor de 254 caracteres sai inteiro" do
+    entrar("a" * 254, "errada")
+
+    expect(linhas).to eq([%(Login falhou: login="#{"a" * 254}" conta=nao existe)])
+  end
+
+  it "caso 3, linha 2: aspas, barra e quebra de linha saem escapadas, numa linha so" do
+    entrar(%(a"b\\c\nd), "errada")
+
+    expect(linhas).to eq([%(Login falhou: login="a\\"b\\\\c\\nd" conta=nao existe)])
+    expect(@log.string.lines.grep(/Login falhou/).size).to eq(1)
+  end
+
+  # Qualquer forma do endereco do login: query string, formato e subcaminho.
+  {
+    "query string" => ["/users/sign_in?utm=1", {}],
+    "formato .html" => ["/users/sign_in.html", {}],
+    "formato .json" => ["/users/sign_in.json", {}],
+    "instancia sob subcaminho" => ["/users/sign_in", { "SCRIPT_NAME" => "/sapos" }],
+  }.each do |forma, (caminho, env)|
+    describe "login em #{forma}" do
+      def entrar_em(caminho, env, valor)
+        post caminho, params: { user: { email: valor, password: "errada" } }, env: env
+      end
+
+      it "caso 3, linha 1: registra a conta que existe" do
+        entrar_em(caminho, env, "existe@log.test")
+
+        expect(linhas).to eq(['Login falhou: login="existe@log.test" conta=existe'])
+      end
+
+      it "caso 3, linha 2: registra a conta que nao existe" do
+        entrar_em(caminho, env, "ninguem@log.test")
+
+        expect(linhas).to eq(['Login falhou: login="ninguem@log.test" conta=nao existe'])
+      end
+
+      it "caso 3, linha 3: registra so a classe do que nao e texto" do
+        entrar_em(caminho, env, ["SenhaSecreta123"])
+
+        expect(@log.string.lines.grep(/Login falhou/).map(&:strip)).to eq(["Login falhou: login=<nao texto: Array>"])
+        expect(@log.string).not_to include("SenhaSecreta123")
+      end
+
+      it "caso 3, linha 4: nao registra o login que da certo" do
+        post caminho, params: { user: { email: "existe@log.test", password: SENHA_LOG } }, env: env
+
+        expect(linhas).to be_empty
+      end
+    end
+  end
+
+  # O hook so vale para o escopo :user, mesmo que outro escopo passasse o recall
+  # do login; chamado direto, porque a aplicacao so tem esse escopo.
+  it "caso 3, linha 5: a falha de outro escopo ou de outro recall nao registra" do
+    env = Rack::MockRequest.env_for("/users/sign_in", method: "POST",
+      params: { user: { email: "existe@log.test" } })
+
+    AuthAttemptLog.login_falhou(env, scope: :admin, recall: AuthAttemptLog::RECALL_DO_LOGIN)
+    AuthAttemptLog.login_falhou(env, scope: :user, recall: "outro/controller#new")
+    AuthAttemptLog.login_falhou(env, scope: :user)
+    expect(linhas).to be_empty
+
+    AuthAttemptLog.login_falhou(env, scope: :user, recall: AuthAttemptLog::RECALL_DO_LOGIN)
+    expect(linhas).to eq(['Login falhou: login="existe@log.test" conta=existe'])
   end
 
   it "caso 3, linha 2: registra como foi digitado um valor sem @" do
@@ -164,6 +253,47 @@ RSpec.describe "Registro do valor tentado no login que falha e nos formularios d
 
         expect(linhas).to be_empty
       end
+
+      it "caso 3, linha 8: nao registra no GET do formulario, nem com o e-mail na URL" do
+        get "#{caminho}/new", params: { user: { email: "existe@log.test" } }
+
+        expect(linhas).to be_empty
+      end
+    end
+  end
+
+  describe "reenvio de confirmacao com troca de e-mail pendente" do
+    it "caso 3, linha 6: o endereco novo da troca pendente conta como conta que existe" do
+      @usuario.update!(email: "novo-endereco@log.test")
+      expect(@usuario.reload.unconfirmed_email).to eq("novo-endereco@log.test")
+
+      post "/users/confirmation", params: { user: { email: "novo-endereco@log.test" } }
+
+      expect(linhas).to eq(['Confirmacao pedida: email="novo-endereco@log.test" conta=existe'])
+    end
+
+    it "caso 3, linha 6: o endereco antigo, ainda o da conta, tambem existe" do
+      @usuario.update!(email: "novo-endereco@log.test")
+
+      post "/users/confirmation", params: { user: { email: "existe@log.test" } }
+
+      expect(linhas).to eq(['Confirmacao pedida: email="existe@log.test" conta=existe'])
+    end
+
+    it "caso 3, linha 7: endereco que nao e de ninguem nao existe" do
+      @usuario.update!(email: "novo-endereco@log.test")
+
+      post "/users/confirmation", params: { user: { email: "outro-endereco@log.test" } }
+
+      expect(linhas).to eq(['Confirmacao pedida: email="outro-endereco@log.test" conta=nao existe'])
+    end
+
+    it "caso 3, linha 6: nos outros dois formularios o endereco pendente nao conta" do
+      @usuario.update!(email: "novo-endereco@log.test")
+
+      post "/users/password", params: { user: { email: "novo-endereco@log.test" } }
+
+      expect(linhas).to eq(['Recuperacao de senha pedida: email="novo-endereco@log.test" conta=nao existe'])
     end
   end
 end

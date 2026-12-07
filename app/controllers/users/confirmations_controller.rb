@@ -2,7 +2,7 @@
 
 class Users::ConfirmationsController < Devise::ConfirmationsController
   before_action only: :create do
-    AuthAttemptLog.pedido("Confirmacao pedida", params, User.confirmation_keys)
+    AuthAttemptLog.pedido("Confirmacao pedida", params, User.confirmation_keys, pendente: true)
   end
 
   # GET /resource/confirmation/new

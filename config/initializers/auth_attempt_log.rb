@@ -13,19 +13,22 @@
 # O login aceita e-mail ou CPF (ou passaporte), por isso nao ha como reconhecer
 # "so e-mail"; os outros tres so aceitam e-mail. O log e so do administrador da
 # maquina; a decisao sera reavaliada.
-# O Devise reescreve o PATH_INFO antes do hook; a rota original vem em
-# opts[:attempted_path].
+# O POST do sessions#create se reconhece pelo opts[:recall] que o Devise passa
+# ao warden.authenticate!, e nao pelo caminho: o endereco do login varia com
+# query string, formato (.html, .json) e subcaminho da instancia.
 # O id da requisicao e o IP ja vem na linha `Started`, com a mesma tag.
 module AuthAttemptLog
   LIMITE = 254
 
+  # So o sessions#create passa recall (Devise::SessionsController#auth_options:
+  # "<controller>#new"); a falha de pagina interna ou de outro escopo nao passa.
+  RECALL_DO_LOGIN = "users/sessions#new"
+
   # Warden::Manager.before_failure: so o POST de sign_in do escopo :user.
   def self.login_falhou(env, opts)
-    return unless opts[:scope] == :user
+    return unless opts[:scope] == :user && opts[:recall] == RECALL_DO_LOGIN
 
     request = ActionDispatch::Request.new(env)
-    return unless request.post? && opts[:attempted_path] == Rails.application.routes.url_helpers.user_session_path
-
     valor = informado(request.params)
     # Lista ou grupo de campos: a classe basta, e o conteudo nao entra no log.
     if !valor.nil? && !valor.is_a?(String)
@@ -34,17 +37,21 @@ module AuthAttemptLog
 
     # "login": o campo aceita e-mail, CPF ou passaporte.
     registrar("Login falhou", "login", valor) do |valor|
-      # Mesmo caminho do login, que tambem acha por CPF de professor e de aluno.
-      User.find_for_database_authentication(filtrar(valor)).present?
+      # A mesma busca do login, com o valor como veio (ela nao aplica o filtro de
+      # caixa e espaco do Devise); acha tambem por CPF de professor e de aluno.
+      User.find_for_database_authentication(email: valor).present?
     end
   end
 
   # before_action dos formularios do Devise: a busca e a que o Devise faz neles,
-  # com as chaves de cada fluxo (reset, confirmacao, desbloqueio).
-  def self.pedido(rotulo, params, chaves)
+  # com as chaves de cada fluxo (reset, confirmacao, desbloqueio). Na
+  # confirmacao com reconfirmable o Devise procura antes o endereco pendente.
+  def self.pedido(rotulo, params, chaves, pendente: false)
     # Estes fluxos so aceitam e-mail.
     registrar(rotulo, "email", informado(params.to_unsafe_h)) do |valor|
-      User.find_or_initialize_with_errors(chaves, { email: valor }, :not_found).persisted?
+      (pendente && User.reconfirmable &&
+        User.find_by_unconfirmed_email_with_errors(email: valor).persisted?) ||
+        User.find_or_initialize_with_errors(chaves, { email: valor }, :not_found).persisted?
     end
   end
 
@@ -58,11 +65,6 @@ module AuthAttemptLog
 
     existe = yield(valor)
     Rails.logger.info("#{rotulo}: #{campo}=#{valor.first(LIMITE).inspect} conta=#{existe ? "existe" : "nao existe"}")
-  end
-
-  # O filtro do Devise (caixa e espacos) e protegido; a mesma chamada que o login faz.
-  def self.filtrar(valor)
-    User.send(:devise_parameter_filter).filter(email: valor)
   end
 end
 

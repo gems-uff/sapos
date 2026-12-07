@@ -409,6 +409,17 @@ cada uma explica o porquê no próprio cabeçalho:
   outros donos ao excluir um dono ou desfazer uma gravação. O reaproveitamento
   não escreve na linha compartilhada: trava ou data renovada ali derruba, em
   MariaDB, gravações simultâneas.
+- Devise e Warden, registro da tentativa de acesso: `auth_attempt_log.rb`
+  (`Warden::Manager.before_failure`, mais um `before_action` nos controllers de
+  senha, confirmação e desbloqueio). Reconhece o POST do `sessions#create` pelo
+  `opts[:recall]` que o `Devise::SessionsController#auth_options` passa ao
+  `warden.authenticate!` — o caminho varia com query string, formato e
+  subcaminho —, e nos três formulários repete a busca do Devise
+  (`find_or_initialize_with_errors` e, na confirmação com `reconfirmable`,
+  `find_by_unconfirmed_email_with_errors`). No login chama a
+  `User.find_for_database_authentication` do SAPOS, sem o filtro do Devise.
+  `spec/requests/users/auth_attempt_log_spec.rb` percorre as formas do
+  endereço e os três formulários.
 - devise_invitable, mensagem do login: `User#unauthenticated_message`
   sobrescreve o do módulo, que devolve `:invited` para convite pendente e
   diria que a conta existe; aqui é sempre `:invalid`. Quem atualizar o
