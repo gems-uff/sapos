@@ -149,8 +149,7 @@ RSpec.describe "StudentEnrollmentController", type: :request do
       expect(options_for(@professor)).to eq(1)
     end
 
-    it "lists a non-accredited professor with two classes once",
-       pending: "issue #780" do
+    it "lists a non-accredited professor with two classes once" do
       create_class(@professor, "A")
       create_class(@professor, "B")
 

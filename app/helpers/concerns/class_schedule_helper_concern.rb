@@ -101,7 +101,7 @@ module ClassScheduleHelperConcern
       professors = advisement_authorizations
       found_professors = on_demand_professors[course.id]
       if found_professors.present?
-        different_professors = found_professors.filter do |prof|
+        different_professors = found_professors.uniq.filter do |prof|
           ! advisement_authorizations.include? prof
         end
         professors = different_professors + advisement_authorizations
