@@ -109,7 +109,7 @@ RSpec.describe "Tela interna da candidatura com arquivo recebido e nao gravado",
     { id: filled_form.id, enable_submission: "1", fields_attributes: fields }
   end
 
-  def enviar(a: :nada, b: :nada, obs: "ok")
+  def enviar(a: :nada, b: :nada, obs: "ok", name: nil)
     fields_a = { "0" => { id: campo_a.id }.merge(envio_do_arquivo(a, "zzrecebidoa")),
                  "1" => { id: campo(@form_a, "Obs").id, value: obs } }
     fields_b = { "0" => { id: campo_b.id }.merge(envio_do_arquivo(b, "zzrecebidob")) }
@@ -133,6 +133,7 @@ RSpec.describe "Tela interna da candidatura com arquivo recebido e nao gravado",
         } },
       }
     end
+    record[:name] = name if name
     extra = @modo == :edicao_total ? { can_edit_override: "1", override: "1" } : {}
     put admission_application_path(@application), params: extra.merge(record:)
   end
@@ -241,6 +242,43 @@ RSpec.describe "Tela interna da candidatura com arquivo recebido e nao gravado",
         expect(response.body).to include(@nomes[1])
         expect(response.body).not_to include(aviso)
       end
+    end
+  end
+
+  # Nome acima da coluna: a recusa tem de vir da validacao, que a tela sabe
+  # tratar (descarta o arquivo e avisa); o erro do banco vem depois dela e
+  # deixaria o arquivo novo na tela como se estivesse anexado.
+  describe "nome acima do tamanho da coluna, com arquivo trocado no mesmo envio" do
+    before(:each) do
+      monta(:edicao_total)
+      CustomVariable.create!(variable: :max_upload_size_mb, value: "1")
+    end
+
+    it "a validacao recusa: arquivo novo fora da tela, aviso de reenvio" do
+      gravado = grava_em_a
+
+      enviar(a: :dentro, name: "Z" * 300)
+
+      nada_recebido_volta
+      expect(response.body).to include("remove-file-btn")
+      expect(response.body).not_to include("Data too long")
+      expect(response.body).to include(
+        Admissions::AdmissionApplication.human_attribute_name(:name) + " " +
+        I18n.t("errors.messages.too_long", count: 255)
+      )
+      expect(response.body.scan(aviso).size).to eq(1)
+      expect(campo_a.reload.file.identifier).to eq(gravado)
+    end
+
+    # Controle: com 255 caracteres o mesmo envio e gravado.
+    it "nome de 255 caracteres e gravado com o arquivo novo" do
+      gravado = grava_em_a
+
+      enviar(a: :dentro, name: "Z" * 255)
+
+      expect(response).to have_http_status(:redirect)
+      expect(@application.reload.name).to eq("Z" * 255)
+      expect(campo_a.reload.file.identifier).not_to eq(gravado)
     end
   end
 

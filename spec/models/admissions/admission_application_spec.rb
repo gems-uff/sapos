@@ -46,6 +46,21 @@ RSpec.describe Admissions::AdmissionProcess, type: :model do
     it { should be_valid }
     it { should validate_presence_of(:name) }
     it { should validate_presence_of(:email) }
+    # O limite e o da coluna: sem ele o banco recusa depois da validacao.
+    it { should validate_length_of(:name).is_at_most(255) }
+    it "accepts a name of 255 characters" do
+      admission_application.name = "N" * 255
+
+      expect(admission_application).not_to have_error(:too_long).on(:name)
+    end
+
+    it "rejects a name of 256 characters" do
+      admission_application.name = "N" * 256
+
+      admission_application.valid?
+
+      expect(admission_application.errors.details[:name].pluck(:error)).to include(:too_long)
+    end
     it "rejects an invalid new email" do
       admission_application.email = "not-an-email"
 

@@ -99,7 +99,10 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
   accepts_nested_attributes_for :results
   accepts_nested_attributes_for :rankings
 
+  # O limite e o da coluna: sem ele o banco recusa depois da validacao, e a
+  # tela interna volta sem o tratamento do arquivo recebido.
   validates :name, presence: true
+  validates :name, length: { maximum: 255 }
   validates :email, presence: true
   # O e-mail e para onde o codigo de identificacao viaja: texto que nao e
   # endereco deixa o candidato sem ele. A conferencia -- do formato e de que o
