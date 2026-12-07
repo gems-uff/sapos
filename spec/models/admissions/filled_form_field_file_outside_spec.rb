@@ -62,7 +62,7 @@ RSpec.describe Admissions::FilledFormField, "arquivo fora de campo de arquivo", 
       I18n.t("activerecord.errors.models.admissions/filled_form_field.file_not_accepted"))
   end
 
-  it "caso 4, linha 4: aceita a edicao sem arquivo novo na linha ja gravada com arquivo em campo de texto" do
+  it "caso 4, linha 4: aceita a edicao que nao preenche o campo, na linha ja gravada com arquivo em campo de texto" do
     preenchido = gravado_em_campo_de_texto
 
     preenchido.value = nil
@@ -78,5 +78,135 @@ RSpec.describe Admissions::FilledFormField, "arquivo fora de campo de arquivo", 
 
     expect(preenchido.save).to be(true)
     expect(preenchido.reload.file).to be_blank
+  end
+
+  def mensagem
+    I18n.t("activerecord.errors.models.admissions/filled_form_field.file_not_accepted")
+  end
+
+  describe "caso 4, linha 2: arquivo novo com remove_file no mesmo envio" do
+    # remove_file antes ou depois do arquivo: o hash do envio decide a ordem.
+    [%i[remove_file file], %i[file remove_file]].each do |ordem|
+      it "recusa em campo de texto sem arquivo gravado (#{ordem.join(", ")})" do
+        formulario, form_field = campo(Admissions::FormField::STRING)
+        gravada = FactoryBot.create(:filled_form_field, filled_form: formulario, form_field: form_field, value: "")
+        linha = described_class.find(gravada.id)
+
+        ordem.each { |atributo| linha.public_send("#{atributo}=", atributo == :file ? upload : "1") }
+
+        expect(linha).not_to be_valid
+        expect(linha.errors.full_messages.join).to include(mensagem)
+      end
+    end
+
+    # O autosave do formulario so valida a linha alterada, e remove_file com
+    # arquivo novo, numa linha sem arquivo gravado, nao altera a coluna: sem isto
+    # a linha nem chega a validar.
+    it "entra no autosave do formulario, que so valida a linha alterada" do
+      formulario, form_field = campo(Admissions::FormField::STRING)
+      gravada = FactoryBot.create(:filled_form_field, filled_form: formulario, form_field: form_field, value: "")
+      linha = described_class.find(gravada.id)
+
+      linha.assign_attributes(value: "", remove_file: "1", file: upload)
+
+      expect(linha.changed_for_autosave?).to be(true)
+    end
+
+    it "controle: em campo de arquivo o autosave segue como antes (so a linha alterada)" do
+      formulario, form_field = campo(Admissions::FormField::FILE)
+      gravada = FactoryBot.create(:filled_form_field, filled_form: formulario, form_field: form_field, value: "")
+      linha = described_class.find(gravada.id)
+
+      linha.assign_attributes(value: "", remove_file: "1", file: upload)
+
+      expect(linha.changed?).to be(false)
+      expect(linha.changed_for_autosave?).to be(false)
+    end
+
+    it "controle: a linha de campo de texto sem envio nenhum nao entra no autosave" do
+      formulario, form_field = campo(Admissions::FormField::STRING)
+      gravada = FactoryBot.create(:filled_form_field, filled_form: formulario, form_field: form_field, value: "")
+
+      expect(described_class.find(gravada.id).changed_for_autosave?).to be(false)
+    end
+  end
+
+  describe "caso 4, linha 6: troca da linha com arquivo para campo que nao guarda" do
+    def linha_com_arquivo
+      template = FactoryBot.create(:form_template)
+      anexo = FactoryBot.create(:form_field, form_template: template, field_type: Admissions::FormField::FILE,
+        name: "Anexo")
+      texto = FactoryBot.create(:form_field, form_template: template, field_type: Admissions::FormField::STRING,
+        name: "Apelido")
+      formulario = FactoryBot.create(:filled_form, form_template: template)
+      gravada = FactoryBot.create(:filled_form_field, filled_form: formulario, form_field: anexo,
+        value: nil, file: upload)
+      [described_class.find(gravada.id), anexo, texto]
+    end
+
+    it "recusa a linha que guarda arquivo passada para campo de texto" do
+      linha, _anexo, texto = linha_com_arquivo
+      expect(linha.file).to be_present
+
+      linha.form_field = texto
+
+      expect(linha).not_to be_valid
+      expect(linha.errors.full_messages.join).to include(mensagem)
+    end
+
+    it "controle: a linha com arquivo passada para outro campo de arquivo e aceita" do
+      linha, anexo, _texto = linha_com_arquivo
+      outro = FactoryBot.create(:form_field, form_template: anexo.form_template,
+        field_type: Admissions::FormField::FILE, name: "Outro anexo")
+
+      linha.form_field = outro
+
+      expect(linha).to be_valid
+    end
+
+    it "controle: a linha sem arquivo passada para campo de texto e aceita" do
+      linha, _anexo, texto = linha_com_arquivo
+      linha.update_columns(file: nil)
+      linha = described_class.find(linha.id)
+
+      linha.form_field = texto
+
+      expect(linha.file).to be_blank
+      expect(linha).to be_valid
+    end
+
+    it "controle: com remove_file a troca para campo de texto e aceita, porque o arquivo sai" do
+      linha, _anexo, texto = linha_com_arquivo
+
+      linha.assign_attributes(form_field_id: texto.id, remove_file: "1")
+
+      expect(linha).to be_valid
+    end
+  end
+
+  describe "caso 4, linha 2: cada metade da conferencia do arquivo novo" do
+    it "recusa o arquivo que so esta no cache (file_cache atribuido direto)" do
+      cache = novo(Admissions::FormField::FILE).file_cache
+      expect(cache).to be_present
+      formulario, form_field = campo(Admissions::FormField::STRING)
+      linha = described_class.new(filled_form: formulario, form_field: form_field, value: nil)
+
+      linha.file_cache = cache
+
+      expect(linha).not_to be_valid
+      expect(linha.errors.full_messages.join).to include(mensagem)
+    end
+
+    it "recusa a coluna alterada sem arquivo em cache" do
+      formulario, form_field = campo(Admissions::FormField::STRING)
+      linha = described_class.new(filled_form: formulario, form_field: form_field, value: nil)
+
+      linha[:file] = "outro.png"
+
+      expect(linha.file_cache).to be_blank
+      expect(linha.will_save_change_to_file?).to be(true)
+      expect(linha).not_to be_valid
+      expect(linha.errors.full_messages.join).to include(mensagem)
+    end
   end
 end

@@ -18,8 +18,9 @@ RSpec.describe "Arquivo enviado fora de campo de arquivo", type: :request do
     allow(ExceptionNotifier).to receive(:notify_exception)
   end
 
-  def arquivo
-    Rack::Test::UploadedFile.new(Rails.root.join("spec/fixtures/user.png"), "image/png")
+  def arquivo(nome = "user.png")
+    Rack::Test::UploadedFile.new(Rails.root.join("spec/fixtures/user.png"), "image/png",
+      original_filename: nome.dup)
   end
 
   def campo(formulario, nome)
@@ -30,8 +31,19 @@ RSpec.describe "Arquivo enviado fora de campo de arquivo", type: :request do
     I18n.t("activerecord.errors.models.admissions/filled_form_field.file_not_accepted")
   end
 
-  def entrada(formulario, nome)
-    { "0" => { id: campo(formulario, nome).id, value: "", file: arquivo } }
+  def entrada(formulario, nome, remove_file: nil, nome_do_arquivo: "user.png")
+    atributos = { id: campo(formulario, nome).id, value: "" }
+    atributos[:remove_file] = remove_file if remove_file
+    { "0" => atributos.merge(file: arquivo(nome_do_arquivo)) }
+  end
+
+  # A linha antiga: arquivo gravado em campo de texto, como a porta deixava antes.
+  def gravar_arquivo_antigo(formulario, nome)
+    linha = campo(formulario, nome)
+    linha.file = arquivo("antigo.png")
+    linha.save!(validate: false)
+    expect(linha.reload.file).to be_present
+    linha.file.identifier
   end
 
   # Cada porta recebe o nome do campo e devolve o formulario preenchido onde o
@@ -41,6 +53,40 @@ RSpec.describe "Arquivo enviado fora de campo de arquivo", type: :request do
       enviar("Apelido")
 
       expect(campo(formulario, "Apelido").file).to be_blank
+      expect(resposta_html).to include(mensagem)
+    end
+
+    it "caso 4, linha 2: nao grava o arquivo enviado com remove_file no mesmo envio" do
+      enviar("Apelido", remove_file: "1")
+
+      expect(campo(formulario, "Apelido").file).to be_blank
+      expect(resposta_html).to include(mensagem)
+    end
+
+    it "caso 4, linha 2: recusa o envio inteiro, sem gravar nada do que veio junto" do
+      antes = CarrierWave::Storage::ActiveRecord::ActiveRecordFile.count
+
+      enviar("Apelido", remove_file: "1")
+
+      expect(CarrierWave::Storage::ActiveRecord::ActiveRecordFile.count).to eq(antes)
+      expect(resposta_html).to include(mensagem)
+    end
+
+    it "caso 4, linha 3: recusa o arquivo novo em campo de texto que ja tem arquivo, e o antigo fica" do
+      antigo = gravar_arquivo_antigo(formulario, "Apelido")
+
+      enviar("Apelido", nome_do_arquivo: "novo.png")
+
+      expect(campo(formulario, "Apelido").file.identifier).to eq(antigo)
+      expect(resposta_html).to include(mensagem)
+    end
+
+    it "caso 4, linha 3: o mesmo com remove_file no envio" do
+      antigo = gravar_arquivo_antigo(formulario, "Apelido")
+
+      enviar("Apelido", remove_file: "1", nome_do_arquivo: "novo.png")
+
+      expect(campo(formulario, "Apelido").file.identifier).to eq(antigo)
       expect(resposta_html).to include(mensagem)
     end
 
@@ -69,20 +115,35 @@ RSpec.describe "Arquivo enviado fora de campo de arquivo", type: :request do
         start_date: Date.current - 10.days, end_date: Date.current + 10.days,
         edit_date: Date.current + 20.days
       )
-      @inscricao = create_application(@processo, fields: { "Apelido" => "x", "Anexo" => "" })
+      @inscricao = create_application(@processo, fields: { "Apelido" => "", "Anexo" => "" })
     end
 
     let(:formulario) { @inscricao.filled_form }
 
-    def enviar(nome)
+    def enviar(nome, **opcoes)
       put admission_apply_path(admission_id: @processo.simple_id, id: @inscricao.token), params: { record: {
         filled_form_attributes: {
-          id: formulario.id, enable_submission: "1", fields_attributes: entrada(formulario, nome)
+          id: formulario.id, enable_submission: "1", fields_attributes: entrada(formulario, nome, **opcoes)
         }
       } }
     end
 
     include_examples "porta de entrada"
+
+    it "caso 4, linha 6: nao troca a linha que guarda arquivo para um campo de texto (form_field_id)" do
+      enviar("Anexo")
+      linha = campo(formulario, "Anexo")
+      expect(linha.file).to be_present
+      texto = @processo.form_template.fields.find_by!(name: "Apelido")
+
+      put admission_apply_path(admission_id: @processo.simple_id, id: @inscricao.token), params: { record: {
+        filled_form_attributes: { id: formulario.id, enable_submission: "1",
+          fields_attributes: { "0" => { id: linha.id, form_field_id: texto.id } } }
+      } }
+
+      expect(linha.reload.form_field_id).not_to eq(texto.id)
+      expect(resposta_html).to include(mensagem)
+    end
   end
 
   describe "carta de recomendacao" do
@@ -104,14 +165,16 @@ RSpec.describe "Arquivo enviado fora de campo de arquivo", type: :request do
       )
       @pedido.filled_form.prepare_missing_fields
       @pedido.filled_form.save!
+      # Valor "" como o do envio: o envio so com arquivo nao altera a linha.
+      @pedido.filled_form.fields.update_all(value: "")
     end
 
     let(:formulario) { @pedido.filled_form.reload }
 
-    def enviar(nome)
+    def enviar(nome, **opcoes)
       put admission_letter_path(admission_id: @processo.simple_id, id: @pedido.access_token), params: { record: {
         filled_form_attributes: {
-          id: formulario.id, enable_submission: "1", fields_attributes: entrada(formulario, nome)
+          id: formulario.id, enable_submission: "1", fields_attributes: entrada(formulario, nome, **opcoes)
         }
       } }
     end
@@ -138,13 +201,13 @@ RSpec.describe "Arquivo enviado fora de campo de arquivo", type: :request do
 
     let(:formulario) { @resultado.filled_form }
 
-    def enviar(nome)
+    def enviar(nome, **opcoes)
       put admission_apply_path(admission_id: @processo.simple_id, id: @inscricao.token), params: { record: {
         results_attributes: { "0" => {
           id: @resultado.id, admission_phase_id: @fase.id,
           mode: Admissions::AdmissionPhaseResult::CANDIDATE,
           filled_form_attributes: {
-            id: formulario.id, enable_submission: "1", fields_attributes: entrada(formulario, nome)
+            id: formulario.id, enable_submission: "1", fields_attributes: entrada(formulario, nome, **opcoes)
           }
         } }
       } }
@@ -158,17 +221,17 @@ RSpec.describe "Arquivo enviado fora de campo de arquivo", type: :request do
       sign_in create_confirmed_user([FactoryBot.create(:role_administrador)], "arq-admin@ic.uff.br", "Admin")
       template = create_admission_template("Inscricao", campos)
       @processo = create_closed_admission_process(template, simple_url: "arqi-#{SecureRandom.hex(4)}")
-      @inscricao = create_application(@processo, fields: { "Apelido" => "x", "Anexo" => "" })
+      @inscricao = create_application(@processo, fields: { "Apelido" => "", "Anexo" => "" })
     end
 
     let(:formulario) { @inscricao.filled_form }
 
-    def enviar(nome)
+    def enviar(nome, **opcoes)
       put admission_application_path(@inscricao), xhr: true, params: {
         can_edit_override: "1",
         record: {
           filled_form_attributes: {
-            id: formulario.id, enable_submission: "1", fields_attributes: entrada(formulario, nome)
+            id: formulario.id, enable_submission: "1", fields_attributes: entrada(formulario, nome, **opcoes)
           }
         }
       }
@@ -185,16 +248,24 @@ RSpec.describe "Arquivo enviado fora de campo de arquivo", type: :request do
 
     # A pre-visualizacao nao grava: o arquivo recusado e o que nao chega ao
     # formulario validado, e a pagina diz por que.
-    def enviar(nome)
+    def enviar(nome, remove_file: nil)
       campo = @template.fields.find_by!(name: nome)
+      atributos = { form_field_id: campo.id, value: "" }
+      atributos[:remove_file] = remove_file if remove_file
       post preview_form_template_path(@template), params: { record: {
         form_template_id: @template.id,
-        fields_attributes: { "0" => { form_field_id: campo.id, value: "", file: arquivo } }
+        fields_attributes: { "0" => atributos.merge(file: arquivo) }
       } }
     end
 
     it "caso 4, linha 2: recusa o arquivo enviado para um campo de texto, sem gravar" do
       enviar("Apelido")
+
+      expect(resposta_html).to include(mensagem)
+    end
+
+    it "caso 4, linha 2: recusa tambem com remove_file no mesmo envio" do
+      enviar("Apelido", remove_file: "1")
 
       expect(resposta_html).to include(mensagem)
     end

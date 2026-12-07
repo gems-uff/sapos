@@ -125,8 +125,22 @@ class Admissions::FilledFormField < ActiveRecord::Base
     return if self.form_field.nil? || self.form_field.is_file_field?
     # remove_file tambem marca o arquivo como alterado, mas so tira o antigo.
     return if self.remove_file? && self.file_cache.blank?
-    return unless self.will_save_change_to_file? || self.file_cache.present?
+    return unless self.will_save_change_to_file? || self.file_cache.present? ||
+      self.file_moved_to_other_field?
     add_error(:file_not_accepted)
+  end
+
+  # A linha que ja guarda arquivo passa para outro campo (form_field_id): o
+  # arquivo iria junto, e o campo novo nao guarda arquivo.
+  def file_moved_to_other_field?
+    self.will_save_change_to_form_field_id? && self.file.present?
+  end
+
+  # O autosave so valida a linha alterada. Com remove_file no mesmo envio, o
+  # arquivo novo numa linha sem arquivo gravado nao altera a coluna, e a linha
+  # nem chegaria a validar.
+  def changed_for_autosave?
+    super || (!self.form_field.nil? && !self.form_field.is_file_field? && self.file_cache.present?)
   end
 
   def size_of_file
