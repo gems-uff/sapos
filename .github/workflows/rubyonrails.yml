@@ -220,6 +220,10 @@ jobs:
       - name: Install the MariaDB client and headers
         run: sudo apt-get update && sudo apt-get install -y mariadb-client libmariadb-dev
 
+      # O servidor dos testes com a configuracao do de producao.
+      - name: Apply production's MariaDB configuration
+        run: .github/scripts/mariadb-server-config.sh ${{ job.services.mariadb.id }}
+
       - name: Install Ruby and gems
         uses: ruby/setup-ruby@v1
         with:
@@ -514,6 +518,10 @@ jobs:
 
       - name: Install MariaDB client and headers
         run: sudo apt-get update && sudo apt-get install -y mariadb-client libmariadb-dev
+
+      # O servidor dos testes com a configuracao do de producao.
+      - name: Apply production's MariaDB configuration
+        run: .github/scripts/mariadb-server-config.sh ${{ job.services.mariadb.id }}
 
       - name: Install Ruby and gems
         uses: ruby/setup-ruby@v1
