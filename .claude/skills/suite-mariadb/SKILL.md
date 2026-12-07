@@ -24,9 +24,12 @@ skill `homologacao`: lá se exercita uso real com dado real; aqui se exercita as
 **asserções do projeto** sob a semântica do banco de verdade, e o resultado vai
 para o CI.
 
-## Descubra a configuração real antes de montar
+## A configuração do servidor
 
-Não presuma. Rode no servidor e copie os valores:
+O que o servidor muda e alcança a aplicação está versionado em
+`config/mariadb/server.cnf`, que o CI aplica ao banco dos testes e a montagem
+abaixo aplica ao local. Mudou no servidor, muda no arquivo. Para conferir, rode
+no servidor:
 
 ```sql
 SELECT @@version, @@sql_mode, @@lower_case_table_names;
@@ -61,19 +64,20 @@ Instância **efêmera**, com diretório e porta próprios. Nada de `brew service
 não há motivo para um banco de teste subir no login da máquina.
 
 ```bash
-M=/opt/homebrew/opt/mariadb@10.5      # a série do servidor
+S=<série do servidor>                 # a mesma do servidor, não a mais recente
+M=/opt/homebrew/opt/mariadb@$S
 D=<datadir local>                     # fora do repositório; reusável
 
-brew install mariadb@10.5
+brew install mariadb@$S
 mkdir -p $D/data
-$M/bin/mysql_install_db --datadir=$D/data --basedir=$M \
+$M/bin/mariadb-install-db --datadir=$D/data --basedir=$M \
   --auth-root-authentication-method=normal
 
-$M/bin/mysqld_safe --datadir=$D/data --basedir=$M \
+# de dentro do checkout; o --defaults-extra-file tem de ser o primeiro argumento
+$M/bin/mariadbd-safe --defaults-extra-file=$PWD/config/mariadb/server.cnf \
+  --datadir=$D/data --basedir=$M \
   --port=3307 --socket=$D/mysql.sock --pid-file=$D/mysql.pid \
   --bind-address=127.0.0.1 \
-  --sql-mode="STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION" \
-  --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci \
   > $D/mysqld.log 2>&1 &
 
 $M/bin/mysql --socket=$D/mysql.sock -u root \
