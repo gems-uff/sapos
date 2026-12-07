@@ -153,6 +153,15 @@ RSpec.describe "Login e bloqueio da conta", type: :request do
       expect(destinatarios).to be_empty
     end
 
+    it "caso 2, nota das linhas 8 e 10: a 10a falha seguida bloqueia a conta e o e-mail de desbloqueio sai" do
+      User.maximum_attempts.times { entrar(EMAIL_BLOQUEIO, "errada") }
+
+      falhou_sem_entrar
+      expect(@usuario.reload).to be_access_locked
+      expect(desbloqueios.size).to eq(1)
+      expect(destinatarios).to eq([EMAIL_BLOQUEIO])
+    end
+
     it "controle: a mesma conta, depois de aceitar o convite, entra" do
       @usuario.update_columns(invitation_token: nil, invitation_accepted_at: Time.current)
 
@@ -181,6 +190,15 @@ RSpec.describe "Login e bloqueio da conta", type: :request do
       falhou_sem_entrar
       expect(destinatarios).to be_empty
     end
+
+    it "caso 2, nota das linhas 8 e 10: a 10a falha seguida bloqueia a conta e o e-mail de desbloqueio sai" do
+      User.maximum_attempts.times { entrar(EMAIL_BLOQUEIO, "errada") }
+
+      falhou_sem_entrar
+      expect(@usuario.reload).to be_access_locked
+      expect(desbloqueios.size).to eq(1)
+      expect(destinatarios).to eq([EMAIL_BLOQUEIO])
+    end
   end
 
   it "caso 2, linha 11: conta bloqueada que troca a senha pelo link da recuperacao desbloqueia e a senha nova entra" do
@@ -192,9 +210,15 @@ RSpec.describe "Login e bloqueio da conta", type: :request do
       reset_password_token: token, password: "N0va-senha!", password_confirmation: "N0va-senha!"
     } }
     expect(@usuario.reload).not_to be_access_locked
-    delete "/users/sign_out"
-    entrar(EMAIL_BLOQUEIO, "N0va-senha!")
+    # A troca de senha ja abre a sessao; a rota de sair e GET (sign_out_via), e
+    # sem sair de verdade o "entrou" passaria com qualquer senha.
+    get "/users/sign_out"
 
+    entrar(EMAIL_BLOQUEIO, "senha-errada")
+    falhou_sem_entrar
+    entrar(EMAIL_BLOQUEIO, SENHA_BLOQUEIO)
+    falhou_sem_entrar
+    entrar(EMAIL_BLOQUEIO, "N0va-senha!")
     entrou
     expect(desbloqueios).to be_empty
   end
@@ -209,6 +233,8 @@ RSpec.describe "Login e bloqueio da conta", type: :request do
     expect(@usuario.reload).not_to be_access_locked
     expect(flash[:notice]).to eq(I18n.t("devise.unlocks.unlocked"))
     expect(flash[:notice]).not_to include("logado")
+    # O login aceita tambem o CPF: a mensagem so manda entrar de novo.
+    expect(flash[:notice]).not_to match(/e-mail/i)
     entrar(EMAIL_BLOQUEIO, SENHA_BLOQUEIO)
     entrou
   end
@@ -240,10 +266,50 @@ RSpec.describe "Login e bloqueio da conta", type: :request do
       end
     end
 
+    # A collation de producao (utf8mb4_unicode_ci) ignora U+200B e U+0001 e
+    # trata U+00A0 e U+3000 como espaco: o login feito so deles casa com o CPF
+    # em branco. Em SQLite nada disso casa: o primeiro exemplo de cada par so
+    # falha em MariaDB sem a guarda; o segundo falha nos dois bancos.
+    {
+      "U+200B (largura zero)" => "\u200B", "U+0001 (controle)" => "\u0001",
+      "U+00A0 (espaco sem quebra)" => "\u00A0", "U+3000 (espaco ideografico)" => "\u3000",
+      "- U+00A0 -" => "-\u00A0-"
+    }.each do |nome, login|
+      it "caso 2, linha 12: #{nome} nao acha a conta de CPF em branco, pela busca nem pelo login" do
+        expect(User.find_for_database_authentication(email: login)).to be_nil
+
+        entrar(login, SENHA_BLOQUEIO)
+
+        expect(response).not_to redirect_to("/")
+        expect(@com_cpf_em_branco.reload.failed_attempts).to eq(0)
+        expect(@aluno_em_branco.reload.failed_attempts).to eq(0)
+        expect(destinatarios).to be_empty
+      end
+
+      it "caso 2, linha 12: #{nome} nem chega a procurar por CPF" do
+        expect(User).not_to receive(:joins)
+
+        expect(User.find_for_database_authentication(email: login)).to be_nil
+      end
+    end
+
+    it "controle: o login so com letra ou digito e procurado por CPF, mesmo com ponto e hifen em volta" do
+      @aluno_em_branco.student.update_columns(cpf: "123.456.789-09")
+
+      expect(User.find_for_database_authentication(email: "123.456.789-09")).to eq(@aluno_em_branco)
+      expect(User.find_for_database_authentication(email: "-12345678909-")).to eq(@aluno_em_branco)
+    end
+
     it "controle: o CPF em branco nao impede quem usa o proprio e-mail" do
       entrar("prof-branco@login.test", SENHA_BLOQUEIO)
 
       entrou
+    end
+
+    it "controle: o login so de letras ainda e procurado por CPF (o criterio e letra ou digito)" do
+      expect(User).to receive(:joins).twice.and_call_original
+
+      expect(User.find_for_database_authentication(email: "abc")).to be_nil
     end
 
     it "controle: CPF preenchido continua achando a conta" do

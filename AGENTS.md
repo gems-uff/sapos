@@ -422,9 +422,13 @@ cada uma explica o porquê no próprio cabeçalho:
   endereço e os três formulários.
 - devise_invitable, mensagem do login: `User#unauthenticated_message`
   sobrescreve o do módulo, que devolve `:invited` para convite pendente e
-  diria que a conta existe; aqui é sempre `:invalid`. Quem atualizar o
-  devise_invitable confere se o login continua sem distinguir convite pendente
-  (`spec/requests/users/login_lockout_spec.rb`, caso 2, linha 8).
+  diria que a conta existe; aqui o `:invited` vira `:invalid` e o resto
+  segue com o `super`. Quem atualizar o devise_invitable confere se o login
+  continua sem distinguir convite pendente: o exemplo "convidada, convite não
+  aceito" de `spec/requests/users/login_lockout_spec.rb` falha com a mensagem
+  comum para qualquer senha, o de conta não confirmada ainda recebe a própria
+  mensagem, e `spec/models/user_unauthenticated_message_spec.rb` confere que
+  só o `:invited` é trocado.
 - Prawn: `prawn-grouping.rb`, cópia de patch de terceiro que usa `state.page` e
   `@bounding_box`. Suspeito num upgrade do Prawn, não do Rails.
 - prawn-table: `prawn_actual_text.rb` (`prepend` no `draw_content` privado de

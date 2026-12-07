@@ -56,7 +56,7 @@ pt-BR:
         locked: 'bloqueada'
     unlocks:
       send_instructions: 'Dentro de minutos você receberá um e-mail com instruções para desbloquear a sua conta.'
-      unlocked: 'Sua conta foi desbloqueada com sucesso. Entre com o seu e-mail e a sua senha.'
+      unlocked: 'Sua conta foi desbloqueada com sucesso. Entre novamente.'
       send_paranoid_instructions: 'Caso sua conta exista em nossa base, dentro de minutos você receberá um e-mail com instruções para desbloqueá-la.'
     omniauth_callbacks:
       success: 'Autorizado com sucesso pela conta %{kind}.'
