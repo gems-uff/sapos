@@ -13,20 +13,21 @@
 # O login aceita e-mail ou CPF (ou passaporte), por isso nao ha como reconhecer
 # "so e-mail"; os outros tres so aceitam e-mail. O log e so do administrador da
 # maquina; a decisao sera reavaliada.
-# O POST do sessions#create se reconhece pelo opts[:recall] que o Devise passa
-# ao warden.authenticate!, e nao pelo caminho: o endereco do login varia com
-# query string, formato (.html, .json) e subcaminho da instancia.
+# O POST do sessions#create se reconhece pela chave
+# env["devise.allow_params_authentication"], que o Devise grava so no create,
+# antes de chamar o warden, e nao pelo opts[:recall] (o hook de ativacao do
+# Devise lanca um hash sem recall na conta nao confirmada com a senha certa)
+# nem pelo caminho (o endereco do login varia com query string, formato e
+# subcaminho da instancia).
 # O id da requisicao e o IP ja vem na linha `Started`, com a mesma tag.
 module AuthAttemptLog
   LIMITE = 254
 
-  # So o sessions#create passa recall (Devise::SessionsController#auth_options:
-  # "<controller>#new"); a falha de pagina interna ou de outro escopo nao passa.
-  RECALL_DO_LOGIN = "users/sessions#new"
-
-  # Warden::Manager.before_failure: so o POST de sign_in do escopo :user.
+  # Warden::Manager.before_failure: so o POST de sign_in do escopo :user. A chave
+  # do env vale so na requisicao do create, e a falha de pagina interna, de outro
+  # escopo, do convite e da troca de senha pelo link nao a tem.
   def self.login_falhou(env, opts)
-    return unless opts[:scope] == :user && opts[:recall] == RECALL_DO_LOGIN
+    return unless opts[:scope] == :user && env["devise.allow_params_authentication"]
 
     request = ActionDispatch::Request.new(env)
     valor = informado(request.params)

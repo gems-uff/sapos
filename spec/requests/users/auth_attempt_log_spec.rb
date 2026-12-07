@@ -33,6 +33,60 @@ RSpec.describe "Registro do valor tentado no login que falha e nos formularios d
     post "/users/sign_in", params: { user: { email: email, password: senha } }
   end
 
+  def nao_confirmada
+    usuario = User.create!(roles: [@papel], email: "nconf@log.test", name: "Nconf", password: SENHA_LOG)
+    expect(usuario).not_to be_confirmed
+    usuario
+  end
+
+  def bloqueada
+    @usuario.lock_access!(send_instructions: false)
+    @usuario
+  end
+
+  def convidada
+    usuario = User.invite!({ email: "conv@log.test", name: "Conv", roles: [@papel] }, @usuario)
+    expect(usuario).to be_invited_to_sign_up
+    usuario
+  end
+
+  # Entra marcando "lembrar de mim" e larga a sessao, ficando so o cookie.
+  def lembrar(email)
+    post "/users/sign_in", params: { user: { email: email, password: SENHA_LOG, remember_me: "1" } }
+    expect(cookies["remember_user_token"]).to be_present
+    cookies.delete("_sapos_session")
+    limpar_log
+  end
+
+  def abrir_sessao(email)
+    post "/users/sign_in", params: { user: { email: email, password: SENHA_LOG } }
+    expect(response).to have_http_status(:redirect)
+    limpar_log
+  end
+
+  def limpar_log
+    @log.truncate(0)
+    @log.rewind
+  end
+
+  # O controle dos exemplos de ausencia: o vizinho que faz o POST de login que
+  # falha, sem o estado do exemplo (outra sessao, sem cookie), e gera a linha.
+  def controle_gera_a_linha
+    limpar_log
+    open_session do |outra|
+      outra.post "/users/sign_in", params: { user: { email: "ninguem@log.test", password: "errada" } }
+    end
+    expect(linhas).to eq(['Login falhou: login="ninguem@log.test" conta=nao existe'])
+  end
+
+  def com_csrf_ligado
+    original = ActionController::Base.allow_forgery_protection
+    ActionController::Base.allow_forgery_protection = true
+    yield
+  ensure
+    ActionController::Base.allow_forgery_protection = original
+  end
+
   it "caso 3, linha 1: registra o e-mail e que a conta existe" do
     entrar("existe@log.test", "errada")
 
@@ -120,21 +174,43 @@ RSpec.describe "Registro do valor tentado no login que falha e nos formularios d
 
         expect(linhas).to be_empty
       end
+
+      it "caso 3, linha 1: registra a conta nao confirmada com a senha certa" do
+        nao_confirmada
+        post caminho, params: { user: { email: "nconf@log.test", password: SENHA_LOG } }, env: env
+
+        if caminho.end_with?(".json")
+          expect(response).to have_http_status(:unauthorized)
+        else
+          expect(flash[:alert]).to eq(I18n.t("devise.failure.unconfirmed"))
+        end
+        expect(linhas).to eq(['Login falhou: login="nconf@log.test" conta=existe'])
+      end
     end
   end
 
-  # O hook so vale para o escopo :user, mesmo que outro escopo passasse o recall
-  # do login; chamado direto, porque a aplicacao so tem esse escopo.
-  it "caso 3, linha 5: a falha de outro escopo ou de outro recall nao registra" do
+  it "caso 3, linha 1: registra a conta nao confirmada com a senha certa, com o JSON no corpo" do
+    nao_confirmada
+    post "/users/sign_in.json", params: { user: { email: "nconf@log.test", password: SENHA_LOG } }.to_json,
+      headers: { "CONTENT_TYPE" => "application/json", "ACCEPT" => "application/json" }
+
+    expect(response).to have_http_status(:unauthorized)
+    expect(linhas).to eq(['Login falhou: login="nconf@log.test" conta=existe'])
+  end
+
+  # O hook so vale para o POST do login (o Devise grava a chave no env antes de
+  # chamar o warden) do escopo :user; chamado direto, porque a aplicacao so tem
+  # esse escopo.
+  it "caso 3, linha 5: a falha de outro escopo ou sem a chave do login nao registra" do
     env = Rack::MockRequest.env_for("/users/sign_in", method: "POST",
       params: { user: { email: "existe@log.test" } })
+    env_login = env.merge("devise.allow_params_authentication" => true)
 
-    AuthAttemptLog.login_falhou(env, scope: :admin, recall: AuthAttemptLog::RECALL_DO_LOGIN)
-    AuthAttemptLog.login_falhou(env, scope: :user, recall: "outro/controller#new")
+    AuthAttemptLog.login_falhou(env_login, scope: :admin)
     AuthAttemptLog.login_falhou(env, scope: :user)
     expect(linhas).to be_empty
 
-    AuthAttemptLog.login_falhou(env, scope: :user, recall: AuthAttemptLog::RECALL_DO_LOGIN)
+    AuthAttemptLog.login_falhou(env_login, scope: :user)
     expect(linhas).to eq(['Login falhou: login="existe@log.test" conta=existe'])
   end
 
@@ -294,6 +370,190 @@ RSpec.describe "Registro do valor tentado no login que falha e nos formularios d
       post "/users/password", params: { user: { email: "novo-endereco@log.test" } }
 
       expect(linhas).to eq(['Recuperacao de senha pedida: email="novo-endereco@log.test" conta=nao existe'])
+    end
+  end
+
+  describe "login que falha pelo estado da conta" do
+    it "caso 3, linha 1: senha errada em conta bloqueada" do
+      bloqueada
+      entrar("existe@log.test", "errada")
+
+      expect(flash[:alert]).to eq(I18n.t("devise.failure.invalid"))
+      expect(linhas).to eq(['Login falhou: login="existe@log.test" conta=existe'])
+    end
+
+    it "caso 3, linha 1: senha certa em conta bloqueada" do
+      bloqueada
+      entrar("existe@log.test", SENHA_LOG)
+
+      expect(flash[:alert]).to eq(I18n.t("devise.failure.invalid"))
+      expect(linhas).to eq(['Login falhou: login="existe@log.test" conta=existe'])
+    end
+
+    it "caso 3, linha 1: convite pendente" do
+      convidada
+      entrar("conv@log.test", "errada")
+
+      expect(linhas).to eq(['Login falhou: login="conv@log.test" conta=existe'])
+    end
+
+    it "caso 3, linha 1: senha errada em conta nao confirmada" do
+      nao_confirmada
+      entrar("nconf@log.test", "errada")
+
+      expect(linhas).to eq(['Login falhou: login="nconf@log.test" conta=existe'])
+    end
+
+    it "caso 3, linha 1: a 10a falha, que bloqueia a conta" do
+      @usuario.update_columns(failed_attempts: 9)
+      entrar("existe@log.test", "errada")
+
+      expect(@usuario.reload).to be_access_locked
+      expect(linhas).to eq(['Login falhou: login="existe@log.test" conta=existe'])
+    end
+
+    it "caso 3, linha 1: senha vazia" do
+      entrar("existe@log.test", "")
+
+      expect(linhas).to eq(['Login falhou: login="existe@log.test" conta=existe'])
+    end
+
+    it "caso 3, linha 4a: campo vazio registra login vazio, conta nao existe" do
+      entrar("", "errada")
+
+      expect(linhas).to eq(['Login falhou: login="" conta=nao existe'])
+    end
+
+    it "caso 3, linha 3: arquivo no campo registra so a classe" do
+      arquivo = Rack::Test::UploadedFile.new(StringIO.new("SenhaSecreta123"), "text/plain", original_filename: "a.txt")
+      post "/users/sign_in", params: { user: { email: arquivo, password: "errada" } }
+
+      expect(@log.string.lines.grep(/Login falhou/).map(&:strip))
+        .to eq(["Login falhou: login=<nao texto: ActionDispatch::Http::UploadedFile>"])
+      expect(@log.string).not_to include("SenhaSecreta123")
+    end
+
+    it "caso 3, linha 3: numero no JSON registra so a classe" do
+      post "/users/sign_in.json", params: { user: { email: 123, password: "errada" } }.to_json,
+        headers: { "CONTENT_TYPE" => "application/json", "ACCEPT" => "application/json" }
+
+      expect(@log.string.lines.grep(/Login falhou/).map(&:strip)).to eq(["Login falhou: login=<nao texto: Integer>"])
+    end
+  end
+
+  describe "login com a sessao ou o cookie de outra conta no navegador" do
+    it "caso 3, linha 4: POST de login com sessao aberta nao registra" do
+      abrir_sessao("existe@log.test")
+      create_confirmed_user([@papel], "outra@log.test", "Outra", SENHA_LOG)
+
+      entrar("outra@log.test", "errada")
+
+      expect(response).to redirect_to("/")
+      expect(linhas).to be_empty
+      controle_gera_a_linha
+    end
+
+    it "caso 3, linha 5: sessao de conta bloqueada depois, em pagina interna, nao registra" do
+      abrir_sessao("existe@log.test")
+      bloqueada
+
+      get "/students"
+
+      expect(flash[:alert]).to eq(I18n.t("devise.failure.locked"))
+      expect(linhas).to be_empty
+      controle_gera_a_linha
+    end
+
+    it "caso 3, linha 5: cookie de lembrar de conta bloqueada, em pagina interna, nao registra" do
+      lembrar("existe@log.test")
+      bloqueada
+
+      get "/students"
+
+      expect(response).to redirect_to("/users/sign_in")
+      expect(linhas).to be_empty
+      controle_gera_a_linha
+    end
+
+    it "caso 3, linha 5a: cookie de lembrar de conta bloqueada, com credencial de outra conta, registra" do
+      create_confirmed_user([@papel], "outra@log.test", "Outra", SENHA_LOG)
+      lembrar("existe@log.test")
+      bloqueada
+
+      entrar("outra@log.test", SENHA_LOG)
+
+      expect(flash[:alert]).to eq(I18n.t("devise.failure.invalid"))
+      expect(linhas).to eq(['Login falhou: login="outra@log.test" conta=existe'])
+    end
+
+    it "caso 3, linha 5a: cookie de lembrar de conta que deixou de estar confirmada, com credencial de outra conta, registra" do
+      create_confirmed_user([@papel], "outra@log.test", "Outra", SENHA_LOG)
+      lembrar("existe@log.test")
+      @usuario.update_columns(confirmed_at: nil)
+
+      entrar("outra@log.test", "errada")
+
+      expect(flash[:alert]).to eq(I18n.t("devise.failure.unconfirmed"))
+      expect(linhas).to eq(['Login falhou: login="outra@log.test" conta=existe'])
+    end
+
+    it "caso 3, linha 5a: sessao de conta bloqueada depois, seguida de POST de login com outra credencial, registra" do
+      abrir_sessao("existe@log.test")
+      bloqueada
+
+      entrar("ninguem@log.test", "errada")
+
+      expect(flash[:alert]).to eq(I18n.t("devise.failure.locked"))
+      expect(linhas).to eq(['Login falhou: login="ninguem@log.test" conta=nao existe'])
+    end
+  end
+
+  describe "falha sem credencial do login" do
+    it "caso 3, linha 5: POST interno sem login com user[email] nao registra" do
+      post "/students", params: { user: { email: "existe@log.test", password: "errada" } }
+
+      expect(response).to redirect_to("/users/sign_in")
+      expect(linhas).to be_empty
+      controle_gera_a_linha
+    end
+
+    it "caso 3, linha 5: POST de convite sem login com user[email] nao registra" do
+      post "/users/invitation", params: { user: { email: "existe@log.test" } }
+
+      expect(response).to redirect_to("/users/sign_in")
+      expect(linhas).to be_empty
+      controle_gera_a_linha
+    end
+
+    it "caso 3, linha 5: troca de senha pelo link em conta nao confirmada, com user[email] forjado, nao registra" do
+      usuario = nao_confirmada
+      token = usuario.send(:set_reset_password_token)
+
+      put "/users/password", params: { user: { reset_password_token: token, password: "Nova1234!x",
+        password_confirmation: "Nova1234!x", email: "existe@log.test" } }
+
+      expect(flash[:alert]).to eq(I18n.t("devise.failure.unconfirmed"))
+      expect(linhas).to be_empty
+      controle_gera_a_linha
+    end
+
+    it "caso 3, linha 5: POST de login sem user e sem a chave email nao registra" do
+      post "/users/sign_in"
+      expect(linhas).to be_empty
+
+      post "/users/sign_in", params: { user: { password: "errada" } }
+      expect(linhas).to be_empty
+      controle_gera_a_linha
+    end
+
+    it "caso 3, linha 5: POST de login com token CSRF invalido nao registra" do
+      com_csrf_ligado do
+        entrar("existe@log.test", "errada")
+      end
+
+      expect(response).to redirect_to("/users/sign_in")
+      expect(linhas).to be_empty
+      controle_gera_a_linha
     end
   end
 end

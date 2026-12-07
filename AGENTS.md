@@ -411,15 +411,23 @@ cada uma explica o porquê no próprio cabeçalho:
   MariaDB, gravações simultâneas.
 - Devise e Warden, registro da tentativa de acesso: `auth_attempt_log.rb`
   (`Warden::Manager.before_failure`, mais um `before_action` nos controllers de
-  senha, confirmação e desbloqueio). Reconhece o POST do `sessions#create` pelo
-  `opts[:recall]` que o `Devise::SessionsController#auth_options` passa ao
-  `warden.authenticate!` — o caminho varia com query string, formato e
-  subcaminho —, e nos três formulários repete a busca do Devise
+  senha, confirmação e desbloqueio). Reconhece o POST do `sessions#create` por
+  `opts[:scope] == :user` e `env["devise.allow_params_authentication"]`: nem o
+  `opts[:recall]` (o hook de ativação do Devise lança um hash sem `recall` na
+  conta não confirmada com a senha certa) nem o caminho (varia com query
+  string, formato e subcaminho) servem. Assume que todo `throw :warden` passa
+  pelo `call_failure_app`, que roda o `before_failure` uma vez com o env da
+  requisição; que o `Devise::SessionsController` grava a chave só no `create`,
+  num `prepend_before_action` anterior a qualquer chamada ao Warden, e que a
+  estratégia de senha a lê para aceitar a credencial do formulário; que os
+  lançadores levam `scope`; que o `http_authenticatable` está desligado; que
+  há um escopo só; e que o `Users::SessionsController` não redefine o `create`
+  nem pula esse `before_action`. Nos três formulários repete a busca do Devise
   (`find_or_initialize_with_errors` e, na confirmação com `reconfirmable`,
   `find_by_unconfirmed_email_with_errors`). No login chama a
   `User.find_for_database_authentication` do SAPOS, sem o filtro do Devise.
   `spec/requests/users/auth_attempt_log_spec.rb` percorre as formas do
-  endereço e os três formulários.
+  endereço, os estados da conta e os três formulários.
 - devise_invitable, mensagem do login: `User#unauthenticated_message`
   sobrescreve o do módulo, que devolve `:invited` para convite pendente e
   diria que a conta existe; aqui o `:invited` vira `:invalid` e o resto
