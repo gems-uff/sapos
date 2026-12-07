@@ -40,6 +40,7 @@ class Admissions::FilledFormField < ActiveRecord::Base
   validate :that_either_value_or_file_is_filled
   validate :that_value_follows_configuration_rules
   validate :size_of_file
+  validate :that_new_file_goes_to_file_field
 
   accepts_nested_attributes_for :scholarities, reject_if: :all_blank,
     allow_destroy: true
@@ -113,6 +114,19 @@ class Admissions::FilledFormField < ActiveRecord::Base
     when Admissions::FormField::DATE
       validate_date_field(configuration)
     end
+  end
+
+  # O formulario aceita `file` em toda linha de campo; so o campo que guarda
+  # arquivo tem lista de extensoes e destino para ele. Olha so o envio novo:
+  # linha antiga com arquivo em campo de texto continua editavel. O arquivo
+  # fica no campo de proposito: limpa-lo aqui deixaria o registro sem mudanca,
+  # e a validacao do gravar (que o autosave pula nesse caso) passaria.
+  def that_new_file_goes_to_file_field
+    return if self.form_field.nil? || self.form_field.is_file_field?
+    # remove_file tambem marca o arquivo como alterado, mas so tira o antigo.
+    return if self.remove_file? && self.file_cache.blank?
+    return unless self.will_save_change_to_file? || self.file_cache.present?
+    add_error(:file_not_accepted)
   end
 
   def size_of_file

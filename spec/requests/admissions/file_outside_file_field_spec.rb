@@ -1,0 +1,210 @@
+# Copyright (c) Universidade Federal Fluminense (UFF).
+# This file is part of SAPOS. Please, consult the license terms in the LICENSE file.
+
+# frozen_string_literal: true
+
+require "rails_helper"
+
+# O envio de arquivo so vale em campo que guarda arquivo (arquivo e foto do
+# aluno). Os formularios aceitam `file` em toda linha de campo, entao o campo de
+# texto tambem recebia o arquivo, sem passar pela lista de extensoes. Cada porta
+# que monta `fields_attributes` tem um exemplo com o arquivo no campo de texto
+# (recusado, com a mensagem) e um controle com o mesmo envio no campo de arquivo.
+RSpec.describe "Arquivo enviado fora de campo de arquivo", type: :request do
+  include AdmissionsScenarioHelpers
+
+  before(:each) do
+    allow(Notifier).to receive(:send_emails)
+    allow(ExceptionNotifier).to receive(:notify_exception)
+  end
+
+  def arquivo
+    Rack::Test::UploadedFile.new(Rails.root.join("spec/fixtures/user.png"), "image/png")
+  end
+
+  def campo(formulario, nome)
+    formulario.fields.joins(:form_field).find_by!(form_field: { name: nome })
+  end
+
+  def mensagem
+    I18n.t("activerecord.errors.models.admissions/filled_form_field.file_not_accepted")
+  end
+
+  def entrada(formulario, nome)
+    { "0" => { id: campo(formulario, nome).id, value: "", file: arquivo } }
+  end
+
+  # Cada porta recebe o nome do campo e devolve o formulario preenchido onde o
+  # arquivo cairia.
+  shared_examples "porta de entrada" do
+    it "caso 4, linha 2: nao grava o arquivo enviado para um campo de texto" do
+      enviar("Apelido")
+
+      expect(campo(formulario, "Apelido").file).to be_blank
+      expect(resposta_html).to include(mensagem)
+    end
+
+    it "caso 4, linha 1: grava o mesmo envio num campo de arquivo" do
+      enviar("Anexo")
+
+      expect(campo(formulario, "Anexo").file).to be_present
+      expect(resposta_html).not_to include(mensagem)
+    end
+  end
+
+  let(:campos) do
+    { "Apelido" => Admissions::FormField::STRING, "Anexo" => Admissions::FormField::FILE }
+  end
+
+  def resposta_html
+    CGI.unescapeHTML(response.body.to_s)
+  end
+
+  describe "inscricao publica" do
+    before(:each) do
+      template = create_admission_template("Inscricao", campos)
+      @processo = FactoryBot.create(
+        :admission_process, name: "Mestrado", simple_url: "arq-#{SecureRandom.hex(4)}",
+        form_template: template, require_session: false,
+        start_date: Date.current - 10.days, end_date: Date.current + 10.days,
+        edit_date: Date.current + 20.days
+      )
+      @inscricao = create_application(@processo, fields: { "Apelido" => "x", "Anexo" => "" })
+    end
+
+    let(:formulario) { @inscricao.filled_form }
+
+    def enviar(nome)
+      put admission_apply_path(admission_id: @processo.simple_id, id: @inscricao.token), params: { record: {
+        filled_form_attributes: {
+          id: formulario.id, enable_submission: "1", fields_attributes: entrada(formulario, nome)
+        }
+      } }
+    end
+
+    include_examples "porta de entrada"
+  end
+
+  describe "carta de recomendacao" do
+    before(:each) do
+      template = create_admission_template("Inscricao", { "Nome social" => Admissions::FormField::STRING })
+      @carta_template = create_admission_template(
+        "Carta", campos, template_type: Admissions::FormTemplate::RECOMMENDATION_LETTER
+      )
+      @processo = FactoryBot.create(
+        :admission_process, name: "Mestrado", simple_url: "arqc-#{SecureRandom.hex(4)}",
+        form_template: template, letter_template: @carta_template, require_session: false,
+        start_date: Date.current - 10.days, end_date: Date.current + 10.days,
+        edit_date: Date.current + 20.days
+      )
+      inscricao = create_application(@processo, fields: { "Nome social" => "x" })
+      @pedido = FactoryBot.create(
+        :letter_request, admission_application: inscricao, name: "Recomendador",
+        filled_form: FactoryBot.create(:filled_form, form_template: @carta_template, is_filled: false)
+      )
+      @pedido.filled_form.prepare_missing_fields
+      @pedido.filled_form.save!
+    end
+
+    let(:formulario) { @pedido.filled_form.reload }
+
+    def enviar(nome)
+      put admission_letter_path(admission_id: @processo.simple_id, id: @pedido.access_token), params: { record: {
+        filled_form_attributes: {
+          id: formulario.id, enable_submission: "1", fields_attributes: entrada(formulario, nome)
+        }
+      } }
+    end
+
+    include_examples "porta de entrada"
+  end
+
+  describe "formulario de fase do candidato" do
+    before(:each) do
+      template = create_admission_template("Inscricao", { "Nome social" => Admissions::FormField::STRING })
+      @processo = FactoryBot.create(
+        :admission_process, name: "Mestrado", simple_url: "arqf-#{SecureRandom.hex(4)}",
+        form_template: template, require_session: false,
+        start_date: Date.current - 40.days, end_date: Date.current - 10.days,
+        edit_date: Date.current - 5.days
+      )
+      @fase = add_phase(@processo, 1, candidate_form: create_admission_template("Documentos", campos))
+      @inscricao = create_application(@processo, admission_phase: @fase, fields: { "Nome social" => "x" })
+      @resultado = create_phase_result(
+        @inscricao, @fase, Admissions::AdmissionPhaseResult::CANDIDATE,
+        filled: false, fields: { "Apelido" => "", "Anexo" => "" }
+      )
+    end
+
+    let(:formulario) { @resultado.filled_form }
+
+    def enviar(nome)
+      put admission_apply_path(admission_id: @processo.simple_id, id: @inscricao.token), params: { record: {
+        results_attributes: { "0" => {
+          id: @resultado.id, admission_phase_id: @fase.id,
+          mode: Admissions::AdmissionPhaseResult::CANDIDATE,
+          filled_form_attributes: {
+            id: formulario.id, enable_submission: "1", fields_attributes: entrada(formulario, nome)
+          }
+        } }
+      } }
+    end
+
+    include_examples "porta de entrada"
+  end
+
+  describe "tela interna da inscricao" do
+    before(:each) do
+      sign_in create_confirmed_user([FactoryBot.create(:role_administrador)], "arq-admin@ic.uff.br", "Admin")
+      template = create_admission_template("Inscricao", campos)
+      @processo = create_closed_admission_process(template, simple_url: "arqi-#{SecureRandom.hex(4)}")
+      @inscricao = create_application(@processo, fields: { "Apelido" => "x", "Anexo" => "" })
+    end
+
+    let(:formulario) { @inscricao.filled_form }
+
+    def enviar(nome)
+      put admission_application_path(@inscricao), xhr: true, params: {
+        can_edit_override: "1",
+        record: {
+          filled_form_attributes: {
+            id: formulario.id, enable_submission: "1", fields_attributes: entrada(formulario, nome)
+          }
+        }
+      }
+    end
+
+    include_examples "porta de entrada"
+  end
+
+  describe "pre-visualizacao do modelo de formulario" do
+    before(:each) do
+      sign_in create_confirmed_user([FactoryBot.create(:role_administrador)], "arq-prev@ic.uff.br", "Adm")
+      @template = create_admission_template("Modelo", campos)
+    end
+
+    # A pre-visualizacao nao grava: o arquivo recusado e o que nao chega ao
+    # formulario validado, e a pagina diz por que.
+    def enviar(nome)
+      campo = @template.fields.find_by!(name: nome)
+      post preview_form_template_path(@template), params: { record: {
+        form_template_id: @template.id,
+        fields_attributes: { "0" => { form_field_id: campo.id, value: "", file: arquivo } }
+      } }
+    end
+
+    it "caso 4, linha 2: recusa o arquivo enviado para um campo de texto, sem gravar" do
+      enviar("Apelido")
+
+      expect(resposta_html).to include(mensagem)
+    end
+
+    it "caso 4, linha 1: aceita o mesmo envio num campo de arquivo" do
+      enviar("Anexo")
+
+      expect(response).to have_http_status(:ok)
+      expect(resposta_html).not_to include(mensagem)
+      expect(resposta_html).to include(I18n.t("active_scaffold.admissions/form_template.preview.valid"))
+    end
+  end
+end
