@@ -5,60 +5,85 @@ description: Conduz mudança difícil por rodadas de implementação e revisão 
 
 # Ciclo de revisão e correção
 
-Para a mudança em que cada review acha uma exceção nova. A sessão orquestra:
-desenha o contrato, despacha agentes e tria. Modelo forte no desenho, na
-orquestração e na revisão; a implementação pode ir em modelo mais fraco.
-Modelo e esforço de cada papel, o nível do `/code-review` e o teto de rodadas
-são do mantenedor, combinados antes da primeira rodada.
+Para a mudança em que cada revisão acha uma exceção nova. A sessão orquestra:
+escreve o contrato, despacha agentes, tria e faz a revisão final. Modelo forte
+no desenho, na orquestração e na revisão; a implementação vai em modelo mais
+fraco. Modelo e esforço de cada papel e o nível do `/code-review` são do
+mantenedor, combinados antes da primeira rodada.
 
 ## Dois arquivos, na pasta de trabalho da issue, fora do checkout
 
-- **Contrato**: os casos numerados do comportamento esperado, o que fica
-  fora e as regras de prova, sem opinião sobre o código. Implementador e
-  revisor recebem o contrato e o diff.
-- **Estado**: história, conclusões e próximo passo. Cada passo grava ali o
-  que fez, com a seed de cada suíte, antes de o seguinte começar. O revisor
-  trabalha sem ele.
-
-O contrato fecha com o aval do mantenedor. Ambiguidade que uma rodada revela
-se esclarece no contrato; caso que entra ou sai é decisão do mantenedor.
+- **Contrato**: os casos numerados do comportamento esperado, o que fica fora
+  e as regras de prova, sem opinião sobre o código. Caso com combinação de
+  condições vira **tabela verdade**, uma linha por combinação; o spec é
+  dirigido pela tabela, um exemplo por linha, com o número da linha na
+  descrição. O contrato fecha com o aval do mantenedor; caso que entra ou sai
+  é decisão dele.
+- **Estado**: cada passo grava ali o que fez, com a seed de cada suíte, antes
+  de o seguinte começar. Só o orquestrador o lê.
 
 ## A rodada
 
-1. **Specs vermelhos.** Um agente escreve o spec de cada caso e o vê falhar.
-   Pronto quando cada vermelho tem o motivo conferido e os controles passam.
-2. **Implementação.** O mesmo agente. Pronto quando os specs do passo 1
-   passam sem alteração.
-3. **Releitura.** O orquestrador relê o diff contra o contrato, caso a caso,
-   e roda a suíte inteira.
-4. **Revisão independente.** Agente novo a cada rodada, no modelo combinado.
-   É ele quem abre o `/code-review` sobre o diff: aberto pela sessão, o
-   review herda o modelo dela. Com o contrato em mãos, ele ataca: escreve
-   sondas (specs de prova), aplica mutantes e diz, de cada achado, se
-   acontece também sem a mudança. A árvore é dele enquanto trabalha. Pronto
-   quando entrega os itens e o código confere com o da entrada.
-5. **Triagem.** O orquestrador dá destino a cada item e decide se há nova
-   rodada.
+1. **Vermelho.** O implementador escreve o spec de cada caso (ou linha) e o vê
+   falhar pelo motivo certo, com controle verde.
+2. **Conserto.** O mesmo agente. Pronto quando os specs do passo 1 passam sem
+   alteração.
+3. **Commit.** O orquestrador lê o diff de código e commita, um commit por
+   assunto. O delta da rodada é um intervalo de commits.
+4. **Revisão.** Agente novo a cada rodada, numa pasta neutra, fora da pasta
+   da issue, com o contrato colado no prompt: o `/code-review`, que ele mesmo
+   abre sobre o intervalo, roda num fork dele e lê o que estiver ao lado. Ele
+   vê os specs do implementador no diff e ataca com os dele: sondas, mutantes
+   e, de cada achado, se acontece também sem a mudança.
+5. **Triagem**, pela tabela abaixo.
+
+Os specs da rodada rodam em MariaDB com a configuração do servidor (skill
+`suite-mariadb`). Escolha de produto que surgir no caminho: o orquestrador
+segue na saída que julga melhor, marca como reversível e a lista no fim.
 
 ## Triagem
 
-| O revisor trouxe | Destino |
-|---|---|
-| Reproduzido, e viola o contrato ou é caso novo que o usuário enxerga | conta: nova rodada |
-| Reproduzido, e acontece igual sem a mudança | rascunho de issue, com a sonda |
-| Mutante vivo ou caso sem spec | spec antes do commit, sem gastar rodada |
-| Só lido, sem disparo no sistema | relatório |
+Achado só segue vivo com caso de teste. Plausível sem prova é descartado, com
+registro.
 
-Sonda útil vira spec definitivo; as outras saem da árvore antes da suíte.
+| Categoria | Critério | Destino | Nova rodada |
+|---|---|---|---|
+| Viola o contrato | caso de teste vermelho contra um caso | conserta | sim |
+| Defeito fora do contrato | vermelho; nasce da mudança, ou é anterior, pequeno e relacionado | vira caso do contrato e conserta no ramo, em commit próprio | sim |
+| Defeito anterior que pede desenho | grande ou sem relação | issue com a reprodução | não |
+| Cobertura | mutante vivo, caso sem teste, teste que só cai num banco | teste novo ou consertado | não |
+| Texto ou sobra | comentário, mensagem, documentação, código sem uso, cópia do mesmo trecho | corrige; cópia se unifica pela `safe-refactor` | não |
+| Sem prova | plausível sem caso de teste, ou refutado | descarta, com registro | não |
+
+- **Issue**: com dono só a que se ataca agora; a que espera nasce sem dono,
+  para alguém pegá-la. Defeito que se conserta no ramo leva o prefixo da issue
+  do ramo, e só ganha issue própria quando merece registro separado. Sem o
+  mantenedor por perto, o ciclo não abre issue: lista no relatório o que
+  mereceria uma.
+- **Vulnerabilidade** tem registro privado, fora do repositório, em vez de
+  issue. A que nasce da mudança é violação do contrato. A que já existia sai
+  junto com o PR quando o assumimos (o push espera o lançamento poder vir logo
+  depois, commit de descrição genérica), e sozinha quando o devolvemos (ramo
+  da `main`, release em seguida).
+
+## Desenho e teto
+
+Dois contadores. **Por caso**: na primeira aparição, conserto comum; quando
+volta, **rodada de desenho**: agente Fable novo, só leitura, devolve a causa
+raiz, a tabela verdade de todos os cenários, um critério único e um caso de
+teste por linha; a tabela entra no contrato e a rodada seguinte o implementa.
+Volta depois do desenho: o ciclo para, salvo quando é linha que faltou na
+tabela e o conserto cabe no ponto único que o desenho criou (então entra a
+linha e segue). **Global**: 6 rodadas, contando as de desenho.
 
 ## Parada
 
-- **Convergiu**: revisão sem item que conta e suíte verde. Relatório ao
-  mantenedor: o que cada revisão achou e para onde foi.
-- **Teto**: a última rodada ainda trouxe item que conta. Pare e leve as
-  saídas ao mantenedor, com a recomendada. A primeira a pesar é o **ponto
-  seguro**: o último estado que um revisor viu sem item que conta, com o
-  caso teimoso fora do contrato e numa issue própria.
-
-Correção que cria a exceção seguinte no mesmo canto é sinal de desenho:
-antecipe a parada em vez de gastar o teto.
+- **Convergiu**: triagem sem violação do contrato nem defeito novo. Entram os
+  consertos de cobertura e texto, a revisão final do orquestrador (o diff
+  inteiro contra o contrato), a suíte inteira em MariaDB e, enquanto o SQLite
+  existir na suíte, uma rodada final nele. Relatório ao mantenedor: o que cada
+  revisão achou e para onde foi, mais as escolhas reversíveis.
+- **Parou sem convergir** (caso voltou depois do desenho, ou o teto global):
+  leve as saídas ao mantenedor, com a recomendada. A primeira a pesar é o
+  **ponto seguro**: o último estado que um revisor viu sem achado que pede
+  rodada, com o caso teimoso fora do contrato e numa issue própria.
