@@ -144,6 +144,9 @@ class User < ApplicationRecord
   end
 
   def self.find_for_database_authentication(conditions = {})
+    # Lista ou grupo de campos no lugar do texto: falha como senha errada, sem 500.
+    return nil unless conditions[:email].is_a?(String)
+
     user = self.find_by(email: conditions[:email])
     return user if user.present?
 
