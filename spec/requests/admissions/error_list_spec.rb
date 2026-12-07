@@ -10,7 +10,7 @@ require "rails_helper"
 # tela: sem erro e sem alerta, so o alerta, erro de campo do formulario (sai so
 # a mensagem), erro de outro atributo (sai a mensagem completa), a contagem do
 # titulo e o aviso de escolher o arquivo de novo, no lugar em que cada tela o
-# poe (na lista, na inscricao e na carta; fora da caixa, na pre-visualizacao).
+# poe (como ultimo item da lista, nas tres).
 RSpec.describe "Caixa de erros das telas publicas da selecao", type: :request do
   include AdmissionsScenarioHelpers
 
@@ -320,14 +320,11 @@ RSpec.describe "Caixa de erros das telas publicas da selecao", type: :request do
       expect(itens).to include("Motivacao #{I18n.t("errors.messages.blank")}")
     end
 
-    it "poe o aviso de reenvio fora da caixa, depois dela" do
+    it "poe o aviso de reenvio como ultimo item da lista" do
       previsualizar("", anexo: arquivo_de(512.kilobytes))
 
-      html = Nokogiri::HTML(response.body)
-      expect(itens).to eq(["Motivacao #{I18n.t("errors.messages.blank")}"])
-      expect(html.css("#errorExplanation .reupload-notice")).to be_empty
-      expect(html.css("p.reupload-notice").map { |p| p.text.strip }).to eq([aviso])
-      expect(html.at_css("#errorExplanation").next_element["class"]).to eq("reupload-notice")
+      expect(itens).to eq(["Motivacao #{I18n.t("errors.messages.blank")}", aviso])
+      expect(Nokogiri::HTML(response.body).css("p.reupload-notice")).to be_empty
     end
 
     it "nao poe o aviso sem arquivo descartado" do

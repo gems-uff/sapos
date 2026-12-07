@@ -1,8 +1,10 @@
 <%# A caixa de erros das telas publicas da selecao (inscricao, carta e
     pre-visualizacao). Locais: record (quem tem os erros), title_key (chave do
     titulo que conta os erros), field_prefix (o erro de atributo com esse
-    prefixo e de campo do formulario e sai sem o nome do atributo) e
-    reupload_notice (o aviso de reenvio entra na lista). %>
+    prefixo e de campo do formulario e sai sem o nome do atributo). O aviso de
+    reenvio (@show_reupload_files_notice) entra como ultimo item da lista;
+    sem erro nenhum (pre-visualizacao valida que descartou o arquivo) nao ha
+    caixa, e o aviso sai sozinho. %>
 <% count = record.errors.count + (flash[:alert].present? ? 1 : 0) %>
 <% if count > 0 %>
   <div id="errorExplanation" class="errorExplanation">
@@ -21,9 +23,12 @@
           <% end %>
         </li>
       <% end %>
-      <% if reupload_notice %>
+      <% if @show_reupload_files_notice %>
         <li><%= t "admissions.apply.edit.upload_notice" %></li>
       <% end %>
     </ul>
   </div>
+<% end %>
+<% if count == 0 && @show_reupload_files_notice %>
+  <p class="reupload-notice"><%= t "admissions.apply.edit.upload_notice" %></p>
 <% end %>

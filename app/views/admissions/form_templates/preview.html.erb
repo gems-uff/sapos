@@ -20,11 +20,7 @@
           record: @filled_form,
           title_key: "errors.admissions.invalid_basic",
           field_prefix: "fields",
-          reupload_notice: false,
         } %>
-        <% if @show_reupload_files_notice %>
-          <p class="reupload-notice"><%= t "admissions.apply.edit.upload_notice" %></p>
-        <% end %>
       </div>
       <ol class="form filled-form">
         <%= render partial: "admissions/filled_form/edit/filled_form_template", locals: {
