@@ -110,9 +110,6 @@ Rails.application.configure do
   #     enable_starttls_auto: true
   # }
 
-  # Uncomment if you wish to allow Action Cable access from any origin.
-  # config.action_cable.disable_request_forgery_protection = true
-
   config.middleware.use ExceptionNotification::Rack,
     email: config.x.error_email.merge(
       exception_recipients: %w{letter@saposletteropener.com}
