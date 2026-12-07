@@ -131,6 +131,92 @@ RSpec.describe Admissions::FilledFormField, "arquivo fora de campo de arquivo", 
     end
   end
 
+  describe "caso 4: o envio sem arquivo nao le o arquivo guardado" do
+    def consultas_ao_arquivo_guardado
+      consultas = []
+      assinatura = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, payload|
+        consultas << payload[:sql] if payload[:sql].include?("carrier_wave_files")
+      end
+      yield
+      consultas
+    ensure
+      ActiveSupport::Notifications.unsubscribe(assinatura)
+    end
+
+    it "caso 4, linha 4: a linha antiga com arquivo em campo de texto, sem alteracao, nao busca o arquivo" do
+      linha = gravado_em_campo_de_texto
+      expect(linha.read_attribute(:file)).to be_present
+
+      mudou = nil
+      consultas = consultas_ao_arquivo_guardado { mudou = linha.changed_for_autosave? }
+
+      expect(mudou).to be(false)
+      expect(consultas).to be_empty
+    end
+
+    it "caso 4, linha 4: a linha antiga com arquivo, com so o texto alterado, nao busca o arquivo ao decidir o autosave" do
+      linha = gravado_em_campo_de_texto
+      linha.value = "x"
+
+      mudou = nil
+      consultas = consultas_ao_arquivo_guardado { mudou = linha.changed_for_autosave? }
+
+      expect(mudou).to be(true)
+      expect(consultas).to be_empty
+    end
+
+    it "controle: o arquivo guardado existe e a busca e visivel ao contador" do
+      linha = gravado_em_campo_de_texto
+
+      consultas = consultas_ao_arquivo_guardado { linha.file.present? }
+
+      expect(consultas).not_to be_empty
+    end
+
+    it "controle: o arquivo novo, sem remove_file, ja altera a coluna e entra no autosave" do
+      formulario, form_field = campo(Admissions::FormField::STRING)
+      gravada = FactoryBot.create(:filled_form_field, filled_form: formulario, form_field: form_field, value: "")
+      linha = described_class.find(gravada.id)
+
+      linha.file = upload
+
+      expect(linha.remove_file?).to be(false)
+      expect(linha.will_save_change_to_file?).to be(true)
+      expect(linha.changed_for_autosave?).to be(true)
+    end
+
+    it "controle: remove_file sem arquivo novo, em linha sem arquivo gravado, nao entra no autosave" do
+      formulario, form_field = campo(Admissions::FormField::STRING)
+      gravada = FactoryBot.create(:filled_form_field, filled_form: formulario, form_field: form_field, value: "")
+      linha = described_class.find(gravada.id)
+
+      linha.remove_file = "1"
+
+      expect(linha.changed_for_autosave?).to be(false)
+    end
+
+    it "controle: linha de campo de texto sem arquivo nao consulta o arquivo guardado" do
+      formulario, form_field = campo(Admissions::FormField::STRING)
+      gravada = FactoryBot.create(:filled_form_field, filled_form: formulario, form_field: form_field, value: "x")
+      linha = described_class.find(gravada.id)
+
+      consultas = consultas_ao_arquivo_guardado { linha.changed_for_autosave? }
+
+      expect(consultas).to be_empty
+    end
+
+    it "controle: linha cujo campo sumiu responde ao autosave sem erro" do
+      formulario, form_field = campo(Admissions::FormField::STRING)
+      gravada = FactoryBot.create(:filled_form_field, filled_form: formulario, form_field: form_field, value: "")
+      gravada.update_columns(form_field_id: 0)
+      linha = described_class.find(gravada.id)
+      linha.assign_attributes(remove_file: "1", file: upload)
+
+      expect(linha.form_field).to be_nil
+      expect { linha.changed_for_autosave? }.not_to raise_error
+    end
+  end
+
   describe "caso 4, linha 6: troca da linha com arquivo para campo que nao guarda" do
     def linha_com_arquivo
       template = FactoryBot.create(:form_template)

@@ -138,9 +138,12 @@ class Admissions::FilledFormField < ActiveRecord::Base
 
   # O autosave so valida a linha alterada. Com remove_file no mesmo envio, o
   # arquivo novo numa linha sem arquivo gravado nao altera a coluna, e a linha
-  # nem chegaria a validar.
+  # nem chegaria a validar. So o remove_file cria esse caso (sem ele o arquivo
+  # novo altera a coluna), e ele nao consulta o banco; o file_cache, em linha
+  # com arquivo gravado, busca o arquivo guardado, e a linha de texto que nao
+  # recebeu arquivo nao pode pagar essa busca.
   def changed_for_autosave?
-    super || (!self.form_field.nil? && !self.form_field.is_file_field? && self.file_cache.present?)
+    super || (self.remove_file? && !self.form_field&.is_file_field? && self.file_cache.present?)
   end
 
   def size_of_file

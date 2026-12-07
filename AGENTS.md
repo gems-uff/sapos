@@ -429,6 +429,14 @@ cada uma explica o porquê no próprio cabeçalho:
   comum para qualquer senha, o de conta não confirmada ainda recebe a própria
   mensagem, e `spec/models/user_unauthenticated_message_spec.rb` confere que
   só o `:invited` é trocado.
+- CarrierWave, linha de campo de texto que recebe arquivo:
+  `Admissions::FilledFormField#changed_for_autosave?` (redefinido sobre o do
+  Rails) só consulta `file_cache` com `remove_file?` ligado, porque
+  `file_cache` põe o arquivo guardado na memória (uma busca em
+  `carrier_wave_files`) e, sem `remove_file`, o arquivo novo já altera a
+  coluna, o que o `super` vê. Quem atualizar o CarrierWave confere os dois
+  fatos em `spec/models/admissions/filled_form_field_file_outside_spec.rb`
+  (as buscas contadas e o autosave com `remove_file`).
 - Prawn: `prawn-grouping.rb`, cópia de patch de terceiro que usa `state.page` e
   `@bounding_box`. Suspeito num upgrade do Prawn, não do Rails.
 - prawn-table: `prawn_actual_text.rb` (`prepend` no `draw_content` privado de
