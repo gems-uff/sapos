@@ -149,6 +149,9 @@ class User < ApplicationRecord
 
     cpf = nil
     cpf = conditions[:email].gsub(/[.-]/, "") if !conditions[:email].include? "@"
+    # Sem digito nenhum nao ha CPF a procurar: casaria com o CPF em branco de
+    # professor ou aluno (em MariaDB '  ' = '', o espaco no fim e ignorado).
+    cpf = nil if cpf&.strip&.empty?
     unless cpf.nil?
       self.joins(:professor).where(
         "REPLACE(REPLACE(professors.cpf, '-', ''), '.', '') = ?", cpf
@@ -157,6 +160,13 @@ class User < ApplicationRecord
         "REPLACE(REPLACE(students.cpf, '-', ''), '.', '') = ?", cpf
       ).first
     end
+  end
+
+  # O convite pendente falha como senha errada: a mensagem do devise_invitable
+  # (:invited) diria que a conta existe e foi convidada, e o login nao diz isso
+  # (config.paranoid so cobre os formularios de conta).
+  def unauthenticated_message
+    :invalid
   end
 
   def set_actual_role

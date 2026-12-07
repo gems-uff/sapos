@@ -38,7 +38,7 @@ pt-BR:
       send_paranoid_instructions: "Caso seu e-mail exista em nossa base, você receberá um e-mail com um link para recuperar a sua senha."
     confirmations:
       send_instructions: 'Dentro de minutos você receberá um e-mail com instruções para confirmar a sua conta.'
-      send_paranoid_instructions: 'Caso seu e-mail exista em nossa base, dentro de minugos você receberá um e-mail com instruções para confirmar a sua conta.'
+      send_paranoid_instructions: 'Caso seu e-mail exista em nossa base, dentro de minutos você receberá um e-mail com instruções para confirmar a sua conta.'
       confirmed: 'Sua conta foi confirmada com sucesso.'
     registrations:
       signed_up: 'Bem-vindo! Você registrou-se com sucesso.'
@@ -56,8 +56,8 @@ pt-BR:
         locked: 'bloqueada'
     unlocks:
       send_instructions: 'Dentro de minutos você receberá um e-mail com instruções para desbloquear a sua conta.'
-      unlocked: 'Sua conta foi desbloqueada com sucesso. Você está logado.'
-      send_paranoid_instructions: 'Caso sua conta exista em nossa base, dentro de minugos você receberá um e-mail com instruções para desbloqueá-la.'
+      unlocked: 'Sua conta foi desbloqueada com sucesso. Entre com o seu e-mail e a sua senha.'
+      send_paranoid_instructions: 'Caso sua conta exista em nossa base, dentro de minutos você receberá um e-mail com instruções para desbloqueá-la.'
     omniauth_callbacks:
       success: 'Autorizado com sucesso pela conta %{kind}.'
       failure: 'Não foi possível autorizar você no %{kind} porque "%{reason}".'

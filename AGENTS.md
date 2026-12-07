@@ -409,6 +409,11 @@ cada uma explica o porquê no próprio cabeçalho:
   outros donos ao excluir um dono ou desfazer uma gravação. O reaproveitamento
   não escreve na linha compartilhada: trava ou data renovada ali derruba, em
   MariaDB, gravações simultâneas.
+- devise_invitable, mensagem do login: `User#unauthenticated_message`
+  sobrescreve o do módulo, que devolve `:invited` para convite pendente e
+  diria que a conta existe; aqui é sempre `:invalid`. Quem atualizar o
+  devise_invitable confere se o login continua sem distinguir convite pendente
+  (`spec/requests/users/login_lockout_spec.rb`, caso 2, linha 8).
 - Prawn: `prawn-grouping.rb`, cópia de patch de terceiro que usa `state.page` e
   `@bounding_box`. Suspeito num upgrade do Prawn, não do Rails.
 - prawn-table: `prawn_actual_text.rb` (`prepend` no `draw_content` privado de
