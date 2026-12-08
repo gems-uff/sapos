@@ -31,10 +31,13 @@ RSpec.describe "Arquivo enviado fora de campo de arquivo", type: :request do
     I18n.t("activerecord.errors.models.admissions/filled_form_field.file_not_accepted")
   end
 
-  def entrada(formulario, nome, remove_file: nil, nome_do_arquivo: "user.png")
+  # anexo_junto: um arquivo válido no campo de arquivo, no mesmo envio.
+  def entrada(formulario, nome, remove_file: nil, nome_do_arquivo: "user.png", anexo_junto: false)
     atributos = { id: campo(formulario, nome).id, value: "" }
     atributos[:remove_file] = remove_file if remove_file
-    { "0" => atributos.merge(file: arquivo(nome_do_arquivo)) }
+    linhas = { "0" => atributos.merge(file: arquivo(nome_do_arquivo)) }
+    linhas["1"] = { id: campo(formulario, "Anexo").id, value: "", file: arquivo("user.png") } if anexo_junto
+    linhas
   end
 
   # A linha antiga: arquivo gravado em campo de texto, como a porta deixava antes.
@@ -66,9 +69,10 @@ RSpec.describe "Arquivo enviado fora de campo de arquivo", type: :request do
     it "caso 4, linha 2: recusa o envio inteiro, sem gravar nada do que veio junto" do
       antes = CarrierWave::Storage::ActiveRecord::ActiveRecordFile.count
 
-      enviar("Apelido", remove_file: "1")
+      enviar("Apelido", remove_file: "1", anexo_junto: true)
 
       expect(CarrierWave::Storage::ActiveRecord::ActiveRecordFile.count).to eq(antes)
+      expect(campo(formulario, "Anexo").file).to be_blank
       expect(resposta_html).to include(mensagem)
     end
 
