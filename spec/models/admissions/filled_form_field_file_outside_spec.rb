@@ -205,7 +205,7 @@ RSpec.describe Admissions::FilledFormField, "arquivo fora de campo de arquivo", 
       expect(consultas).to be_empty
     end
 
-    it "controle: linha cujo campo sumiu responde ao autosave sem erro" do
+    it "controle: linha cujo campo sumiu nao entra no autosave, sem erro" do
       formulario, form_field = campo(Admissions::FormField::STRING)
       gravada = FactoryBot.create(:filled_form_field, filled_form: formulario, form_field: form_field, value: "")
       gravada.update_columns(form_field_id: 0)
@@ -213,7 +213,7 @@ RSpec.describe Admissions::FilledFormField, "arquivo fora de campo de arquivo", 
       linha.assign_attributes(remove_file: "1", file: upload)
 
       expect(linha.form_field).to be_nil
-      expect { linha.changed_for_autosave? }.not_to raise_error
+      expect(linha.changed_for_autosave?).to be_falsey
     end
   end
 

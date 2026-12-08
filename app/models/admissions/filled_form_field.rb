@@ -143,7 +143,7 @@ class Admissions::FilledFormField < ActiveRecord::Base
   # com arquivo gravado, busca o arquivo guardado, e a linha de texto que nao
   # recebeu arquivo nao pode pagar essa busca.
   def changed_for_autosave?
-    super || (self.remove_file? && !self.form_field&.is_file_field? && self.file_cache.present?)
+    super || (self.remove_file? && self.form_field && !self.form_field.is_file_field? && self.file_cache.present?)
   end
 
   def size_of_file
