@@ -1,0 +1,22 @@
+# Copyright (c) Universidade Federal Fluminense (UFF).
+# This file is part of SAPOS. Please, consult the license terms in the LICENSE file.
+
+pt-BR:
+  activerecord:
+    attributes:
+      scholarship_type_value:
+        scholarship_type: "Tipo de Bolsa"
+        level: "Nível"
+        value: "Valor"
+        start_date: "Data de início"
+        end_date: "Data de fim"
+
+    models:
+      scholarship_type_value:
+        one: "Valor de Bolsa"
+        other: "Valores de Bolsa"
+
+    errors:
+      models:
+        scholarship_type_value:
+          overlapping_period: "Já existe um valor deste tipo de bolsa neste nível que se sobrepõe a este período"

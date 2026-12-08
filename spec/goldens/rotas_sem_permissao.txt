@@ -735,6 +735,28 @@ GET /scholarship_types/:id scholarship_types#show | visitante: 302 /users/sign_i
 PATCH /scholarship_types/:id scholarship_types#update | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
 PUT /scholarship_types/:id scholarship_types#update | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
 DELETE /scholarship_types/:id scholarship_types#destroy | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
+GET /scholarship_type_values/show_search scholarship_type_values#show_search | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
+POST /scholarship_type_values/render_field scholarship_type_values#render_field | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
+POST /scholarship_type_values/mark scholarship_type_values#mark | visitante: ação inexistente | papel desconhecido: ação inexistente | sem papel nenhum: ação inexistente
+GET /scholarship_type_values/deleted scholarship_type_values#deleted | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
+POST /scholarship_type_values/:id/update_column scholarship_type_values#update_column | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
+GET /scholarship_type_values/:id/render_field scholarship_type_values#render_field | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
+POST /scholarship_type_values/:id/mark scholarship_type_values#mark | visitante: ação inexistente | papel desconhecido: ação inexistente | sem papel nenhum: ação inexistente
+POST /scholarship_type_values/:id/duplicate scholarship_type_values#duplicate | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
+GET /scholarship_type_values/:id/list scholarship_type_values#index | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
+GET /scholarship_type_values/edit_associated scholarship_type_values#edit_associated | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
+GET /scholarship_type_values/new_existing scholarship_type_values#new_existing | visitante: ação inexistente | papel desconhecido: ação inexistente | sem papel nenhum: ação inexistente
+POST /scholarship_type_values/add_existing scholarship_type_values#add_existing | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
+GET /scholarship_type_values/:id/edit_associated scholarship_type_values#edit_associated | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
+DELETE /scholarship_type_values/:id/destroy_existing scholarship_type_values#destroy_existing | visitante: ação inexistente | papel desconhecido: ação inexistente | sem papel nenhum: ação inexistente
+GET /scholarship_type_values scholarship_type_values#index | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
+POST /scholarship_type_values scholarship_type_values#create | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
+GET /scholarship_type_values/new scholarship_type_values#new | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
+GET /scholarship_type_values/:id/edit scholarship_type_values#edit | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
+GET /scholarship_type_values/:id scholarship_type_values#show | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
+PATCH /scholarship_type_values/:id scholarship_type_values#update | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
+PUT /scholarship_type_values/:id scholarship_type_values#update | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
+DELETE /scholarship_type_values/:id scholarship_type_values#destroy | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
 GET /dismissals/show_search dismissals#show_search | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
 POST /dismissals/render_field dismissals#render_field | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
 POST /dismissals/mark dismissals#mark | visitante: ação inexistente | papel desconhecido: ação inexistente | sem papel nenhum: ação inexistente

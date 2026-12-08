@@ -7,6 +7,7 @@ pt-BR:
       scholarship_type:
         name: "Nome"
         scholarships: "Bolsas"
+        scholarship_type_values: "Valores"
 
     models:
       scholarship_type:

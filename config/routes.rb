@@ -197,6 +197,10 @@ Rails.application.routes.draw do
     concerns :active_scaffold
   end
 
+  resources :scholarship_type_values do
+    concerns :active_scaffold
+  end
+
   resources :dismissals do
     concerns :active_scaffold
   end

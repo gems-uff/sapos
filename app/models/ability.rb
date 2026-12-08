@@ -22,7 +22,7 @@ class Ability
 
   SCHOLARSHIP_MODELS = [
     Sponsor, ScholarshipDuration, Scholarship, ScholarshipType,
-    ScholarshipSuspension,
+    ScholarshipSuspension, ScholarshipTypeValue
   ]
 
   PHASE_MODELS = [

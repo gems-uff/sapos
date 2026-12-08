@@ -9,6 +9,8 @@ class ScholarshipType < ApplicationRecord
 
   has_many :scholarships, dependent: :restrict_with_exception
 
+  has_many :scholarship_type_values, dependent: :destroy
+  accepts_nested_attributes_for :scholarship_type_values, allow_destroy: false, reject_if: :all_blank
   validates :name, presence: true, uniqueness: true
 
   def to_label

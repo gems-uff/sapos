@@ -9,7 +9,11 @@ class ScholarshipTypesController < ApplicationController
   active_scaffold :scholarship_type do |config|
     config.list.sorting = { name: "ASC" }
     config.create.label = :create_scholarship_type_label
-    config.columns = [:name]
+    config.columns = [:name, :scholarship_type_values]
+    config.list.columns = [:name]
+    config.create.columns = [:name, :scholarship_type_values]
+    config.update.columns = [:name, :scholarship_type_values]
+    config.show.columns = [:name, :scholarship_type_values]
 
     config.actions.exclude :deleted_records
   end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_11_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
   create_table "accomplishments", force: :cascade do |t|
     t.date "conclusion_date"
     t.datetime "created_at", precision: nil, null: false
@@ -994,6 +994,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_11_120000) do
     t.date "start_date"
     t.datetime "updated_at", precision: nil, null: false
     t.index ["scholarship_duration_id"], name: "index_scholarship_suspensions_on_scholarship_duration_id"
+  end
+
+  create_table "scholarship_type_values", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.date "end_date"
+    t.integer "level_id", null: false
+    t.integer "scholarship_type_id", null: false
+    t.date "start_date", null: false
+    t.datetime "updated_at", null: false
+    t.decimal "value", precision: 14, scale: 2, null: false
+    t.index ["level_id"], name: "index_scholarship_type_values_on_level_id"
+    t.index ["scholarship_type_id"], name: "index_scholarship_type_values_on_scholarship_type_id"
   end
 
   create_table "scholarship_types", force: :cascade do |t|

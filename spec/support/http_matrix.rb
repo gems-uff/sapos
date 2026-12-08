@@ -74,7 +74,7 @@ module HttpMatrix
       professors advisements advisement_authorizations thesis_defense_committee_participations grants papers
       affiliation paper_professors paper_students professor_research_areas professor_research_lines
     ],
-    "bolsas" => %w[sponsors scholarship_durations scholarships scholarship_types scholarship_suspensions],
+    "bolsas" => %w[sponsors scholarship_durations scholarships scholarship_types scholarship_type_values scholarship_suspensions],
     "etapas" => %w[deferrals accomplishments phases deferral_types phase_durations],
     "disciplinas" => %w[
       research_areas research_lines courses course_types course_classes class_schedules class_enrollments

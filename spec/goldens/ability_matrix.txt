@@ -344,6 +344,9 @@ student_enrollment: can? (nada)
 -- ScholarshipType
   classe: (nada)
   accessible_by: {todas} => [] 0/0
+-- ScholarshipTypeValue
+  classe: (nada)
+  accessible_by: {todas} => [] 0/0
 -- Sponsor
   classe: (nada)
   accessible_by: {todas} => [] 0/0
@@ -699,6 +702,9 @@ student_enrollment: can? (nada)
   classe: (nada)
   accessible_by: {todas} => [] 0/0
 -- ScholarshipType
+  classe: (nada)
+  accessible_by: {todas} => [] 0/0
+-- ScholarshipTypeValue
   classe: (nada)
   accessible_by: {todas} => [] 0/0
 -- Sponsor
@@ -1058,6 +1064,9 @@ student_enrollment: can? tudo menos: enroll save_enroll show
 -- ScholarshipType
   classe: (tudo)
   accessible_by: {todas} => [] 0/0
+-- ScholarshipTypeValue
+  classe: (tudo)
+  accessible_by: {todas} => [] 0/0
 -- Sponsor
   classe: (tudo)
   accessible_by: {todas} => [] 0/0
@@ -1413,6 +1422,9 @@ student_enrollment: can? (nada)
   classe: (tudo)
   accessible_by: {todas} => [] 0/0
 -- ScholarshipType
+  classe: (tudo)
+  accessible_by: {todas} => [] 0/0
+-- ScholarshipTypeValue
   classe: (tudo)
   accessible_by: {todas} => [] 0/0
 -- Sponsor
@@ -1772,6 +1784,9 @@ student_enrollment: can? (nada)
 -- ScholarshipType
   classe: (tudo)
   accessible_by: {todas} => [] 0/0
+-- ScholarshipTypeValue
+  classe: (tudo)
+  accessible_by: {todas} => [] 0/0
 -- Sponsor
   classe: (tudo)
   accessible_by: {todas} => [] 0/0
@@ -2127,6 +2142,9 @@ student_enrollment: can? (nada)
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   accessible_by: {todas} => [] 0/0
 -- ScholarshipType
+  classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
+  accessible_by: {todas} => [] 0/0
+-- ScholarshipTypeValue
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   accessible_by: {todas} => [] 0/0
 -- Sponsor
@@ -2486,6 +2504,9 @@ student_enrollment: can? (nada)
 -- ScholarshipType
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   accessible_by: {todas} => [] 0/0
+-- ScholarshipTypeValue
+  classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
+  accessible_by: {todas} => [] 0/0
 -- Sponsor
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   accessible_by: {todas} => [] 0/0
@@ -2841,6 +2862,9 @@ student_enrollment: can? (nada)
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   accessible_by: {todas} => [] 0/0
 -- ScholarshipType
+  classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
+  accessible_by: {todas} => [] 0/0
+-- ScholarshipTypeValue
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   accessible_by: {todas} => [] 0/0
 -- Sponsor
@@ -3200,6 +3224,9 @@ student_enrollment: can? (nada)
 -- ScholarshipType
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   accessible_by: {todas} => [] 0/0
+-- ScholarshipTypeValue
+  classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
+  accessible_by: {todas} => [] 0/0
 -- Sponsor
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   accessible_by: {todas} => [] 0/0
@@ -3555,6 +3582,9 @@ student_enrollment: can? (nada)
   classe: (tudo)
   accessible_by: {todas} => [] 0/0
 -- ScholarshipType
+  classe: (tudo)
+  accessible_by: {todas} => [] 0/0
+-- ScholarshipTypeValue
   classe: (tudo)
   accessible_by: {todas} => [] 0/0
 -- Sponsor
@@ -3914,6 +3944,9 @@ student_enrollment: can? (nada)
 -- ScholarshipType
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   accessible_by: {todas} => [] 0/0
+-- ScholarshipTypeValue
+  classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
+  accessible_by: {todas} => [] 0/0
 -- Sponsor
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   accessible_by: {todas} => [] 0/0
@@ -4271,6 +4304,9 @@ student_enrollment: can? enroll save_enroll show
 -- ScholarshipType
   classe: (nada)
   accessible_by: {todas} => [] 0/0
+-- ScholarshipTypeValue
+  classe: (nada)
+  accessible_by: {todas} => [] 0/0
 -- Sponsor
   classe: (nada)
   accessible_by: {todas} => [] 0/0
@@ -4626,6 +4662,9 @@ student_enrollment: can? (nada)
   classe: (nada)
   accessible_by: {todas} => [] 0/0
 -- ScholarshipType
+  classe: (nada)
+  accessible_by: {todas} => [] 0/0
+-- ScholarshipTypeValue
   classe: (nada)
   accessible_by: {todas} => [] 0/0
 -- Sponsor

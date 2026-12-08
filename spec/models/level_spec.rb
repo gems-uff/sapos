@@ -12,6 +12,7 @@ RSpec.describe Level, type: :model do
   it { should have_many(:majors).dependent(:restrict_with_exception) }
   it { should have_many(:phase_durations).dependent(:restrict_with_exception) }
   it { should have_many(:scholarships).dependent(:restrict_with_exception) }
+  it { should have_many(:scholarship_type_values).dependent(:restrict_with_exception) }
 
   let(:level) do
     Level.new(
