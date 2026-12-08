@@ -48,6 +48,16 @@ module StudentEnrollmentHelper
     'style="display: none;"'.html_safe
   end
 
+  def enroll_row_readonly?(semester, closed, cer)
+    return true if closed
+    return false if semester.main_enroll_open? ||
+      semester.adjust_enroll_remove_open?
+    return false if cer.blank? || !cer.persisted?
+
+    !(cer.db_action == ClassEnrollmentRequest::INSERT &&
+      cer.db_status == ClassEnrollmentRequest::REQUESTED)
+  end
+
   def cer_tr_class(cer, count)
     even = count.even? ? "even-record" : ""
     return "class=\"record #{even}\"".html_safe if cer.blank?

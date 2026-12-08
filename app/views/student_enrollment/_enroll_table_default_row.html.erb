@@ -1,9 +1,5 @@
 <%
-  readonly = closed || (
-    !semester.main_enroll_open? &&
-    !semester.adjust_enroll_remove_open? &&
-    cer.present?
-  )
+  readonly = enroll_row_readonly?(semester, closed, cer)
 
   check_box_options = {
     data: { row: row_index },

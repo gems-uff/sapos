@@ -1,10 +1,6 @@
 
 <%
-  readonly = closed || (
-    !semester.main_enroll_open? &&
-    !semester.adjust_enroll_remove_open? &&
-    cer.present?
-  )
+  readonly = enroll_row_readonly?(semester, closed, cer)
 
   # Colchetes separados: o form builder embrulha o método em
   # enrollment_request[...], então o name final é
