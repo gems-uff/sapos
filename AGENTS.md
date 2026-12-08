@@ -435,8 +435,10 @@ cada uma explica o porquê no próprio cabeçalho:
   continua sem distinguir convite pendente: o exemplo "convidada, convite não
   aceito" de `spec/requests/users/login_lockout_spec.rb` falha com a mensagem
   comum para qualquer senha, o de conta não confirmada ainda recebe a própria
-  mensagem, e `spec/models/user_unauthenticated_message_spec.rb` confere que
-  só o `:invited` é trocado.
+  mensagem (vem do `inactive_message`, pelo hook de ativação, não deste
+  método), e `spec/models/user_unauthenticated_message_spec.rb` confere que
+  só o `:invited` é trocado. A neutralidade da conta bloqueada vem do
+  `Lockable#unauthenticated_message`, que lê o `Devise.paranoid`.
 - Warden, POST de login recusado por token CSRF:
   `ApplicationController#notify_invalid_token` lê o usuário da sessão por
   `warden.user(scope: :user, run_callbacks: false)`. O `current_user` do

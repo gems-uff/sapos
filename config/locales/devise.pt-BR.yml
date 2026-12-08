@@ -18,10 +18,10 @@ pt-BR:
     failure:
       already_authenticated: 'Você já está logado.'
       unauthenticated: ''
-      last_attemp: 'Você tem mais uma tentativa antes da sua conta ser bloqueada.'
+      last_attempt: 'Você tem mais uma tentativa antes da sua conta ser bloqueada.'
       unconfirmed: 'Você precisa confirmar a sua conta para continuar.'
       locked: 'Sua conta está bloqueada.'
-      invalid: 'Senha ou e-mail inválidos.'
+      invalid: 'E-mail, CPF ou senha inválidos.'
       invalid_token: 'Token de autenticação inválido.'
       timeout: 'A sua sessão expirou, por favor faça login novamente para continuar.'
       inactive: 'A sua conta ainda não foi ativada.'

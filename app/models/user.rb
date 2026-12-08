@@ -167,9 +167,9 @@ class User < ApplicationRecord
   end
 
   # O convite pendente falha como senha errada: a mensagem do devise_invitable
-  # (:invited) diria que a conta existe e foi convidada, e o login nao diz isso
-  # (config.paranoid so cobre os formularios de conta). O resto fica com o
-  # modulo (conta nao confirmada, por exemplo).
+  # (:invited) diria que a conta existe e foi convidada, e o login nao diz isso.
+  # O resto fica com o super, que decide bloqueio e ultima tentativa; a conta
+  # bloqueada so fica neutra no login porque ele le o Devise.paranoid.
   def unauthenticated_message
     mensagem = super
     mensagem == :invited ? :invalid : mensagem
