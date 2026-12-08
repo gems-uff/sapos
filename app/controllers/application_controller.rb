@@ -70,9 +70,9 @@ class ApplicationController < ActionController::Base
     # id do usuário vai aqui. Da sessão, só os nomes das chaves: o conteúdo não
     # vai para o e-mail (ver config.x.error_email).
     #
-    # O usuario e lido da sessao sem rodar estrategia: o current_user rodaria a
-    # de senha com os parametros do POST recusado, e a credencial dele seria
-    # testada (abriria a sessao ou contaria falha).
+    # O usuário é lido da sessão sem rodar estratégia: o current_user rodaria a
+    # de senha com os parâmetros do POST recusado, e a credencial dele seria
+    # testada (abriria a sessão ou contaria falha).
     def notify_invalid_token(exception)
       ExceptionNotifier.notify_exception(exception,
         env: request.env,

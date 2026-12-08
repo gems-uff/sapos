@@ -5,9 +5,9 @@
 
 require "rails_helper"
 
-# POST de login recusado por token CSRF invalido nao testa a credencial: o
-# ApplicationController#expired_session le o usuario da sessao sem rodar
-# estrategia (a de senha leria os parametros do POST recusado).
+# POST de login recusado por token CSRF inválido não testa a credencial: o
+# ApplicationController#notify_invalid_token lê o usuário da sessão sem rodar
+# estratégia (a de senha leria os parâmetros do POST recusado).
 RSpec.describe "Login com token CSRF invalido", type: :request do
   SENHA_CSRF = "A1b2c3d4!"
 
@@ -42,7 +42,7 @@ RSpec.describe "Login com token CSRF invalido", type: :request do
     usuario
   end
 
-  # O GET do formulario basta para a sessao ganhar conteudo (o _csrf_token).
+  # O GET do formulário basta para a sessão ganhar conteúdo (o _csrf_token).
   def abrir_formulario
     get "/users/sign_in"
     expect(session.to_hash.except("session_id")).to be_present
@@ -69,7 +69,7 @@ RSpec.describe "Login com token CSRF invalido", type: :request do
       expect(flash[:alert]).to eq(I18n.t(com_sessao ? "errors.invalid_form_token" : "errors.session_expired"))
       expect(logado?).to be(false)
       get "/users/sign_in"
-      expect(response).not_to redirect_to("/") # quem esta logado iria para a raiz
+      expect(response).not_to redirect_to("/") # quem está logado iria para a raiz
     end
 
     it "caso 2, linha 14: #{contexto}, senha errada nao conta falha para a conta" do
@@ -94,8 +94,8 @@ RSpec.describe "Login com token CSRF invalido", type: :request do
     expect(linhas).to be_empty
   end
 
-  # A falha da sessao de conta bloqueada vem do hook de ativacao, antes da
-  # conferencia do token, e a linha diz o valor digitado.
+  # A falha da sessão de conta bloqueada vem do hook de ativação, antes da
+  # conferência do token, e a linha diz o valor digitado.
   it "caso 3, linha 5a: sessao de conta bloqueada gera a linha com o valor digitado" do
     post "/users/sign_in", params: { user: { email: "existe@csrf.test", password: SENHA_CSRF } }
     expect(logado?).to be(true)
@@ -134,8 +134,8 @@ RSpec.describe "Login com token CSRF invalido", type: :request do
     expect(logado?).to be(true)
   end
 
-  # Os callbacks do Warden lancam :warden para conta bloqueada, e o lancamento
-  # dentro do tratamento da excecao trocaria o aviso do token pelo da conta e
+  # Os callbacks do Warden lançam :warden para conta bloqueada, e o lançamento
+  # dentro do tratamento da exceção trocaria o aviso do token pelo da conta e
   # engoliria o e-mail de erro.
   it "controle: sessao de conta bloqueada, POST interno com token invalido, notifica e avisa do token" do
     post "/users/sign_in", params: { user: { email: "existe@csrf.test", password: SENHA_CSRF } }
