@@ -437,6 +437,14 @@ cada uma explica o porquê no próprio cabeçalho:
   comum para qualquer senha, o de conta não confirmada ainda recebe a própria
   mensagem, e `spec/models/user_unauthenticated_message_spec.rb` confere que
   só o `:invited` é trocado.
+- Warden, POST de login recusado por token CSRF:
+  `ApplicationController#notify_invalid_token` lê o usuário da sessão por
+  `warden.user(scope: :user, run_callbacks: false)`. O `current_user` do
+  Devise é `warden.authenticate`, que roda a estratégia de senha com os
+  parâmetros do POST recusado (a chave `devise.allow_params_authentication` já
+  foi gravada antes da conferência do token): a senha certa abriria a sessão e
+  a errada somaria falha. Quem mexer nesse caminho ou atualizar o Warden
+  confere `spec/requests/users/login_csrf_spec.rb`.
 - CarrierWave, linha de campo de texto que recebe arquivo:
   `Admissions::FilledFormField#changed_for_autosave?` (redefinido sobre o do
   Rails) só consulta `file_cache` com `remove_file?` ligado, porque
