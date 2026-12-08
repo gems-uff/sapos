@@ -1,13 +1,9 @@
 <%= active_scaffold_input_datetime_picker config.columns[attribute], options %>
 <% unless same.nil? %>
-  <% attr_column = config.columns[attribute] %>
-  <% attr_id_control = "record_#{attr_column.name}_#{
-    [params[:eid], params[:parent_id] || params[:id]].compact.join "_"
-  }" %>
-  <% same_column = config.columns[same] %>
-  <% same_id_control = "record_#{same_column.name}_#{
-    [params[:eid], params[:parent_id] || params[:id]].compact.join "_"
-  }" %>
+  <%# O id que o active_scaffold_input_options deu a este campo; o do vizinho e o
+      mesmo, com o nome da outra coluna. %>
+  <% attr_id_control = options[:id] %>
+  <% same_id_control = attr_id_control.sub(/\Arecord_#{attribute}_/, "record_#{same}_") %>
 
   <a href="#" id="set_same_<%= attr_id_control %>">
     <%= t(

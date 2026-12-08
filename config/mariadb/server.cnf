@@ -1,0 +1,12 @@
+# Configuracao do MariaDB de producao que muda o que a aplicacao ve: texto
+# (codificacao e comparacao sem caixa nem acento), tamanho do pacote (arquivo
+# gravado no banco), lingua das mensagens de erro e modo estrito. O CI a aplica
+# ao banco dos testes (.github/scripts/mariadb-server-config.sh) e a skill
+# suite-mariadb ao banco local. Fica de fora o que e operacao do servidor (log
+# binario, consultas lentas). Mudou no servidor, muda aqui.
+[mysqld]
+character-set-server = utf8mb4
+collation-server     = utf8mb4_unicode_ci
+max_allowed_packet   = 256M
+lc-messages          = en_US
+sql_mode             = STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION

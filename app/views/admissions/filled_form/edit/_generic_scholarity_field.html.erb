@@ -1,5 +1,5 @@
 <%
-  sid = "scholarity-#{Random.rand(10000)}"
+  sid = "scholarity-#{SecureRandom.hex(8)}"
   form_field = field.object.form_field
   local_options = {
     configuration: configuration,
@@ -9,7 +9,7 @@
     run_js: false
   }
 %>
-<div id="<%= sid %>-links" class="<%= filled_class %>-link">
+<div id="<%= sid %>-links" class="scholarity-links">
   <div id="<%= sid %>">
     <%= field.fields_for :scholarities do |scholarity| %>
       <%= render partial: "admissions/filled_form/edit/scholarity_item",
@@ -31,7 +31,8 @@
   $(document).ready(function() {
     let scholarity_stack = [];
     let check_disabled = function(event) {
-      if ($("#<%= sid %>-links").hasClass("disabled-links")) {
+      // Na edicao total, o formulario desligado e o fieldset desabilitado.
+      if ($("#<%= sid %>-links").closest("fieldset:disabled").length) {
         event.preventDefault();
         return false;
       }

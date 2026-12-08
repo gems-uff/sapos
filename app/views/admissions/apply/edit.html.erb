@@ -22,6 +22,11 @@
           authenticity_token: true,
           multipart: true do |form| %>
         <h4> <%= t "admissions.apply.edit.title" %> </h4>
+        <% if @admission_application.email_change_pending? %>
+          <p class="email-change-pending">
+            <%= t "admissions.apply.show.email_change_pending", email: @admission_application.pending_email %>
+          </p>
+        <% end %>
         <div class="messages-container">
           <% count = @admission_application.errors.count + (flash[:alert].present? ? 1 : 0) %>
           <% if count > 0 %>
@@ -79,19 +84,9 @@
 <script>
   $(document).ready(function() {
     $("#submit").click(function(e){
-      window.onbeforeunload = null;
-      for (let filled_id_def of $("#<%= form_id %> .filled-form-html-id")) {
-        let filled_id = $(filled_id_def).text().trim()
-        for (let validation of window.customFormValidations[filled_id]) {
-          try {
-            if (!validation()) {
-              e.preventDefault();
-              return false;
-            }
-          } catch (error) {
-            console.error(error)
-          }
-        }
+      if (!runFilledFormValidations($("#<%= form_id %>"))) {
+        e.preventDefault();
+        return false;
       }
     })
   });

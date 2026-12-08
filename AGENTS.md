@@ -15,10 +15,31 @@ Antes de escrever procedimento novo, consulte a [wiki](https://github.com/gems-u
 Referencie essas páginas em vez de duplicá-las. Se algo estiver desatualizado,
 corrija na wiki.
 
+**Mudança no código pede revisão da wiki e do `README.md`.** A wiki é outro
+repositório (`gems-uff/sapos.wiki`): nenhum diff do código a denuncia e nenhum
+teste a cobre, então a página desatualizada só aparece quando alguém a segue.
+Antes de fechar a issue, confira o que a mudança alcança:
+
+- o que o usuário vê ou faz (tela, campo, mensagem, papel, fluxo): o
+  `Manual-do-SAPOS` e os manuais de seleção de alunos e de inscrição em
+  disciplinas;
+- instalação, atualização, dependência do sistema operacional, variável de
+  ambiente, tarefa agendada: as páginas de instalação, a
+  `Upgrading-to-a-new-release` e o `README.md`.
+
+A revisão sai junto com o código, e a wiki é publicada quando a versão que
+traz a mudança é lançada: página que descreve o que ainda não está em produção
+engana quem a lê hoje.
+
 ## Convenções de trabalho
 
 - Uma issue, um ramo `issue_NNN`, sempre baseado na `main`. Detalhes do ciclo em
-  `CONTRIBUTING.md`.
+  `CONTRIBUTING.md`. **O mantenedor é a exceção:** ele pode trabalhar direto
+  na `main`, um commit por assunto, ou abrir ramo quando a issue pede; a
+  escolha é dele, e não se propõe ramo a ele por pureza de escopo. Commit e
+  push também são decisões separadas: o commit demarca a mudança, o push a
+  publica, e quando publicar é com ele. Correção de vulnerabilidade só se
+  publica quando o lançamento pode vir em seguida (ver a exceção abaixo).
 - **O assunto do commit começa por `Issue #NNN: `**, com o número da issue do
   ramo. O GitHub transforma o número em link, e o assunto é o que aparece na
   lista de commits e no `git log --oneline`. Depois do prefixo sobram cerca de
@@ -36,24 +57,40 @@ corrija na wiki.
   com um comentário dizendo o que falta.
 - **Exceção:** vulnerabilidade não ganha issue pública — enumerar o problema
   expõe o ataque antes da correção. Ramo direto da `main`, descrição genérica,
-  e a release sai logo depois do merge, sem esperar as próximas issues.
+  e a release sai logo depois do merge, sem esperar as próximas issues. O
+  relato de fora chega pelo canal privado do GitHub que o `SECURITY.md`
+  descreve; se a política mudar, os dois mudam juntos.
 - Critério de pronto: `bundle exec rspec` inteiro verde. Rode **sem**
   `SKIP_COVERAGE=1` ao menos uma vez antes de fechar: é a configuração real da
   suíte, e o caminho do simplecov só é exercitado assim.
-- **Os feature specs rodam em Firefox por padrão e em Chrome no CI também.**
-  `SELENIUM_BROWSER=chrome` troca localmente; o CI roda os dois em matriz. O
-  Firefox é o default porque faz a mesma suíte em menos da metade do tempo; o
-  Chrome fica no CI porque é o navegador da maioria dos usuários. Vermelho num
-  navegador só é sinal, não ruído — foi para isso que a matriz existe. Na
-  homologação (skill `homologacao`) o default é o Chrome, o único que expõe
-  console e log de rede pelo WebDriver.
+- **Os feature specs rodam em Firefox por padrão e em Chrome no CI.**
+  `SELENIUM_BROWSER=chrome` troca localmente. O Firefox é o default porque faz
+  a mesma suíte em menos da metade do tempo; o Chrome roda a cada push porque
+  é o navegador da maioria dos usuários. O Firefox também tem CI, no
+  `firefox.yml`, por disparo manual e toda segunda-feira sobre a `main`:
+  dispare-o antes de integrar mudança que mexe no que o navegador executa.
+  Vermelho num navegador só é sinal, não ruído — é para isso que os dois
+  rodam. Na homologação (skill `homologacao`) o default é o Chrome, o único
+  que expõe console e log de rede pelo WebDriver.
 - **Verde numa ordem não é verde.** A ordem dos exemplos é sorteada. Ao
   investigar vermelho, anote a seed que o RSpec imprime — sem ela a falha é
   irreproduzível — e use `rspec --seed <n> --bisect`, que isola o exemplo
   culpado sozinho. O CI registra a seed no resumo do job. Lá a suíte roda em
-  4 workers do `parallel_rspec`, e cada worker sorteia a ordem só sobre os seus
-  arquivos: a seed sozinha não repete a ordem que falhou. O resumo transcreve o
-  comando do worker que falhou; rode-o em serial, e o `--bisect` sobre ele.
+  workers do `parallel_rspec` (4 por máquina, e o Chrome em três máquinas), e
+  cada worker sorteia a ordem só sobre os seus arquivos: a seed sozinha não
+  repete a ordem que falhou. O resumo transcreve o comando do worker que
+  falhou; rode-o em serial, e o `--bisect` sobre ele.
+- **Uma rodada de testes por vez sobre o mesmo banco de teste.** O
+  `db/test.sqlite3` é um arquivo só, e duas rodadas simultâneas nele se
+  travam: a suíte e um `/code-review` ou subagente que roda specs para
+  conferir achados, ou duas suítes. `SQLite3::BusyException: database is
+  locked` derruba exemplos ao acaso nas duas, e o revisor confirma ou
+  descarta achado por uma falha que não vem do código. Não dispare a suíte
+  enquanto um review roda; o review, sozinho, roda specs normalmente. Para
+  rodar em paralelo, dê banco próprio à segunda rodada: `TEST_ENV_NUMBER=2`
+  usa o `db/test2.sqlite3` (carregue-o antes com `RAILS_ENV=test
+  TEST_ENV_NUMBER=2 rake db:schema:load`), ou outro worktree, preparado como
+  a skill `revisar-pr` descreve.
 - **Vermelho logo depois de trocar de ramo pode ser o banco de teste velho.** O
   `maintain_test_schema!` não recarrega o `db/test.sqlite3` quando a troca de
   ramo muda o esquema, então ele fica com as colunas do ramo anterior e o
@@ -68,9 +105,9 @@ corrija na wiki.
 - **O que o `before(:all)` cria é commitado** e atravessaria a fronteira entre
   grupos, inclusive o que as factories criam por associação. Uma varredura ao fim
   de cada arquivo apaga o que sobrou, então **não escreva limpeza manual em
-  `after(:all)`** — foi ela que errou em 90 arquivos (#643). A suíte avisa no fim
-  se algo escapar, `LEAK_AUDIT=1` diz de qual grupo veio, `LEAK_CHECK=strict`
-  transforma o aviso em falha.
+  `after(:all)`** — foi ela que errou em 90 arquivos (#643). A suíte falha no fim
+  se algo escapar, `LEAK_AUDIT=1` diz de qual grupo veio, `LEAK_CHECK=warn`
+  rebaixa a falha a aviso para investigar sem travar.
 - **Envolver o contexto em transação parece o conserto e não é.** Passa inteira
   em SQLite e quebra sete exemplos em MariaDB: `Query#run_read_only_query` abre
   cliente próprio e a rake task de notificações é outro processo — nenhum dos
@@ -80,7 +117,9 @@ corrija na wiki.
   trabalho, mostre o diff e o resultado da suíte, e espere o mantenedor revisar.
   Commit, tag e push são dele — inclusive nos passos de baby-step, onde é fácil
   achar que "um commit por gem" autoriza commitar sozinho. Vale também para
-  ramo novo: crie só quando pedirem.
+  ramo novo: crie só quando pedirem. Reescrever commit já publicado
+  (`--amend`, `rebase`) exige force-push: pergunte antes de reescrever,
+  dizendo isso, mesmo com autorização para mudar a mensagem.
 - Documentação e comentário falam em **"mantenedor"**, não em nome próprio —
   o papel sobrevive a quem o exerce.
 - **Antes de abrir issue, pesquise as existentes — inclusive as fechadas —**
@@ -97,6 +136,15 @@ corrija na wiki.
   (`git log --all --grep="<numero>"`). Não é só evitar duplicata: é ali que está o
   contexto que torna a issue nova útil — decisão de produto já tomada, tentativa
   revertida, correção que só alcançou parte do código.
+- **Issue em que se trabalha tem dono no GitHub.** A que é aberta para trabalho
+  já começado nasce atribuída a quem conduz a sessão (`gh issue create
+  --assignee @me`); a que já existia é atribuída antes do primeiro commit (`gh
+  issue edit <N> --add-assignee @me`). O dono é o único sinal que o colaborador
+  vê: commit local, sem push, não aparece para ninguém, e a issue sem dono é a
+  que alguém pega — o trabalho sai em dobro e o PR de quem não sabia volta
+  recusado. Antes de pegar uma issue, confira o dono; a de outra pessoa não se
+  pega sem combinar nela. Vale também para a correção sem issue pública que
+  cobre uma issue aberta: atribua a issue que ela resolve.
 - **Issue nasce com o campo Type preenchido:** `gh issue create --type Bug`, ou
   `gh issue edit <N> --type Feature` para corrigir depois. Os três valores em uso
   são `Bug` (o sistema faz mal o que já faz), `Feature` (capacidade nova ou
@@ -105,6 +153,10 @@ corrija na wiki.
   sobre quem usa, não o tamanho do conserto: trabalho perdido, configuração
   existente ignorada, dado exposto a quem não devia e usuário sem saída são Bug —
   mesmo quando corrigir exige construir o que ainda não existe.
+- **Defeito se conserta depois da reprodução.** Antes de mexer no código, o
+  spec que reproduz o defeito entra e é visto falhando pelo motivo certo, com um
+  controle que passa; só então vem o conserto, e o mesmo spec passa a ser a
+  cobertura dele. Spec escrito depois do conserto não prova que falharia sem ele.
 - **Reprodução de defeito: vermelha no PR devolvido, `pending` na issue.** Ao
   devolver um PR, a reprodução entra quebrando o ramo do autor — o vermelho é o
   alerta (ver a skill `revisar-pr`). Defeito que vira issue tem a reprodução na
@@ -138,6 +190,25 @@ corrija na wiki.
   fato já está no repositório, a memória certa é nenhuma.
 - **Quando um comando falhar por bloqueio de sandbox, tente novamente fora do
   sandbox.** Isso dispara a pergunta de permissão; o usuário decide se executa.
+  Estes vão direto para fora, porque no sandbox do Claude Code falham — e
+  alguns falham parecendo outra coisa:
+  - **Feature specs, e portanto a suíte inteira.** O Selenium Manager não
+    grava o cache do driver, e a rodada vira centenas de falhas de feature
+    com "Operation not permitted", mais dezenas de request specs em cascata.
+    O núcleo sem feature specs roda dentro.
+  - **Git que reescreve arquivo em `.claude/skills/`, `.claude/hooks/` ou nos
+    `settings` (`checkout`, `switch`, `merge`, `rebase`, `reset`, `stash`).**
+    Essas pastas são somente leitura no sandbox, e o comando para pela
+    metade ("unable to unlink ... Operation not permitted"): o arquivo fica
+    na versão anterior e aparece como modificado. Para sair, fora do
+    sandbox: `git checkout -- <arquivo>` e repita o comando. Editar esses
+    arquivos pelo shell também falha.
+  - **`gh` e `git push`**: o proxy do sandbox quebra o TLS ("failed to
+    verify certificate").
+  - **MariaDB local**: socket e porta são negados, e "servidor desligado"
+    não se distingue de "sandbox negando" (skill `suite-mariadb`).
+  - **`rubocop` sem cache**: "0 files inspected, no offenses" é o cache
+    negado, não código limpo. Rode com `--cache false`, ou fora.
 
 ## Skills do repositório
 
@@ -148,20 +219,22 @@ ordem do ciclo.
 - `revisar-pr` — conduz um PR do começo ao fim. **Comece por ela**; aponta para as demais.
 - `merge-downstream` — traz a `main` para dentro de um ramo de issue.
 - `dependencias` — declarar gem no `Gemfile` e conduzir atualização.
+- `ciclo-de-revisao` — conduz mudança difícil por rodadas de implementação e revisão independente contra um contrato escrito, com teto de rodadas.
 - `provar-candidato` — dá veredito a suspeita de defeito: confirmado, refutado ou plausível.
 - `safe-refactor` — mede a mudança pela suíte local, antes e depois.
 - `suite-mariadb` — roda a suíte contra MariaDB em vez do SQLite.
 - `homologacao` — compara o SAPOS antes e depois em homologação.
 - `release` — integra a issue pronta na `main` e a fecha; quando o mantenedor decide, homologa a `main` e lança a versão (tag, label, release publicada).
 
-### Skill é procedimento, não diário de bordo
+### Skill e `AGENTS.md` são procedimento, não diário de bordo
 
 Ao anotar aprendizado numa skill, o teste é: **uma rodada futura faria algo
 diferente por causa desta linha?** Passa o mecanismo e a consequência ("a rota X
 responde 500 no papel Aluno, ignore"; "`--flatten` é obrigatório, senão a bbox vem
 vazia"). Não passa *quando* foi medido, em que versão, qual issue descobriu, nem
 que o problema já foi corrigido — isso o `git log` já guarda, e na skill só
-cresce.
+cresce. No `AGENTS.md`, o teste é se a frase continua verdadeira quando o
+trabalho atual terminar: "estes 4 specs falham hoje em MariaDB" não passa.
 
 Esse contexto tem para onde ir: **comentário na issue**. Medida de antes e
 depois, versão em que o defeito aparecia, caminho que a rodada usou para
@@ -185,11 +258,13 @@ referenciado por caminho de uma captura datada, que é descartável.
 ## Atualização de dependências
 
 Uma gem por passo, alvo no patch mais atual da mesma série; **nunca subir major
-ou minor de carona** — isso é decisão separada. A exceção é a campanha: a cauda
-(transitivas, ferramentas de desenvolvimento e teste) anda em lote por nível,
-com `--strict` como teto rígido e bissecção se ficar vermelho, enquanto o
-núcleo continua uma gem por passo. **Piso de segurança (`>=`) não se
-declara no `Gemfile`:** ele envelhece calado quando sai a correção seguinte. Quem
+ou minor da gem do passo de carona** — isso é decisão separada. A transitiva
+que a versão nova exige sobe junto e é relatada; arrastada a major, desfaz o
+passo. A exceção é a campanha: no patch tudo anda em lote; do minor em diante a
+cauda (transitivas, ferramentas de desenvolvimento e teste) anda em lote por
+nível, com `--strict` como teto rígido e bissecção se ficar vermelho, enquanto
+o núcleo continua uma gem por passo. Major é sempre um passo à parte. **Piso
+de segurança (`>=`) não se declara no `Gemfile`:** ele envelhece calado quando sai a correção seguinte. Quem
 garante que o lock não carrega CVE conhecida é o `bundle-audit`, que o CI roda
 contra a base de advisories do dia. O resto — conferência do `Gemfile.lock`,
 `--strict`, a campanha — está na skill `dependencias`.
@@ -224,7 +299,9 @@ parte, a diferença é real. Código que os testes nunca executam:
   visível nos modelos vem do active_scaffold e é preenchido **por requisição**;
   fora de uma, ele é nil. `User#roles_valid?` abre com
   `return if current_user.blank?`, então na suíte a linha do `return` executa
-  centenas de vezes e o corpo, poucas — as de erro de escalação de papel, nenhuma.
+  centenas de vezes e o corpo só nos specs de requisição que gravam usuário
+  pela tela (`spec/requests/users_role_escalation_spec.rb` percorre os ramos
+  de escalação de papel). Spec de modelo não alcança nenhum deles.
 
 A consequência sai do teste e alcança o reparo de dado: **a mesma alteração feita
 pela tela e por script produz estados diferentes.** Desmarcar o último papel de um
@@ -252,18 +329,100 @@ cada uma explica o porquê no próprio cabeçalho:
 - active_scaffold, entrada que a gem aceita da URL sem conferir:
   `active_scaffold_embedded_conditions.rb` (`prepend` em
   `ActiveScaffold::Finder`; só o marcador de pendência vale em
-  `embedded[conditions]`), `active_scaffold_date_trend_unit.rb` (`prepend` em
+  `embedded[conditions]`), `active_scaffold_embedded_constraints.rb`
+  (`prepend` em `ActiveScaffold::Constraints`; nada de `embedded[constraints]`
+  vale, nem no filtro da lista nem no setter do registro novo — o SAPOS não
+  embute lista com `constraints:`, e quem passar a embutir precisa mexer
+  aqui), `active_scaffold_date_trend_unit.rb` (`prepend` em
   `Finder::ClassMethods#datetime_from_to` — não em `condition_for_datetime`, que
   o bridge `date_picker` apelida e cujo apelido perderia o `super`) e
   `active_scaffold_return_to.rb` (`prepend` em `Helpers::ControllerHelpers`;
-  `return_to` só interno). Os três entram por `prepend` no módulo porque a
+  `return_to` só interno). Os quatro entram por `prepend` no módulo porque a
   chamada `active_scaffold` inclui o módulo em cada controller, na frente de um
   método do `ApplicationController`.
+  `spec/requests/scaffold_embedded_constraints_spec.rb` percorre os scaffolds.
+  O método redefinido mantém a visibilidade da gem: público, ele vira ação em
+  todo controller que inclui o módulo, e o
+  `spec/config/initializer_action_methods_spec.rb` acusa.
+- active_scaffold, id de campo de formulário: `active_scaffold_input_id.rb`
+  (`prepend` em `Helpers::FormColumnHelpers#active_scaffold_input_options`).
+  O id que a gem gera passa pelo `clean_id` dela: só letra, dígito, `-` e
+  `_`. O id que a view passa em `options` fica como veio.
+  `spec/requests/scaffold_input_id_from_url_spec.rb` cobra isso.
+- active_scaffold, filtro da lista vindo da URL:
+  `active_scaffold_list_url_columns.rb` (`prepend` em
+  `ActiveScaffold::Actions::Core#conditions_from_params`). A gem filtra a
+  lista por qualquer parâmetro da URL com nome de coluna do banco do modelo —
+  igualdade, faixa e diferença —, e o filtro vale também para o PDF e o lote
+  montados sobre a lista; aqui só filtra, por igualdade, a coluna que o
+  controller declara em `active_scaffold_list_url_columns`. Tela que abre a
+  lista de outro scaffold com coluna na URL precisa da coluna declarada lá.
+  `spec/requests/scaffold_list_url_filter_spec.rb` percorre as listas.
+- active_scaffold, agrupamento da lista vindo da URL:
+  `active_scaffold_grouped_search.rb` (`prepend` em
+  `ActiveScaffold::Actions::FieldSearch::InstanceMethods#grouped_search?`). A
+  gem agrupa a lista pelo que a URL nomeia em `search[active_scaffold_group]`
+  — qualquer coluna do modelo, que a lista agrupada imprime — e guarda a busca
+  na sessão, onde o nome que não é coluna derruba a lista a cada visita; aqui
+  só agrupa pelo que o scaffold oferece em `field_search.group_options`, e o
+  SAPOS não oferece nenhum. `spec/requests/scaffold_list_url_filter_spec.rb`
+  cobra isso.
+- active_scaffold, linha de subformulário pedida pelo id:
+  `active_scaffold_subform_associated_record.rb` (`prepend` em
+  `ActiveScaffold::Actions::Subform`, nos protegidos `find_associated_record`
+  e `do_edit_associated`). A gem devolve como linha de formulário o registro
+  associado que a URL pede (`associated_id`), buscado pelo id cru; aqui ele
+  sai do `accessible_by` de leitura. A aba da linha nova (`tabbed_by`), que a
+  gem resolve pela classe e pelo nome vindos da URL, é ignorada: o SAPOS não
+  tem subformulário em abas. `spec/requests/edit_associated_scope_spec.rb`
+  percorre os scaffolds por perfil.
+- active_scaffold, edição em linha: `active_scaffold_inplace_edit.rb`
+  (`prepend` em `ActiveScaffold::Actions::Update#update_column` e em
+  `ActiveScaffold::Actions::Core#render_field_for_inplace_editing`). A gem
+  lê e grava pela edição em linha qualquer coluna do scaffold, antes do que o
+  formulário da tela confere; aqui as duas rotas só valem para a coluna com
+  `inplace_edit` ligado, e o SAPOS não liga nenhuma.
+  `spec/requests/scaffold_inline_edit_spec.rb` cobra isso.
+- recordselect, entrada que a gem aceita da URL sem conferir:
+  `record_select_url_conditions.rb` (`prepend` em `RecordSelect::Conditions`).
+  A gem filtra o seletor por qualquer parâmetro da URL com nome de coluna do
+  modelo, e coluna de texto entra por `LIKE` com o padrão da URL; aqui só
+  filtra a coluna que o controller do seletor declara em
+  `record_select_url_columns`. Formulário que abre um seletor com
+  `options[:params]` precisa da coluna declarada lá.
+  `spec/requests/record_select_url_params_spec.rb` percorre os seletores.
+- active_scaffold, resposta que a gem oferece sem a tela pedir:
+  `active_scaffold_response_formats.rb` (`prepend` em
+  `ActiveScaffold::Actions::Core#default_formats`). O scaffold só responde em
+  HTML e JS; a gem oferece também JSON e XML em toda ação, com a coluna crua e
+  o registro associado inteiro, por fora dos helpers de coluna e do que a tela
+  esconde por papel. `spec/requests/scaffold_response_formats_spec.rb` percorre
+  os scaffolds e acusa o formato que voltar a responder.
+- carrierwave-activerecord (o fork), as duas saem com ele:
+  `carrierwave_activerecord_no_overwrite.rb` (`prepend` na classe singleton
+  de `CarrierWave::Storage::ActiveRecord::File`, em `create!`): a linha de
+  `carrier_wave_files` já guardada não é regravada por envio novo com o
+  mesmo identificador. `carrierwave_activerecord_safe_delete.rb` (`prepend`
+  em `File`, `delete_all` na singleton, `delete` e `destroy!` na classe;
+  `before_destroy` no `ActiveRecordFile`): a linha não se apaga pela
+  aplicação, nem a que ficou sem dono; o CarrierWave apagava o arquivo dos
+  outros donos ao excluir um dono ou desfazer uma gravação. O reaproveitamento
+  não escreve na linha compartilhada: trava ou data renovada ali derruba, em
+  MariaDB, gravações simultâneas.
 - Prawn: `prawn-grouping.rb`, cópia de patch de terceiro que usa `state.page` e
   `@bounding_box`. Suspeito num upgrade do Prawn, não do Rails.
 - prawn-table: `prawn_actual_text.rb` (`prepend` no `draw_content` privado de
   `Prawn::Table::Cell::Text`, mais o `@pdf` da célula e o `renderer` do Prawn),
   que faz o quadro de horários falar ao leitor de tela.
+- Capybara, fora dos initializers, só nos testes (o `spec/README.md`, §4,
+  lista os mesmos):
+  `spec/support/capybara_chrome_reset.rb` (`prepend` no `execute_cdp` privado
+  de `Capybara::Selenium::Driver::ChromeDriver`). O `reset!` entre exemplos
+  limpa o Chrome com a origem `*`, que o Chrome passou a recusar, e todo
+  feature spec quebrava nele; sai quando o Capybara corrigir (a issue está
+  no cabeçalho do arquivo). E `spec/support/wait_for_ajax_helpers.rb`
+  (`prepend` em `Capybara::Node::Base#synchronize`), que repete a espera
+  quando o Chrome acusa nó obsoleto do CDP depois de navegar.
 
 `schema_plus_alternative.rb` é o que olhar primeiro: reabre
 `ActiveRecord::Migration` e transforma `add_foreign_key` e `remove_foreign_key`
@@ -285,17 +444,18 @@ comportamento.
 
 ## Dados sensíveis
 
-O banco de homologação é réplica de produção, com dado real de aluno. Nunca
-transcreva nome, e-mail, CPF ou nota para arquivos de trabalho, documentação ou
-comentários de issue e PR — comentário de issue é público e irreversível.
-Descreva achados genericamente: "aluno com nome acentuado", "registro id NNNN".
+Dado de pessoa real — nome, e-mail, CPF, matrícula, nota — não vai para o que
+se publica: commit, documentação, wiki, release, issue, PR e seus comentários.
+Nem para arquivo dentro do checkout, mesmo ignorado: está a um `git add` de ser
+publicado. Descreva achados genericamente: "aluno com nome acentuado",
+"registro id NNNN".
 
 **O que cada instalação criou pela tela também não vai para issue nem PR.**
 Consulta, notificação, template e variável são da instalação, e o repositório não
-os conhece; o mesmo vale para contagem medida em produção ou na réplica. Na issue,
+os conhece; o mesmo vale para contagem medida numa instalação. Na issue,
 descreva a classe do problema ("consultas criadas pela tela que citam coluna
-renomeada") e o conserto genérico. Nome, SQL, instância e número ficam com o
-mantenedor, na pasta local da rodada. O que vem do seed ou de migration está no
-repositório e pode ser citado. **Editar não apaga:** o GitHub guarda o histórico
+renomeada") e o conserto genérico, sem nome, SQL, instância nem número. O que
+vem do seed ou de migration está no repositório e pode ser citado.
+**Editar não apaga:** o GitHub guarda o histórico
 de edição, e a troca de título fica na linha do tempo. O que escapou só sai
 apagando o comentário ou a issue.

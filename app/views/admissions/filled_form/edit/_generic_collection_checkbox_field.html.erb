@@ -39,33 +39,50 @@ $(document).ready(function() {
       else{
         $('#<%= collection_id %> input:checkbox').attr("disabled", false);
       }
+      // Sem opcao (lista vinda de SQL que voltou vazia) so ha o hidden, e nao
+      // ha caixa onde limpar a mensagem.
       let input = $("#<%= collection_id %> input").get(1)
-      input.setCustomValidity("");
+      if (input) {
+        input.setCustomValidity("");
+      }
     }
 
     $("#<%= collection_id %> input:checkbox").change(check_count)
     check_count();
+  <% end %>
 
-    <% if configuration["minselection"].to_i >= 1 %>
-      window.customFormValidations["<%= filled_class %>"].push(function() {
-        let hidden_input = $("#<%= collection_id %> input[type=hidden]").get(0)
-        if (hidden_input.disabled) {
-          return true
-        }
-        let checkboxes = $('#<%= collection_id %> input:checkbox:checked');
-        let input = $("#<%= collection_id %> input").get(1)
-        if (checkboxes.length < <%= configuration["minselection"].to_i %>) {
-            input.setCustomValidity(<%= raw [form_field.name, I18n.t(
-              "activerecord.errors.models.admissions/filled_form_field.minselection",
-              count: configuration["minselection"].to_i)].join(" ").to_json %>)
-            input.reportValidity()
-            return false;
-        } else {
-          input.setCustomValidity("");
-        }
+  <%# O minimo nao depende do maximo: o servidor o confere sempre. %>
+  <% if configuration["minselection"].to_i >= 1 %>
+    // Mudou a selecao, a mensagem do envio anterior deixa de valer (com
+    // maximo, o check_count tambem a limpa).
+    $("#<%= collection_id %> input:checkbox").change(function() {
+      let input = $("#<%= collection_id %> input").get(1)
+      if (input) {
+        input.setCustomValidity("");
+      }
+    })
+    window.customFormValidations["<%= filled_class %>"].push(function() {
+      let hidden_input = $("#<%= collection_id %> input[type=hidden]").get(0)
+      if (hidden_input.matches(":disabled")) {
+        return true
+      }
+      let checkboxes = $('#<%= collection_id %> input:checkbox:checked');
+      // Sem opcao nao ha caixa onde mostrar a mensagem: fica com o servidor.
+      let input = $("#<%= collection_id %> input").get(1)
+      if (!input) {
         return true;
-      })
-    <% end %>
+      }
+      if (checkboxes.length < <%= configuration["minselection"].to_i %>) {
+          input.setCustomValidity(<%= raw [form_field.name, I18n.t(
+            "activerecord.errors.models.admissions/filled_form_field.minselection",
+            count: configuration["minselection"].to_i)].join(" ").to_json %>)
+          input.reportValidity()
+          return false;
+      } else {
+        input.setCustomValidity("");
+      }
+      return true;
+    })
   <% end %>
 })
 </script>

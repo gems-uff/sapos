@@ -1,5 +1,5 @@
 <%
-  sid = "scholarity-item-#{Random.rand(10000)}"
+  sid = "scholarity-item-#{SecureRandom.hex(8)}"
   first_year = 100.years.ago.year
   last_year = 10.years.from_now.year
 
@@ -156,7 +156,7 @@ function scholarity_item_activate_js(sid) {
 
     window.customFormValidations["<%= filled_class %>"].push(function() {
       let input = $(`#${sid} input.scholarity-<%= field[:name] %>`).get(0)
-      if (input.disabled) {
+      if (input.matches(":disabled")) {
         return true;
       }
       let label = $("label[for='" + $(input).attr('id') + "']");

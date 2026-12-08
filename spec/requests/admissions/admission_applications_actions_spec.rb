@@ -210,6 +210,36 @@ RSpec.describe "Admissions::AdmissionApplications: ações e busca", type: :requ
       expect(response.body).to include("Com aluno")
     end
 
+    def sorted_by(column, direction)
+      get admission_applications_path, params: { sort: column, sort_direction: direction }
+      # A mensagem traz a exceção da página de erro: o 500 sozinho não diz qual é.
+      expect(response).to have_http_status(:ok), -> {
+        error = response.body[/undefined[^<]{0,150}/] || response.body[/\w+Error[^<]{0,150}/]
+        "#{response.status}: #{CGI.unescapeHTML(error.to_s)}"
+      }
+      Nokogiri::HTML(response.body).css("tr.record").filter_map { |row| row["id"] }
+    end
+
+    # Controle: a ordenação pelo cabeçalho funciona numa coluna comum.
+    it "ordena pelo nome" do
+      expect(sorted_by(:name, :asc)).to eq([@application, @unsent, @mapped, @enrolled].map { |a| row_id(a) })
+    end
+
+    # A situação ordena pelo texto que a coluna mostra a quem está logado:
+    # status gravado, senão pendente para o usuário, senão "-"; e o vínculo
+    # com aluno ou matrícula no fim.
+    it "ordena pela situação" do
+      # A pendência do setup é do avaliador; esta é de quem está logado.
+      Admissions::AdmissionPendency.create!(
+        admission_application: @application, admission_phase: @phase1, user: @admin,
+        mode: Admissions::AdmissionPendency::MEMBER, status: Admissions::AdmissionPendency::PENDENT
+      )
+      # "-", "- - Com aluno", "Aprovado - Com matrícula", "Pendente"
+      expected = [@unsent, @mapped, @enrolled, @application].map { |a| row_id(a) }
+      expect(sorted_by(:status, :asc)).to eq(expected)
+      expect(sorted_by(:status, :desc)).to eq(expected.reverse)
+    end
+
     it "mostra a situação descritiva na visão simples" do
       get admission_applications_path, params: { simple_view: "1" }
       expect(response).to have_http_status(:ok)
