@@ -252,7 +252,7 @@ RSpec.describe "Login e bloqueio da conta", type: :request do
   # afirma o que o SQLite faz.
   describe "caso 2, linha 12: CPF em branco" do
     senha = SENHA_BLOQUEIO
-    ascii = ->(*codigos) { codigos.pack("U*") }
+    caractere = ->(*codigos) { codigos.pack("U*") }
     largura_total = "１２３.４５６.７８９-０９"
     # [id, descrição, dono, CPF gravado, login, esperado]; esperado é :nenhuma,
     # :acha ou { sqlite: ..., mariadb: ... }
@@ -265,16 +265,16 @@ RSpec.describe "Login e bloqueio da conta", type: :request do
       ["12.6a", "CPF '-LF', login '-LF-'", :student, "-\n", "-\n-", :nenhuma],
       ["12.6b", "CPF '-CR', login '-CR-'", :student, "-\r", "-\r-", :nenhuma],
       ["12.6c", "CPF '-U+0085', login '-U+0085-'", :student, "-\u0085", "-\u0085-", :nenhuma],
-      ["12.6d", "CPF '-U+2028', login '-U+2028-'", :student, "- ", "- -", :nenhuma],
-      ["12.7a", "CPF '-U+200B', login U+200B", :student, "-​", "​", :nenhuma],
-      ["12.7b", "CPF '-U+200B', login U+0001", :student, "-​", "\u0001", :nenhuma],
-      ["12.8a", "CPF '-U+00A0', login '-U+00A0-'", :student, "- ", "- -", :nenhuma],
-      ["12.8b", "CPF '-U+00A0', login '-U+3000-'", :student, "- ", "-　-", :nenhuma],
-      ["12.9a", "CPF U+064E, login U+064E", :student, "َ", "َ", :nenhuma],
-      ["12.9b", "CPF U+064E, login U+0345", :student, "َ", "ͅ", :nenhuma],
-      ["12.10a", "CPF emoji, login o mesmo emoji", :student, ascii.call(0x1F600), ascii.call(0x1F600), :nenhuma],
+      ["12.6d", "CPF '-U+2028', login '-U+2028-'", :student, "-\u2028", "-\u2028-", :nenhuma],
+      ["12.7a", "CPF '-U+200B', login U+200B", :student, "-\u200B", "\u200B", :nenhuma],
+      ["12.7b", "CPF '-U+200B', login U+0001", :student, "-\u200B", "\u0001", :nenhuma],
+      ["12.8a", "CPF '-U+00A0', login '-U+00A0-'", :student, "-\u00A0", "-\u00A0-", :nenhuma],
+      ["12.8b", "CPF '-U+00A0', login '-U+3000-'", :student, "-\u00A0", "-\u3000-", :nenhuma],
+      ["12.9a", "CPF U+064E, login U+064E", :student, "\u064E", "\u064E", :nenhuma],
+      ["12.9b", "CPF U+064E, login U+0345", :student, "\u064E", "\u0345", :nenhuma],
+      ["12.10a", "CPF emoji, login o mesmo emoji", :student, caractere.call(0x1F600), caractere.call(0x1F600), :nenhuma],
       ["12.10b", "CPF emoji, login outro caractere suplementar (só em MariaDB)", :student,
-       ascii.call(0x1F600), ascii.call(0x1D7CF), :nenhuma],
+       caractere.call(0x1F600), caractere.call(0x1D7CF), :nenhuma],
       ["12.11a", "CPF '/', login '/'", :student, "/", "/", :nenhuma],
       ["12.11b", "CPF '*.*', login '**'", :student, "*.*", "**", :nenhuma],
       ["12.11c", "CPF '_', login '_'", :student, "_", "_", :nenhuma],
@@ -286,7 +286,7 @@ RSpec.describe "Login e bloqueio da conta", type: :request do
       ["12.12e", "CPF U+00DF, login 'ss' (só em MariaDB)", :student, "ß", "ss", :nenhuma],
       ["12.12f", "CPF U+FB01, login 'fi' (só em MariaDB)", :student, "ﬁ", "fi", :nenhuma],
       ["12.12g", "CPF U+2460, login '1' (só em MariaDB)", :student, "①", "1", :nenhuma],
-      ["12.12h", "CPF U+212A (Kelvin), login o mesmo", :student, "K", "K", :nenhuma],
+      ["12.12h", "CPF U+212A (Kelvin), login o mesmo", :student, "\u212A", "\u212A", :nenhuma],
       ["12.12i", "CPF U+017F (s longo), login 's' (só em MariaDB)", :student, "ſ", "s", :nenhuma],
       ["12.13", "professor com CPF '-TAB', login '-TAB-'", :professor, "-\t", "-\t-", :nenhuma],
       ["12.14", "professor com CPF '１１１', login '111' (só em MariaDB)", :professor, "１１１", "111", :nenhuma],
@@ -298,6 +298,8 @@ RSpec.describe "Login e bloqueio da conta", type: :request do
       ["12.C4", "CPF com pontuação, login com outra", :student, "123.456.789-09", "-1234567.8909-", :acha],
       ["12.C5", "passaporte", :student, "AB123456", "AB123456", :acha],
       ["12.C6", "professor, login sem pontuação", :professor, "111.222.333-44", "11122233344", :acha],
+      ["12.C9", "CPF só com letras maiúsculas", :student, "ABCDEF", "ABCDEF", :acha],
+      ["12.C10", "CPF só com letras minúsculas", :student, "abcdef", "abcdef", :acha],
       ["12.C7", "passaporte em outra caixa (a collation decide)", :student, "AB123456", "ab123456",
        { sqlite: :nenhuma, mariadb: :acha }],
       ["12.C8", "CPF com espaço no fim (a collation decide)", :student, "123.456.789-09 ", "12345678909",
@@ -400,7 +402,7 @@ RSpec.describe "Login e bloqueio da conta", type: :request do
       conn = ActiveRecord::Base.connection
       igual = ->(a, b) { conn.select_value("SELECT CASE WHEN #{conn.quote(a)} = #{conn.quote(b)} THEN 1 ELSE 0 END").to_i }
       pares = [["３", "3"], ["³", "3"], ["ª", "a"], ["ß", "ss"], ["ﬁ", "fi"],
-               [ascii.call(0x1F600), ascii.call(0x1D7CF)], ["\t", ""], ["​", ""], [" ", ""], [" ", ""]]
+               [caractere.call(0x1F600), caractere.call(0x1D7CF)], ["\t", ""], ["\u200B", ""], ["\u00A0", ""], [" ", ""]]
 
       resultado = pares.map { |a, b| igual.call(a, b) }
 
