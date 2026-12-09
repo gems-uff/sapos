@@ -52,26 +52,48 @@ RSpec.describe "Candidatura: Remover arquivo com o formulario do candidato desli
     expect(page).to have_selector(edit_div)
   end
 
-  def habilitar_e_atualizar
+  def habilitar
     within(edit_div) { check "Habilitar formulário nesta submissão" }
+  end
+
+  def atualizar
     form = find(edit_div).find(:xpath, "./ancestor::form")
     within(form) { find("input[type='submit'][value='Atualizar']", visible: :all).click }
     expect(page).to have_no_selector(edit_div)
   end
 
+  def clicar_remover
+    within(edit_div) { find(:link, "Remover arquivo").click }
+  end
+
   it "mantem o arquivo ao habilitar o formulario e atualizar (controle)" do
     abrir_edicao
-    habilitar_e_atualizar
+    habilitar
+    atualizar
     expect(arquivo_gravado?).to be true
   end
 
-  it "nao apaga o arquivo pelo Remover clicado com o formulario desligado",
-     pending: "issue #788" do
+  it "apaga o arquivo pelo Remover quando o formulario esta habilitado (controle)" do
     abrir_edicao
-    # O conserto pode esconder o link em vez de barrar o clique: clica se ele
-    # estiver la.
-    within(edit_div) { all(:link, "Remover arquivo").first&.click }
-    habilitar_e_atualizar
+    habilitar
+    clicar_remover
+    atualizar
+    expect(arquivo_gravado?).to be false
+  end
+
+  it "nao troca o link pelo seletor ao clicar Remover com o formulario desligado" do
+    abrir_edicao
+    clicar_remover
+    # Com o clique barrado, o link continua na tela e o seletor continua escondido.
+    expect(page).to have_selector("#{edit_div} a", text: "Remover arquivo", visible: true)
+    expect(page).to have_no_selector("#{edit_div} input[type=file]", visible: true)
+  end
+
+  it "nao apaga o arquivo pelo Remover clicado com o formulario desligado" do
+    abrir_edicao
+    clicar_remover
+    habilitar
+    atualizar
     expect(arquivo_gravado?).to be true
   end
 end

@@ -10,3 +10,12 @@ $(document).on("change", ".filled-form-toggle", function() {
   fieldset.prop("disabled", !this.checked);
   syncRemovedNestedRows(fieldset);
 });
+
+document.addEventListener("click", function(event) {
+  if (!(event.target instanceof Element)) return;
+  let link = event.target.closest(".file-input-controls .remove-file-btn");
+  if (link && link.closest("fieldset[disabled]")) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+}, true);
