@@ -23,15 +23,40 @@ RSpec.describe "Browse de alocacoes de bolsa", type: :request do
     expect(item.text.strip).to eq(alocacao.to_label)
   end
 
-  # O exemplo acima e o controle: sem termo o browse responde. Com termo, a busca
-  # de texto inteiro percorre as colunas de texto sem qualifica-las pela tabela,
-  # e o record_select_includes junta enrollments e scholarships, que tambem tem
-  # coluna obs: "ambiguous column name: obs" em SQLite, o mesmo em MariaDB.
-  it "responde a busca com termo", pending: "issue #739" do
+  def itens_da_busca(termo)
+    get browse_scholarship_durations_path, params: { search: termo }, xhr: true
+
+    expect(response).to have_http_status(:ok)
+    Nokogiri::HTML(response.body).css("li.record").map { |item| item["id"] }
+  end
+
+  def criar_alocacao(matricula, bolsa)
+    FactoryBot.create(
+      :scholarship_duration,
+      enrollment: FactoryBot.create(:enrollment, enrollment_number: matricula),
+      scholarship: FactoryBot.create(:scholarship, scholarship_number: bolsa)
+    )
+  end
+
+  it "responde a busca com termo" do
     FactoryBot.create(:scholarship_duration)
 
     get browse_scholarship_durations_path, params: { search: "a" }, xhr: true
 
     expect(response).to have_http_status(:ok)
+  end
+
+  it "filtra pelo numero de matricula" do
+    alfa = criar_alocacao("MAT-ALFA", "BOLSA-UM")
+    criar_alocacao("MAT-BETA", "BOLSA-DOIS")
+
+    expect(itens_da_busca("ALFA")).to eq(["rs#{alfa.id}"])
+  end
+
+  it "filtra pelo codigo da bolsa" do
+    criar_alocacao("MAT-ALFA", "BOLSA-UM")
+    beta = criar_alocacao("MAT-BETA", "BOLSA-DOIS")
+
+    expect(itens_da_busca("DOIS")).to eq(["rs#{beta.id}"])
   end
 end

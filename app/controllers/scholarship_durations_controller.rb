@@ -78,7 +78,8 @@ class ScholarshipDurationsController < ApplicationController
 
     config.actions.exclude :deleted_records
   end
-  record_select per_page: 10, full_text_search: true
+  record_select per_page: 10, full_text_search: true,
+    search_on: ["enrollments.enrollment_number", "scholarships.scholarship_number"]
 
   def record_select_includes
     [:enrollment, :scholarship]
