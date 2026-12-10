@@ -56,6 +56,15 @@ RSpec.describe "Login com token CSRF invalido", type: :request do
     session["warden.user.user.key"].present?
   end
 
+  # Entra marcando "lembrar de mim" e larga a sessão, ficando só o cookie.
+  def lembrar(email)
+    post "/users/sign_in", params: { user: { email: email, password: SENHA_CSRF, remember_me: "1" } }
+    expect(cookies["remember_user_token"]).to be_present
+    cookies.delete("_sapos_session")
+    @log.truncate(0)
+    @log.rewind
+  end
+
   [true, false].each do |com_sessao|
     contexto = com_sessao ? "com sessao no navegador" : "sem sessao no navegador"
 
@@ -106,6 +115,29 @@ RSpec.describe "Login com token CSRF invalido", type: :request do
     com_csrf_ligado { post_forjado("outra@csrf.test", "errada") }
 
     expect(flash[:alert]).to eq(I18n.t("devise.failure.locked"))
+    expect(linhas).to eq(['Login falhou: login="outra@csrf.test" conta=nao existe'])
+  end
+
+  # O cookie de conta bloqueada é só recusado, sem interromper: o token
+  # recusado corta o login antes da credencial digitada.
+  it "caso 3, linha 5a: cookie de conta bloqueada, com token inválido, não gera linha" do
+    lembrar("existe@csrf.test")
+    @usuario.lock_access!(send_instructions: false)
+
+    com_csrf_ligado { post_forjado("outra@csrf.test", "errada") }
+
+    expect(linhas).to be_empty
+  end
+
+  # O cookie de conta não confirmada é aceito e o hook de ativação a recusa,
+  # antes da conferência do token, como na sessão.
+  it "caso 3, linha 5a: cookie de conta não confirmada, com token inválido, gera a linha com o valor digitado" do
+    lembrar("existe@csrf.test")
+    @usuario.update_columns(confirmed_at: nil)
+
+    com_csrf_ligado { post_forjado("outra@csrf.test", "errada") }
+
+    expect(flash[:alert]).to eq(I18n.t("devise.failure.unconfirmed"))
     expect(linhas).to eq(['Login falhou: login="outra@csrf.test" conta=nao existe'])
   end
 
