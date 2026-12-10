@@ -149,10 +149,8 @@ vereditos e as regras da prova estão lá.
 
 O que é próprio da revisão de PR é **onde fica o "antes": no merge-base, não na
 `main`** — ramo atrasado mediria o PR somado ao que a `main` andou. Worktree em
-`git merge-base origin/main HEAD`, `cp config/database.yml.example
-config/database.yml` (o real não é versionado, e sem ele o ambiente não sobe),
-`bundle install` (o `Gemfile.lock` de lá pode não ser o seu — e num PR de
-dependência ele nunca é) e `rake db:schema:load`. É também como se descobre que **um candidato já valia antes
+`git merge-base origin/main HEAD`, com lugar, preparo e remoção como o
+`AGENTS.md` descreve; a remoção vem ao fechar o passo 6. É também como se descobre que **um candidato já valia antes
 do PR**: não é regressão, e a mensagem ao autor muda de "você quebrou" para "isto
 piorou aqui, conserta agora ou vira issue?".
 
@@ -160,11 +158,6 @@ A worktree é para quando o **ambiente** difere — PR que mexe no `Gemfile`, lo
 diferente. Quando só o código mudou, o controle mais barato **e mais preciso** é
 `git checkout <merge-base> -- <arquivo>` e rodar de novo: isola o hunk, não o
 commit inteiro, e dispensa `bundle install` e carga de esquema.
-
-Crie a worktree **fora** do repositório e remova-a com `git worktree remove` ao
-fechar o passo 6: dentro dele ela derruba a precondição de árvore limpa da
-`release`, e esquecida acumula uma por PR — a `release` confere `git status`,
-nunca `git worktree list`.
 
 **O relato ao mantenedor abre pelo assunto, não pelos achados.** PR de várias
 rodadas chega a ele meses depois da issue, e as decisões que vêm em seguida pedem
