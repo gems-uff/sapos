@@ -34,6 +34,7 @@ pt-BR:
           street_blank: "- Logradouro não pode ficar em branco"
           number_blank: "- Número não pode ficar em branco"
           scholarity_blank: "- %{attr} não pode ficar em branco"
+          file_not_accepted: "não aceita arquivo"
           extension: "possui extensão inválida. Opções permitidas: %{valid}"
           invalid_number: "não é um número"
           invalid_date: "possui formato errado de data. Use DD/MM/YYYY"

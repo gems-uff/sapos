@@ -81,6 +81,63 @@ RSpec.describe "Formularios do professor que lanca notas", type: :request do
     end
   end
 
+  # A observacao da inscricao e anotacao da secretaria: o professor nao a
+  # altera, e o campo nao aparece na tela dele de lancar notas (#797).
+  describe "observacao da inscricao" do
+    def campo_de_observacao
+      html.css("textarea[name$='[obs]']").first
+    end
+
+    def campo_de_nota
+      html.css("input[name$='[grade]']").first
+    end
+
+    def cabecalho_de_observacao
+      rotulo = ClassEnrollment.human_attribute_name(:obs)
+      html.css(".sub-form th, .sub-form label, dl dt label").find { |n| n.text.strip == rotulo }
+    end
+
+    it "nao aparece ao professor na edicao da turma" do
+      entra_como_professor
+
+      get edit_course_class_path(@turma)
+
+      expect(response).to have_http_status(:ok)
+      expect(campo_de_nota).to be_present
+      expect(campo_de_observacao).to be_nil
+      expect(cabecalho_de_observacao).to be_nil
+    end
+
+    it "nao aparece ao professor na edicao da inscricao" do
+      entra_como_professor
+
+      get edit_class_enrollment_path(@inscricao)
+
+      expect(response).to have_http_status(:ok)
+      expect(campo_de_nota).to be_present
+      expect(campo_de_observacao).to be_nil
+      expect(cabecalho_de_observacao).to be_nil
+    end
+
+    it "aparece ao administrador na edicao da turma" do
+      entra_como_administrador
+
+      get edit_course_class_path(@turma)
+
+      expect(campo_de_observacao).to be_present
+      expect(cabecalho_de_observacao).to be_present
+    end
+
+    it "aparece ao administrador na edicao da inscricao" do
+      entra_como_administrador
+
+      get edit_class_enrollment_path(@inscricao)
+
+      expect(campo_de_observacao).to be_present
+      expect(cabecalho_de_observacao).to be_present
+    end
+  end
+
   describe "edicao da inscricao" do
     # O campo de nota que nao conta no CR fica escondido para o professor.
     def item_nao_conta_no_cr

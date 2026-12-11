@@ -50,13 +50,13 @@ GET /users/password/new users/passwords#new | visitante: 200 | papel desconhecid
 GET /users/password/edit users/passwords#edit | visitante: 302 /users/sign_in | papel desconhecido: 302 / | sem papel nenhum: 302 /
 PATCH /users/password users/passwords#update | visitante: 200 | papel desconhecido: 302 / | sem papel nenhum: 302 /
 PUT /users/password users/passwords#update | visitante: 200 | papel desconhecido: 302 / | sem papel nenhum: 302 /
-POST /users/password users/passwords#create | visitante: 200 | papel desconhecido: 302 / | sem papel nenhum: 302 /
+POST /users/password users/passwords#create | visitante: 302 /users/sign_in | papel desconhecido: 302 / | sem papel nenhum: 302 /
 GET /users/confirmation/new users/confirmations#new | visitante: 200 | papel desconhecido: 200 | sem papel nenhum: 200
 GET /users/confirmation users/confirmations#show | visitante: 200 | papel desconhecido: 200 | sem papel nenhum: 200
-POST /users/confirmation users/confirmations#create | visitante: 200 | papel desconhecido: 200 | sem papel nenhum: 200
+POST /users/confirmation users/confirmations#create | visitante: 302 /users/sign_in | papel desconhecido: 302 /users/sign_in | sem papel nenhum: 302 /users/sign_in
 GET /users/unlock/new users/unlocks#new | visitante: 200 | papel desconhecido: 302 / | sem papel nenhum: 302 /
 GET /users/unlock users/unlocks#show | visitante: 200 | papel desconhecido: 302 / | sem papel nenhum: 302 /
-POST /users/unlock users/unlocks#create | visitante: 200 | papel desconhecido: 302 / | sem papel nenhum: 302 /
+POST /users/unlock users/unlocks#create | visitante: 302 /users/sign_in | papel desconhecido: 302 / | sem papel nenhum: 302 /
 GET /users/invitation/accept users/user_invitations#edit | visitante: 302 / | papel desconhecido: 302 / | sem papel nenhum: 302 /
 GET /users/invitation/remove users/user_invitations#destroy | visitante: 302 / | papel desconhecido: 302 / | sem papel nenhum: 302 /
 GET /users/invitation/new users/user_invitations#new | visitante: 302 /users/sign_in | papel desconhecido: 302 / | sem papel nenhum: 302 /

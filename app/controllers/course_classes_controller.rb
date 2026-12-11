@@ -12,6 +12,7 @@ class CourseClassesController < ApplicationController
   IMPORT_SESSION_KEY = "xls_import_grades"
 
   before_action :remove_constraint_to_show_enrollment_column, only: [:edit]
+  before_action :hide_class_enrollment_obs_from_grade_posting_professor
 
   active_scaffold :course_class do |config|
     config.columns.add :class_enrollments_count
@@ -307,6 +308,16 @@ class CourseClassesController < ApplicationController
     def search_param_value(key)
       value = search_params&.dig(key)
       value.is_a?(Hash) ? value[:from] : value
+    end
+
+    # A observacao da inscricao e anotacao da secretaria: a linha da
+    # inscricao, no formulario da turma, sai sem ela para o professor que
+    # lanca nota (#797). O modelo recusa a mudanca de qualquer forma.
+    def hide_class_enrollment_obs_from_grade_posting_professor
+      return unless cannot?(:update_all_fields, ClassEnrollment)
+
+      active_scaffold_config_for(ClassEnrollment).subform
+        .override_columns { |columns| columns.exclude :obs }
     end
 
     def remove_constraint_to_show_enrollment_column
