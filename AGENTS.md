@@ -152,7 +152,10 @@ engana quem a lê hoje.
   que alguém pega — o trabalho sai em dobro e o PR de quem não sabia volta
   recusado. Antes de pegar uma issue, confira o dono; a de outra pessoa não se
   pega sem combinar nela. Vale também para a correção sem issue pública que
-  cobre uma issue aberta: atribua a issue que ela resolve.
+  cobre uma issue aberta: atribua a issue que ela resolve. O dono vem com o
+  conserto, não com o registro: a reprodução `pending` que acompanha a issue
+  (ver adiante) é parte de registrar o defeito, e quem só a escreve deixa a
+  issue sem dono, para quem for consertar.
 - **Issue nasce com o campo Type preenchido:** `gh issue create --type Bug`, ou
   `gh issue edit <N> --type Feature` para corrigir depois. Os três valores em uso
   são `Bug` (o sistema faz mal o que já faz), `Feature` (capacidade nova ou
