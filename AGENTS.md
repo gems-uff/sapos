@@ -89,8 +89,7 @@ engana quem a lê hoje.
   enquanto um review roda; o review, sozinho, roda specs normalmente. Para
   rodar em paralelo, dê banco próprio à segunda rodada: `TEST_ENV_NUMBER=2`
   usa o `db/test2.sqlite3` (carregue-o antes com `RAILS_ENV=test
-  TEST_ENV_NUMBER=2 rake db:schema:load`), ou outro worktree, preparado como
-  a skill `revisar-pr` descreve.
+  TEST_ENV_NUMBER=2 rake db:schema:load`), ou uma worktree (abaixo).
 - **Vermelho logo depois de trocar de ramo pode ser o banco de teste velho.** O
   `maintain_test_schema!` não recarrega o `db/test.sqlite3` quando a troca de
   ramo muda o esquema, então ele fica com as colunas do ramo anterior e o
@@ -120,6 +119,15 @@ engana quem a lê hoje.
   ramo novo: crie só quando pedirem. Reescrever commit já publicado
   (`--amend`, `rebase`) exige force-push: pergunte antes de reescrever,
   dizendo isso, mesmo com autorização para mudar a mensagem.
+- **Worktree mora ao lado do checkout, em `../sapos-<ramo>`** (sem ramo,
+  `../sapos-<assunto>`): um lugar só, que o mantenedor acha sem perguntar, e
+  fora das buscas recursivas do checkout. Ela nasce sem o que o git não
+  versiona; antes da suíte, `cp config/database.yml.example
+  config/database.yml`, `bundle install` (o `Gemfile.lock` dela pode não ser o
+  do checkout — num ramo de dependência, nunca é) e `RAILS_ENV=test rake
+  db:schema:load`. Ao terminar, `git worktree remove`: a
+  `release` confere `git status`, nunca `git worktree list`, e a esquecida
+  acumula.
 - Documentação e comentário falam em **"mantenedor"**, não em nome próprio —
   o papel sobrevive a quem o exerce.
 - **Antes de abrir issue, pesquise as existentes — inclusive as fechadas —**
@@ -409,6 +417,60 @@ cada uma explica o porquê no próprio cabeçalho:
   outros donos ao excluir um dono ou desfazer uma gravação. O reaproveitamento
   não escreve na linha compartilhada: trava ou data renovada ali derruba, em
   MariaDB, gravações simultâneas.
+- Devise e Warden, registro da tentativa de acesso: `auth_attempt_log.rb`
+  (`Warden::Manager.before_failure`, mais um `before_action` nos controllers de
+  senha, confirmação e desbloqueio). Reconhece o POST do `sessions#create` por
+  `opts[:scope] == :user` e `env["devise.allow_params_authentication"]`: nem o
+  `opts[:recall]` (o hook de ativação do Devise lança um hash sem `recall` na
+  conta não confirmada com a senha certa) nem o caminho (varia com query
+  string, formato e subcaminho) servem. Assume que todo `throw :warden` passa
+  pelo `call_failure_app`, que roda o `before_failure` uma vez com o env da
+  requisição; que o `Devise::SessionsController` grava a chave só no `create`,
+  num `prepend_before_action` anterior a qualquer chamada ao Warden, e que a
+  estratégia de senha a lê para aceitar a credencial do formulário; que os
+  lançadores levam `scope`; que o `http_authenticatable` está desligado; que
+  há um escopo só; e que o `Users::SessionsController` não redefine o `create`
+  nem pula esse `before_action`. Nos três formulários repete a busca do Devise
+  (`find_or_initialize_with_errors` e, na confirmação com `reconfirmable`,
+  `find_by_unconfirmed_email_with_errors`). No login chama a
+  `User.find_for_database_authentication` do SAPOS, sem o filtro do Devise.
+  `spec/requests/users/auth_attempt_log_spec.rb` percorre as formas do
+  endereço, os estados da conta e os três formulários.
+- devise_invitable, mensagem do login: `User#unauthenticated_message`
+  sobrescreve o do módulo, que devolve `:invited` para convite pendente e
+  diria que a conta existe; aqui o `:invited` vira `:invalid` e o resto
+  segue com o `super`. Quem atualizar o devise_invitable confere se o login
+  continua sem distinguir convite pendente: o exemplo "convidada, convite não
+  aceito" de `spec/requests/users/login_lockout_spec.rb` falha com a mensagem
+  comum para qualquer senha, o de conta não confirmada ainda recebe a própria
+  mensagem (vem do `inactive_message`, pelo hook de ativação, não deste
+  método), e `spec/models/user_unauthenticated_message_spec.rb` confere que
+  só o `:invited` é trocado. A neutralidade da conta bloqueada vem do
+  `Lockable#unauthenticated_message`, que lê o `Devise.paranoid`.
+- Warden, POST de login recusado por token CSRF:
+  `ApplicationController#notify_invalid_token` lê o usuário da sessão por
+  `warden.user(scope: :user, run_callbacks: false)`. O `current_user` do
+  Devise é `warden.authenticate`, que roda a estratégia de senha com os
+  parâmetros do POST recusado (a chave `devise.allow_params_authentication` já
+  foi gravada antes da conferência do token), e o login recusado não pode
+  testar a credencial. Quem mexer nesse caminho ou atualizar o Warden
+  confere `spec/requests/users/login_csrf_spec.rb`.
+- Devise, cookie de "lembrar de mim" de conta bloqueada:
+  `devise_rememberable_locked_message.rb` (`prepend` em
+  `Devise::Strategies::Rememberable`, no `validate` privado herdado de
+  `Authenticatable`). Com `Devise.paranoid` o `Lockable` devolve sempre a
+  mensagem de credencial inválida; aqui, fora do POST de login (a mesma chave
+  `devise.allow_params_authentication`), o cookie de conta bloqueada diz
+  "Sua conta está bloqueada.". Quem atualizar o Devise confere o caso 2,
+  linha 15, de `spec/requests/users/login_lockout_spec.rb`.
+- CarrierWave, linha de campo de texto que recebe arquivo:
+  `Admissions::FilledFormField#changed_for_autosave?` (redefinido sobre o do
+  Rails) só consulta `file_cache` com `remove_file?` ligado, porque
+  `file_cache` põe o arquivo guardado na memória (uma busca em
+  `carrier_wave_files`) e, sem `remove_file`, o arquivo novo já altera a
+  coluna, o que o `super` vê. Quem atualizar o CarrierWave confere os dois
+  fatos em `spec/models/admissions/filled_form_field_file_outside_spec.rb`
+  (as buscas contadas e o autosave com `remove_file`).
 - Prawn: `prawn-grouping.rb`, cópia de patch de terceiro que usa `state.page` e
   `@bounding_box`. Suspeito num upgrade do Prawn, não do Rails.
 - prawn-table: `prawn_actual_text.rb` (`prepend` no `draw_content` privado de

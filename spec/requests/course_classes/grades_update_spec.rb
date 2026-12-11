@@ -71,6 +71,17 @@ RSpec.describe "Lancamento de notas na edicao da turma", type: :request do
       expect(corpo).to include("#{ClassEnrollment::DISAPPROVED}* - 2.0* (#{reprovado}*)")
     end
 
+    # Controle da observacao recusada ao professor (#797).
+    it "altera a observacao da inscricao" do
+      @aprovada.update!(obs: "PROPOSTA OK")
+
+      lanca({ @aprovada => { situation: ClassEnrollment::REGISTERED, obs: "" },
+              @faltosa => { situation: ClassEnrollment::REGISTERED, obs: "Isenção" } })
+
+      expect(@aprovada.reload.obs).to be_blank
+      expect(@faltosa.reload.obs).to eq("Isenção")
+    end
+
     it "nao avisa o professor quando nenhuma nota muda" do
       lanca({ @aprovada => { situation: ClassEnrollment::REGISTERED } })
 
@@ -103,6 +114,47 @@ RSpec.describe "Lancamento de notas na edicao da turma", type: :request do
       expect(response.body).to include(
         CGI.escapeHTML(I18n.t("activerecord.errors.models.course_class.changes_to_disallowed_fields"))
       )
+    end
+
+    # A observacao da inscricao e anotacao da secretaria, e consulta a usa
+    # como marca (#797). A secretaria a altera; ver "pela secretaria".
+    describe "observacao da inscricao" do
+      before(:each) do
+        @aprovada.update!(obs: "PROPOSTA OK")
+      end
+
+      # O formulario dele nao traz a coluna, e o active_scaffold descarta o
+      # parametro dela: as notas que vieram junto gravam.
+      it "nao apaga a anotacao e grava as notas que vieram junto" do
+        lanca({ @aprovada => { situation: ClassEnrollment::APPROVED, grade: "8.5", obs: "" },
+                @faltosa => { situation: ClassEnrollment::REGISTERED } })
+
+        expect(@aprovada.reload.obs).to eq("PROPOSTA OK")
+        expect(@aprovada.situation).to eq(ClassEnrollment::APPROVED)
+      end
+
+      it "nao escreve anotacao onde nao havia" do
+        lanca({ @aprovada => { situation: ClassEnrollment::REGISTERED },
+                @faltosa => { situation: ClassEnrollment::REGISTERED, obs: "PROPOSTA OK" } })
+
+        expect(@faltosa.reload.obs).to be_blank
+      end
+
+      it "nao altera a anotacao pela edicao da inscricao" do
+        put class_enrollment_path(@aprovada), params: { record: { obs: "" } }
+
+        expect(@aprovada.reload.obs).to eq("PROPOSTA OK")
+      end
+
+      # Formulario aberto antes da mudanca ainda manda a observacao: a nota
+      # grava, e a anotacao fica.
+      it "grava a nota que vem junto com a observacao pela edicao da inscricao" do
+        put class_enrollment_path(@aprovada),
+          params: { record: { situation: ClassEnrollment::APPROVED, grade: "8.5", obs: "" } }
+
+        expect(@aprovada.reload.grade).to eq(85)
+        expect(@aprovada.obs).to eq("PROPOSTA OK")
+      end
     end
 
     it "recusa a troca da matricula de uma inscricao" do
