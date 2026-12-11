@@ -89,8 +89,7 @@ engana quem a lê hoje.
   enquanto um review roda; o review, sozinho, roda specs normalmente. Para
   rodar em paralelo, dê banco próprio à segunda rodada: `TEST_ENV_NUMBER=2`
   usa o `db/test2.sqlite3` (carregue-o antes com `RAILS_ENV=test
-  TEST_ENV_NUMBER=2 rake db:schema:load`), ou outro worktree, preparado como
-  a skill `revisar-pr` descreve.
+  TEST_ENV_NUMBER=2 rake db:schema:load`), ou uma worktree (abaixo).
 - **Vermelho logo depois de trocar de ramo pode ser o banco de teste velho.** O
   `maintain_test_schema!` não recarrega o `db/test.sqlite3` quando a troca de
   ramo muda o esquema, então ele fica com as colunas do ramo anterior e o
@@ -120,6 +119,15 @@ engana quem a lê hoje.
   ramo novo: crie só quando pedirem. Reescrever commit já publicado
   (`--amend`, `rebase`) exige force-push: pergunte antes de reescrever,
   dizendo isso, mesmo com autorização para mudar a mensagem.
+- **Worktree mora ao lado do checkout, em `../sapos-<ramo>`** (sem ramo,
+  `../sapos-<assunto>`): um lugar só, que o mantenedor acha sem perguntar, e
+  fora das buscas recursivas do checkout. Ela nasce sem o que o git não
+  versiona; antes da suíte, `cp config/database.yml.example
+  config/database.yml`, `bundle install` (o `Gemfile.lock` dela pode não ser o
+  do checkout — num ramo de dependência, nunca é) e `RAILS_ENV=test rake
+  db:schema:load`. Ao terminar, `git worktree remove`: a
+  `release` confere `git status`, nunca `git worktree list`, e a esquecida
+  acumula.
 - Documentação e comentário falam em **"mantenedor"**, não em nome próprio —
   o papel sobrevive a quem o exerce.
 - **Antes de abrir issue, pesquise as existentes — inclusive as fechadas —**
