@@ -1,6 +1,10 @@
 # frozen_string_literal: true
 
 class Users::UnlocksController < Devise::UnlocksController
+  before_action only: :create do
+    AuthAttemptLog.pedido("Desbloqueio pedido", params, User.unlock_keys)
+  end
+
   # GET /resource/unlock/new
   # def new
   #   super

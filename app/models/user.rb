@@ -143,20 +143,48 @@ class User < ApplicationRecord
     )
   end
 
+  # Letra ou dígito ASCII: o que identifica um CPF ou passaporte. Sem /i (com
+  # ele, o K de Kelvin e o s longo também casariam) e sem [[:alnum:]] (que
+  # aceita letra e marca de qualquer escrita).
+  CPF_COM_CONTEUDO = /[0-9A-Za-z]/
+
   def self.find_for_database_authentication(conditions = {})
+    # Lista ou grupo de campos no lugar do texto: falha como senha errada, sem 500.
+    return nil unless conditions[:email].is_a?(String)
+
     user = self.find_by(email: conditions[:email])
     return user if user.present?
+    return nil if conditions[:email].include?("@")
 
-    cpf = nil
-    cpf = conditions[:email].gsub(/[.-]/, "") if !conditions[:email].include? "@"
-    unless cpf.nil?
-      self.joins(:professor).where(
-        "REPLACE(REPLACE(professors.cpf, '-', ''), '.', '') = ?", cpf
-      ).first ||
-      self.joins(:student).where(
-        "REPLACE(REPLACE(students.cpf, '-', ''), '.', '') = ?", cpf
-      ).first
-    end
+    cpf = conditions[:email].gsub(/[.-]/, "")
+    por_cpf(:professor, cpf) || por_cpf(:student, cpf)
+  end
+
+  # O CPF em branco (sem letra nem dígito ASCII) não identifica ninguém e não
+  # serve de login. Quem o reconhece é esta conferência, em Ruby, sobre o CPF
+  # gravado da linha que casou, e não o banco: a collation de MariaDB ignora uns
+  # caracteres, iguala outros ao espaço ou a letra e dígito ASCII (largura
+  # total, sobrescrito, ligadura) e todo caractere fora do plano básico a todos
+  # os outros, e o SQLite não ignora nenhum. O banco só decide se o login é
+  # igual a um CPF com conteúdo.
+  def self.por_cpf(dono, cpf)
+    tabela = reflect_on_association(dono).klass.table_name
+    id, _gravado = joins(dono)
+      .where("REPLACE(REPLACE(#{tabela}.cpf, '-', ''), '.', '') = ?", cpf)
+      .order(:id)
+      .pluck(:id, "#{tabela}.cpf")
+      .find { |_id, gravado| gravado.match?(CPF_COM_CONTEUDO) }
+    id && find(id)
+  end
+  private_class_method :por_cpf
+
+  # O convite pendente falha como senha errada: a mensagem do devise_invitable
+  # (:invited) diria que a conta existe e foi convidada, e o login não diz isso.
+  # O resto fica com o super, que decide bloqueio e última tentativa; a conta
+  # bloqueada só fica neutra no login porque ele lê o Devise.paranoid.
+  def unauthenticated_message
+    mensagem = super
+    mensagem == :invited ? :invalid : mensagem
   end
 
   def set_actual_role

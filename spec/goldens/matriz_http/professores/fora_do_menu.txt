@@ -9,7 +9,7 @@ PUT /users/password users/passwords#update | professor (sem lançamento de nota)
 POST /users/password users/passwords#create | professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: 302 /
 GET /users/confirmation/new users/confirmations#new | professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: 200
 GET /users/confirmation users/confirmations#show | professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: 200
-POST /users/confirmation users/confirmations#create | professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: 200
+POST /users/confirmation users/confirmations#create | professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: 302 /users/sign_in
 GET /users/unlock/new users/unlocks#new | professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: 302 /
 GET /users/unlock users/unlocks#show | professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: 302 /
 POST /users/unlock users/unlocks#create | professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: 302 /
