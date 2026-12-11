@@ -208,6 +208,49 @@ RSpec.describe "Login e bloqueio da conta", type: :request do
     end
   end
 
+  describe "caso 2, linha 15: cookie de lembrar de conta bloqueada, sem POST de login" do
+    # Entra marcando "lembrar de mim" e larga a sessao, ficando so o cookie.
+    before(:each) do
+      post "/users/sign_in", params: { user: { email: EMAIL_BLOQUEIO, password: SENHA_BLOQUEIO, remember_me: "1" } }
+      expect(cookies["remember_user_token"]).to be_present
+      cookies.delete("_sapos_session")
+    end
+
+    it "nao entra e diz que a conta esta bloqueada" do
+      bloquear
+
+      get "/landing"
+
+      expect(response).to redirect_to("/users/sign_in")
+      expect(flash[:alert]).to eq(I18n.t("devise.failure.locked"))
+      expect(destinatarios).to be_empty
+    end
+
+    it "controle: com a conta desbloqueada o cookie entra" do
+      get "/landing"
+
+      expect(response).to have_http_status(:ok)
+    end
+
+    it "controle, linha 4: o POST de login com a senha errada e a conta bloqueada continua com a mensagem comum" do
+      cookies.delete("remember_user_token")
+      bloquear
+
+      entrar(EMAIL_BLOQUEIO, "errada")
+
+      falhou_sem_entrar
+    end
+
+    it "controle, linha 5: o POST de login com a senha certa e a conta bloqueada continua com a mensagem comum" do
+      cookies.delete("remember_user_token")
+      bloquear
+
+      entrar(EMAIL_BLOQUEIO, SENHA_BLOQUEIO)
+
+      falhou_sem_entrar
+    end
+  end
+
   it "caso 2, linha 11: conta bloqueada que troca a senha pelo link da recuperacao desbloqueia e a senha nova entra" do
     bloquear
     token = @usuario.send_reset_password_instructions

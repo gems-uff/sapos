@@ -447,6 +447,14 @@ cada uma explica o porquê no próprio cabeçalho:
   foi gravada antes da conferência do token), e o login recusado não pode
   testar a credencial. Quem mexer nesse caminho ou atualizar o Warden
   confere `spec/requests/users/login_csrf_spec.rb`.
+- Devise, cookie de "lembrar de mim" de conta bloqueada:
+  `devise_rememberable_locked_message.rb` (`prepend` em
+  `Devise::Strategies::Rememberable`, no `validate` privado herdado de
+  `Authenticatable`). Com `Devise.paranoid` o `Lockable` devolve sempre a
+  mensagem de credencial inválida; aqui, fora do POST de login (a mesma chave
+  `devise.allow_params_authentication`), o cookie de conta bloqueada diz
+  "Sua conta está bloqueada.". Quem atualizar o Devise confere o caso 2,
+  linha 15, de `spec/requests/users/login_lockout_spec.rb`.
 - CarrierWave, linha de campo de texto que recebe arquivo:
   `Admissions::FilledFormField#changed_for_autosave?` (redefinido sobre o do
   Rails) só consulta `file_cache` com `remove_file?` ligado, porque
