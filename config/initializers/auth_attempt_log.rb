@@ -61,11 +61,25 @@ module AuthAttemptLog
     atributos.is_a?(Hash) ? atributos["email"] : nil
   end
 
+  # O inspect escapa quebra de linha e controle, mas deixa crus os invisiveis e
+  # os de direcao do texto, com que o valor tentado pode esconder ou reordenar o
+  # que o administrador le: formato (Cf), separadores de linha e de paragrafo
+  # (Zl, Zp), uso privado (Co), nao atribuido (Cn) e os espacos que nao sao o
+  # ASCII (Zs). Os que o inspect ja escapou chegam aqui como texto, sem casar.
+  ESCONDIDOS = /[\p{Cf}\p{Zl}\p{Zp}\p{Co}\p{Cn}]|(?! )\p{Zs}/
+
+  def self.escapar(valor)
+    valor.inspect.gsub(ESCONDIDOS) do |c|
+      ponto = c.ord
+      ponto > 0xFFFF ? format("\\u{%X}", ponto) : format("\\u%04X", ponto)
+    end
+  end
+
   def self.registrar(rotulo, campo, valor)
     return unless valor.is_a?(String)
 
     existe = yield(valor)
-    Rails.logger.info("#{rotulo}: #{campo}=#{valor.first(LIMITE).inspect} conta=#{existe ? "existe" : "nao existe"}")
+    Rails.logger.info("#{rotulo}: #{campo}=#{escapar(valor.first(LIMITE))} conta=#{existe ? "existe" : "nao existe"}")
   end
 end
 

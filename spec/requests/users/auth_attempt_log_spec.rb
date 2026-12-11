@@ -556,4 +556,48 @@ RSpec.describe "Registro do valor tentado no login que falha e nos formularios d
       controle_gera_a_linha
     end
   end
+
+  # O inspect escapa quebra de linha e controle, mas deixa crus os invisiveis e
+  # os de direcao do texto, que mudam o que o administrador le no log.
+  describe "valor com caractere que nao se ve" do
+    {
+      "U+200B (formato)" => ["\u200B", "\\u200B"],
+      "U+202E (direcao do texto)" => ["\u202E", "\\u202E"],
+      "U+2028 (separador de linha)" => ["\u2028", "\\u2028"],
+      "U+00A0 (espaco que nao e o ASCII)" => ["\u00A0", "\\u00A0"],
+      "U+E000 (uso privado)" => ["\uE000", "\\uE000"],
+      "U+0378 (nao atribuido)" => ["\u0378", "\\u0378"],
+      "U+F0000 (uso privado, fora do plano basico)" => ["\u{F0000}", "\\u{F0000}"],
+    }.each do |nome, (cru, escapado)|
+      it "caso 3, linha 2: escapa #{nome} no login" do
+        entrar("a#{cru}b@log.test", "errada")
+
+        expect(linhas).to eq([%(Login falhou: login="a#{escapado}b@log.test" conta=nao existe)])
+      end
+    end
+
+    it "caso 3, linha 2: deixa acento, cedilha e emoji como vieram e escapa o LF" do
+      entrar("a\u00E7\u{1F600}\nb@log.test", "errada")
+
+      expect(linhas).to eq([%(Login falhou: login="a\u00E7\u{1F600}\\nb@log.test" conta=nao existe)])
+    end
+
+    {
+      "recuperacao de senha" => ["/users/password", "Recuperacao de senha pedida"],
+      "reenvio de confirmacao" => ["/users/confirmation", "Confirmacao pedida"],
+      "reenvio de desbloqueio" => ["/users/unlock", "Desbloqueio pedido"],
+    }.each do |fluxo, (caminho, rotulo)|
+      it "caso 3, linha 7: escapa U+200B e U+202E em #{fluxo}" do
+        post caminho, params: { user: { email: "a\u200Bb\u202E@log.test" } }
+
+        expect(linhas).to eq([%(#{rotulo}: email="a\\u200Bb\\u202E@log.test" conta=nao existe)])
+      end
+
+      it "caso 3, linha 7: deixa acento e emoji como vieram em #{fluxo}" do
+        post caminho, params: { user: { email: "\u00E7\u{1F600}@log.test" } }
+
+        expect(linhas).to eq([%(#{rotulo}: email="\u00E7\u{1F600}@log.test" conta=nao existe)])
+      end
+    end
+  end
 end
