@@ -232,7 +232,7 @@ RSpec.describe "Login e bloqueio da conta", type: :request do
       expect(response).to have_http_status(:ok)
     end
 
-    it "controle, linha 4: o POST de login com a senha errada e a conta bloqueada continua com a mensagem comum" do
+    it "controle, linha 4: sem o cookie, o POST de login com a senha errada e a conta bloqueada continua com a mensagem comum" do
       cookies.delete("remember_user_token")
       bloquear
 
@@ -241,7 +241,7 @@ RSpec.describe "Login e bloqueio da conta", type: :request do
       falhou_sem_entrar
     end
 
-    it "controle, linha 5: o POST de login com a senha certa e a conta bloqueada continua com a mensagem comum" do
+    it "controle, linha 5: sem o cookie, o POST de login com a senha certa e a conta bloqueada continua com a mensagem comum" do
       cookies.delete("remember_user_token")
       bloquear
 

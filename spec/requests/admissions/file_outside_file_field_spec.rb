@@ -23,6 +23,10 @@ RSpec.describe "Arquivo enviado fora de campo de arquivo", type: :request do
   # distinguir qual dos dois ficou.
   CONTEUDO_NOVO = "\nnovo".b
 
+  after(:each) do
+    @temporarios&.each(&:close!)
+  end
+
   def arquivo(nome = "user.png", novo: false)
     caminho = Rails.root.join("spec/fixtures/user.png")
     if novo
