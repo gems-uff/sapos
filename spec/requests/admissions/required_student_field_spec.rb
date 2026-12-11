@@ -78,39 +78,96 @@ RSpec.describe "Admissions required student field", type: :request do
     }.not_to change { Admissions::AdmissionApplication.count }
   end
 
-  # O prejuizo relatado na #604: recusada a submissao, os anexos que o candidato
-  # ja tinha escolhido voltam vazios e precisam ser reenviados um a um.
-  #
-  # Este exemplo passa dos dois lados da correcao, de proposito. Repassar o
-  # required apenas evita que se chegue ate aqui por um campo em branco --
-  # qualquer outro erro de validacao continua descartando os anexos. E o que a
-  # #604 ainda pede, e o que este exemplo mantem a vista.
-  it "discards an already uploaded file when the submission is refused" do
+  def processo_com_comprovante(obrigatorio: false)
     processo = processo_local_de_expedicao
-    template = processo.form_template
-    campo = template.fields.first
-    campo_arquivo = FactoryBot.create(
-      :form_field, form_template: template, name: "Comprovante",
-      field_type: Admissions::FormField::FILE
+    campo = processo.form_template.fields.first
+    arquivo = FactoryBot.create(
+      :form_field, form_template: processo.form_template, name: "Comprovante",
+      field_type: Admissions::FormField::FILE,
+      configuration: { required: obrigatorio }.to_json
     )
-
-    submete(processo, campo, "", arquivo: campo_arquivo)
-
-    expect(response.body).to include(
-      I18n.t("admissions.apply.edit.upload_notice")
-    )
-    expect(response.body).not_to include("zz_comprovante")
+    [processo, campo, arquivo]
   end
 
-  def submete(processo, campo, valor, arquivo: nil)
+  def input_de_arquivo
+    Nokogiri::HTML(response.body).at_css("input[type=file]")
+  end
+
+  def cache_do_anexo
+    Nokogiri::HTML(response.body)
+      .at_css("input[type=hidden][name$='[file_cache]']")&.[]("value")
+  end
+
+  it "keeps an already uploaded file when the submission is refused" do
+    processo, campo, arquivo = processo_com_comprovante
+
+    expect { submete(processo, campo, "", arquivo:, envia: "zz_comprovante.png") }
+      .not_to change { Admissions::AdmissionApplication.count }
+
+    expect(cache_do_anexo).to be_present
+    expect(cache_do_anexo).to end_with("zz_comprovante.png")
+    expect(response.body).not_to include(
+      I18n.t("admissions.apply.edit.refused_files_notice"))
+  end
+
+  it "shows a retained file by name, without a download link" do
+    processo, campo, arquivo = processo_com_comprovante
+    submete(processo, campo, "", arquivo:, envia: "zz_comprovante.png")
+
+    controles = Nokogiri::HTML(response.body).at_css(".carrierwave_controls")
+    expect(controles.at_css("a[href^='/files/']")).to be_nil
+    expect(controles.text).to include("zz_comprovante.png")
+  end
+
+  it "stores the retained file when the corrected form is sent without it" do
+    processo, campo, arquivo = processo_com_comprovante
+    submete(processo, campo, "", arquivo:, envia: "zz_comprovante.png")
+    cache = cache_do_anexo
+    expect(cache).to be_present
+
+    expect { submete(processo, campo, "Rio", arquivo:, cache:) }
+      .to change { Admissions::AdmissionApplication.count }.by(1)
+    anexo = Admissions::AdmissionApplication.last.filled_form.fields
+      .find { |f| f.form_field_id == arquivo.id }
+    expect(anexo.file).to be_present
+    expect(anexo.file.file.filename).to eq "zz_comprovante.png"
+  end
+
+  it "prefers the file sent now over the retained one" do
+    processo, campo, arquivo = processo_com_comprovante
+    submete(processo, campo, "", arquivo:, envia: "zz_antigo.png")
+    cache = cache_do_anexo
+    expect(cache).to be_present
+
+    submete(processo, campo, "Rio", arquivo:, cache:, envia: "zz_novo.png", extra: "\0")
+    anexo = Admissions::AdmissionApplication.last.filled_form.fields
+      .find { |f| f.form_field_id == arquivo.id }
+    expect(anexo.file.file.filename).to eq "zz_novo.png"
+  end
+
+  it "does not keep a file refused for its extension" do
+    processo, campo, arquivo = processo_com_comprovante
+
+    submete(processo, campo, "Rio", arquivo:, envia: "zz_comprovante.exe")
+
+    expect(cache_do_anexo).to be_nil
+    expect(response.body).to include("Comprovante")
+    expect(response.body).to include(
+      I18n.t("admissions.apply.edit.refused_files_notice"))
+  end
+
+  def submete(processo, campo, valor, arquivo: nil, envia: nil, cache: nil, extra: "", remover: false)
     campos = { "0" => { form_field_id: campo.id, value: valor } }
     if arquivo
-      caminho = File.join(Dir.mktmpdir, "zz_comprovante.png")
-      FileUtils.cp(Rails.root.join("spec", "fixtures", "user.png"), caminho)
-      campos["1"] = {
-        form_field_id: arquivo.id,
-        file: Rack::Test::UploadedFile.new(caminho, "image/png")
-      }
+      entrada = { form_field_id: arquivo.id }
+      if envia
+        caminho = File.join(Dir.mktmpdir, envia)
+        File.binwrite(caminho, File.binread(Rails.root.join("spec", "fixtures", "user.png")) + extra)
+        entrada[:file] = Rack::Test::UploadedFile.new(caminho, "image/png")
+      end
+      entrada[:file_cache] = cache if cache
+      entrada[:remove_file] = "true" if remover
+      campos["1"] = entrada
     end
     post admission_apply_index_path(admission_id: processo.simple_id), params: {
       commit: "Enviar inscrição",
@@ -118,10 +175,70 @@ RSpec.describe "Admissions required student field", type: :request do
         name: "ZZ-TESTE Candidato", email: "zzteste@ic.uff.br",
         filled_form_attributes: {
           form_template_id: processo.form_template.id,
-          enable_submission: "1",
-          fields_attributes: campos
+          enable_submission: "1", fields_attributes: campos
         }
       }
     }
+  end
+
+  [
+    "1700000000-123456789012345-0001-0001/nada.png",
+    "../../etc/passwd"
+  ].each do |falso|
+    it "ignores a file_cache that is not a stored file (#{falso})" do
+      processo, campo, arquivo = processo_com_comprovante
+
+      submete(processo, campo, "Rio", arquivo:, cache: falso)
+
+      expect(response).to have_http_status(:found)
+      anexo = Admissions::AdmissionApplication.last.filled_form.fields
+        .find { |f| f.form_field_id == arquivo.id }
+      expect(anexo.file).to be_blank
+    end
+  end
+
+  it "does not keep a photo refused for its extension" do
+    processo, campo, _ = processo_com_comprovante
+    foto = FactoryBot.create(
+      :form_field, form_template: processo.form_template, name: "Foto",
+      field_type: Admissions::FormField::STUDENT_FIELD,
+      configuration: { field: "photo" }.to_json
+    )
+
+    submete(processo, campo, "Rio", arquivo: foto, envia: "zz_foto.exe")
+
+    expect(cache_do_anexo).to be_nil
+  end
+
+  it "drops the retained file when the candidate removes it" do
+    processo, campo, arquivo = processo_com_comprovante
+    submete(processo, campo, "", arquivo:, envia: "zz_comprovante.png")
+    cache = cache_do_anexo
+    expect(cache).to be_present
+
+    expect { submete(processo, campo, "Rio", arquivo:, cache:, remover: true) }
+      .to change { Admissions::AdmissionApplication.count }.by(1)
+    anexo = Admissions::AdmissionApplication.last.filled_form.fields
+      .find { |f| f.form_field_id == arquivo.id }
+    expect(anexo.file).to be_blank
+  end
+
+  it "keeps a required file input required when nothing was sent" do
+    processo, campo, arquivo = processo_com_comprovante(obrigatorio: true)
+
+    submete(processo, campo, "", arquivo:)
+
+    expect(input_de_arquivo["required"]).to be_present
+  end
+
+  it "does not require the browser to resend a retained required file" do
+    processo, campo, arquivo = processo_com_comprovante(obrigatorio: true)
+    submete(processo, campo, "", arquivo:, envia: "zz_comprovante.png")
+    cache = cache_do_anexo
+    expect(cache).to be_present
+    expect(input_de_arquivo["required"]).to be_nil
+
+    expect { submete(processo, campo, "Rio", arquivo:, cache:) }
+      .to change { Admissions::AdmissionApplication.count }.by(1)
   end
 end

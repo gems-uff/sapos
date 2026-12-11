@@ -38,20 +38,14 @@
                   <li><%= flash[:alert] %></li>
                 <% end %>
                 <% @admission_application.errors.each do |error| %>
-                  <li>
-                    <% if error.attribute.start_with? "filled_form.fields" %>
-                      <%= error.message %>
-                    <% else %>
-                      <%= error.full_message %></li>
-                    <% end %>
-                  </li>
-                  <% if @show_reupload_files_notice %>
                     <li>
-                      <%= t "admissions.apply.edit.upload_notice" %>
+                      <%= error.attribute.start_with?("filled_form.fields") ? error.message : error.full_message %>
                     </li>
-                  <% end %>
                 <% end %>
               </ul>
+              <% if @show_reupload_files_notice %>
+                <p class="reupload-notice"><%= t "admissions.apply.edit.refused_files_notice" %></p>
+              <% end %>
             </div>
           <% end %>
         </div>

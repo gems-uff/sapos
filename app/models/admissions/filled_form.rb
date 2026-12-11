@@ -48,9 +48,31 @@ class Admissions::FilledForm < ActiveRecord::Base
   # de cada campo, so no formato que a tela manda (nested_entries).
   def self.submitted_fields(entries)
     nested_entries(entries).map do |entry|
+      entry = entry.except(:file_cache) if entry[:file].present? ||
+        !cached_file?(entry[:file_cache])
       next entry unless entry.key?(:scholarities_attributes)
       entry.merge(scholarities_attributes: nested_entries(entry[:scholarities_attributes]))
     end
+  end
+
+  def erase_refused_file_fields
+    self.fields.select do |field|
+      next false if field.form_field.nil? || !field.form_field.is_file_field?
+      next false if field.file.blank? || field.errors.blank?
+
+      field.persisted? ? field.reload : (field.file = nil)
+      true
+    end
+  end
+
+  def self.cached_file?(cache_name)
+    return false if cache_name.blank?
+
+    uploader = FormFileUploader.new
+    uploader.retrieve_from_cache!(cache_name)
+    uploader.file.present? && uploader.file.exists?
+  rescue CarrierWave::InvalidParameter
+    false
   end
 
   def to_label

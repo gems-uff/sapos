@@ -95,6 +95,62 @@ RSpec.describe "Carta de recomendacao pela rota publica", type: :request do
     expect(carta.filled_form.is_filled).to be(true)
   end
 
+  describe "anexo retido quando a carta e recusada" do
+      before(:each) do
+        @campo_arquivo = FactoryBot.create(
+          :form_field, form_template: @letter_template, name: "Documento",
+          field_type: Admissions::FormField::FILE
+        )
+      end
+
+      def enviar_com_anexo(valor, envia: nil, cache: nil)
+        entrada = { form_field_id: @campo_arquivo.id }
+        if envia
+          caminho = File.join(Dir.mktmpdir, envia)
+          FileUtils.cp(Rails.root.join("spec", "fixtures", "user.png"), caminho)
+          entrada[:file] = Rack::Test::UploadedFile.new(caminho, "image/png")
+        end
+        entrada[:file_cache] = cache if cache
+        put carta_path, params: {
+          record: {
+            name: @carta.name, email: @carta.email,
+            filled_form_attributes: {
+              id: @carta.filled_form.id, enable_submission: "1",
+              fields_attributes: {
+                "0" => { form_field_id: @campo.id, value: valor },
+                "1" => entrada,
+              },
+            },
+          },
+        }
+      end
+
+      def cache_do_anexo
+        Nokogiri::HTML(response.body)
+          .at_css("input[type=hidden][name$='[file_cache]']")&.[]("value")
+      end
+
+      it "devolve o anexo retido quando a carta e recusada" do
+        enviar_com_anexo("", envia: "zz_carta.png")
+
+        expect(@carta.reload.filled_form.is_filled).to be(false)
+        expect(cache_do_anexo).to end_with("zz_carta.png")
+      end
+
+      it "grava a carta reenviada so com a referencia ao anexo retido" do
+        enviar_com_anexo("", envia: "zz_carta.png")
+        cache = cache_do_anexo
+        expect(cache).to be_present
+
+        enviar_com_anexo("Recomendo", cache:)
+
+        expect(response).to redirect_to(admissions_path)
+        anexo = @carta.reload.filled_form.fields
+          .find { |f| f.form_field_id == @campo_arquivo.id }
+        expect(anexo.file.file.filename).to eq "zz_carta.png"
+      end
+    end
+
   # O que a tela manda e sempre o formulario da carta, com os campos dela. O
   # que chega de outro jeito nao veio da tela: nao pode virar pagina de erro
   # nem carta dada como enviada.

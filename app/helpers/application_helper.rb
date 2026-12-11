@@ -170,6 +170,9 @@ module ApplicationHelper
     record = options[:object]
     carrierwave = record.send(column.name.to_s)
     content = get_column_value(record, column) if carrierwave.file.present?
+    if content && carrierwave.cached?
+      content = carrierwave.file.filename
+    end
     active_scaffold_file_with_content(column, options, content, "remove_", "carrierwave_controls") do
       cache_field_options = {
       name: options[:name].gsub(/\[#{column.name}\]$/, "[#{column.name}_cache]"),

@@ -153,11 +153,8 @@ class Admissions::ApplyController < Admissions::ProcessBaseController
       end
       @admission_application.filled_form.is_filled = was_filled
       prepare_admission_application_fields
-      @show_reupload_files_notice = @admission_application
-        .filled_form.form_template.has_file_fields?
-      if @show_reupload_files_notice
-        @admission_application.filled_form.erase_non_filled_file_fields
-      end
+      discarded = @admission_application.filled_form.erase_refused_file_fields
+      @show_reupload_files_notice = discarded.any?
       render :edit
     end
   end
