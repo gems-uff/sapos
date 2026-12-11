@@ -61,12 +61,16 @@ module AuthAttemptLog
     atributos.is_a?(Hash) ? atributos["email"] : nil
   end
 
-  # O inspect escapa quebra de linha e controle, mas deixa crus os invisiveis e
-  # os de direcao do texto, com que o valor tentado pode esconder ou reordenar o
-  # que o administrador le: formato (Cf), separadores de linha e de paragrafo
-  # (Zl, Zp), uso privado (Co), nao atribuido (Cn) e os espacos que nao sao o
-  # ASCII (Zs). Os que o inspect ja escapou chegam aqui como texto, sem casar.
-  ESCONDIDOS = /[\p{Cf}\p{Zl}\p{Zp}\p{Co}\p{Cn}]|(?! )\p{Zs}/
+  # O inspect escapa quebra de linha, controle, separadores de linha e de
+  # paragrafo e nao atribuidos, mas deixa crus os invisiveis e os de direcao do
+  # texto, com que o valor tentado pode esconder ou reordenar o que o
+  # administrador le: formato (Cf), uso privado (Co), os espacos que nao sao o
+  # ASCII (Zs), os que o Unicode marca para nao aparecer
+  # (Default_Ignorable_Code_Point: preenchimentos do hangul, seletores de
+  # variacao, inclusive o do emoji) e o braille vazio, que tem desenho em branco.
+  # Zl, Zp e Cn ficam como garantia; os que o inspect ja escapou chegam aqui
+  # como texto, sem casar.
+  ESCONDIDOS = /[\p{Cf}\p{Zl}\p{Zp}\p{Co}\p{Cn}\p{Default_Ignorable_Code_Point}\u2800]|(?! )\p{Zs}/
 
   def self.escapar(valor)
     valor.inspect.gsub(ESCONDIDOS) do |c|

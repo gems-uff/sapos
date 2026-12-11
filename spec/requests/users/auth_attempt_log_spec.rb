@@ -559,17 +559,28 @@ RSpec.describe "Registro do valor tentado no login que falha e nos formularios d
     end
   end
 
-  # O inspect escapa quebra de linha e controle, mas deixa crus os invisiveis e
-  # os de direcao do texto, que mudam o que o administrador le no log.
+  # O inspect escapa quebra de linha, controle, separadores de linha e nao
+  # atribuidos, mas deixa crus os invisiveis e os de direcao do texto, que mudam
+  # o que o administrador le no log.
   describe "valor com caractere que nao se ve" do
     {
       "U+200B (formato)" => ["\u200B", "\\u200B"],
       "U+202E (direcao do texto)" => ["\u202E", "\\u202E"],
-      "U+2028 (separador de linha)" => ["\u2028", "\\u2028"],
       "U+00A0 (espaco que nao e o ASCII)" => ["\u00A0", "\\u00A0"],
       "U+E000 (uso privado)" => ["\uE000", "\\uE000"],
-      "U+0378 (nao atribuido)" => ["\u0378", "\\u0378"],
       "U+F0000 (uso privado, fora do plano basico)" => ["\u{F0000}", "\\u{F0000}"],
+      "U+3164 (preenchimento do hangul)" => ["\u3164", "\\u3164"],
+      "U+FFA0 (preenchimento do hangul, meia largura)" => ["\uFFA0", "\\uFFA0"],
+      "U+115F (preenchimento inicial do hangul)" => ["\u115F", "\\u115F"],
+      "U+1160 (preenchimento medial do hangul)" => ["\u1160", "\\u1160"],
+      "U+034F (combinador que nao se ve)" => ["\u034F", "\\u034F"],
+      "U+17B4 (vogal khmer que nao se ve)" => ["\u17B4", "\\u17B4"],
+      "U+FE0F (seletor de variacao)" => ["\uFE0F", "\\uFE0F"],
+      "U+E0100 (seletor de variacao, fora do plano basico)" => ["\u{E0100}", "\\u{E0100}"],
+      "U+2800 (braille vazio)" => ["\u2800", "\\u2800"],
+      # Controles: o inspect ja escapa estes, e eles seguem escapados.
+      "U+2028 (separador de linha, controle)" => ["\u2028", "\\u2028"],
+      "U+0378 (nao atribuido, controle)" => ["\u0378", "\\u0378"],
     }.each do |nome, (cru, escapado)|
       it "caso 3, linha 2: escapa #{nome} no login" do
         entrar("a#{cru}b@log.test", "errada")
@@ -582,6 +593,14 @@ RSpec.describe "Registro do valor tentado no login que falha e nos formularios d
       entrar("a\u00E7\u{1F600}\nb@log.test", "errada")
 
       expect(linhas).to eq([%(Login falhou: login="a\u00E7\u{1F600}\\nb@log.test" conta=nao existe)])
+    end
+
+    # O seletor de variacao do emoji tambem e um caractere que nao se ve: o
+    # coracao vermelho sai como o coracao seguido do seletor escapado.
+    it "caso 3, linha 2: escapa o seletor de variacao do emoji" do
+      entrar("a\u2764\uFE0Fb@log.test", "errada")
+
+      expect(linhas).to eq([%(Login falhou: login="a\u2764\\uFE0Fb@log.test" conta=nao existe)])
     end
 
     {
