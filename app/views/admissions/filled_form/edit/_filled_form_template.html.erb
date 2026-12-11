@@ -31,6 +31,7 @@
 </script>
 
 <div style="display: none;" class="filled-form-html-id"><%= filled_class %></div>
+<% submission_enabled = filled_form.object.enable_submission == "1" %>
 <% if can_disable_submission %>
   <li class="form-element">
     <dl>
@@ -39,7 +40,7 @@
           for: "#{filled_class}-toggle",
           title: "Habilita parte do formulário com suas validações e resolução de pendências para esta submissão" %>
       </dt>
-      <dd> <%= filled_form.check_box :enable_submission, checked: false, autocomplete: "off",
+      <dd> <%= filled_form.check_box :enable_submission, checked: submission_enabled, autocomplete: "off",
         class: "filled-form-toggle", data: { filled_class: }, id: "#{filled_class}-toggle" %> </dd>
     </dl>
   </li>
@@ -47,7 +48,7 @@
   <%= filled_form.hidden_field :enable_submission, value: "1" %>
 <% end %>
 <% if can_disable_submission %>
-  <fieldset id="<%= filled_class %>-fieldset" class="filled-form-fieldset" disabled>
+  <fieldset id="<%= filled_class %>-fieldset" class="filled-form-fieldset" <%= "disabled" unless submission_enabled %>>
 <% end %>
 <% groups.each do |gfield, gtag, fields| %>
   <% if gfield.present? %>

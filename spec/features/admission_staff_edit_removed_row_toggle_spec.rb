@@ -167,40 +167,41 @@ RSpec.describe "Edição da candidatura pela equipe: linha removida e o Habilita
       end
 
       # Controle de E1 a E3: o cenario da recusa monta.
-      it "controle: sem remover, a recusa devolve as duas formações na tela, com o formulário desligado" do
+      it "controle: sem remover, a recusa devolve as duas formações na tela, com o formulário ligado" do
         recusar
-        expect(caixa).not_to be_checked
+        expect(caixa).to be_checked
         expect_visivel("UFF")
         expect_visivel("UFRJ")
       end
 
-      it "E1: a formação removida aparece depois da recusa; o reenvio sem religar a mantém no banco" do
+      it "E1: a formação removida segue escondida depois da recusa; o reenvio sem religar a apaga" do
         remover("UFF")
         recusar
-        expect(caixa).not_to be_checked
-        expect_visivel("UFF")
-        reenviar
-        expect(existe?(@removida)).to be true
-      end
-
-      it "E2: depois da recusa, religado o formulário, a formação removida some e o reenvio a apaga" do
-        remover("UFF")
-        recusar
-        expect_visivel("UFF")
-        within(edit_div) { check habilitar_rotulo }
+        expect(caixa).to be_checked
         expect_escondida("UFF")
+        expect_visivel("UFRJ")
         reenviar
         expect(existe?(@removida)).to be false
         expect(existe?(@mantida)).to be true
       end
 
-      it "E3: depois da recusa, religado e desligado de novo, a formação removida volta a aparecer" do
+      it "E2: depois da recusa, desligado o formulário, a formação removida volta e o reenvio a mantém" do
         remover("UFF")
         recusar
-        within(edit_div) { check habilitar_rotulo }
         expect_escondida("UFF")
         within(edit_div) { uncheck habilitar_rotulo }
         expect_visivel("UFF")
+        reenviar
+        expect(existe?(@removida)).to be true
+      end
+
+      it "E3: depois da recusa, desligado e religado de novo, a formação removida volta a ficar escondida" do
+        remover("UFF")
+        recusar
+        within(edit_div) { uncheck habilitar_rotulo }
+        expect_visivel("UFF")
+        within(edit_div) { check habilitar_rotulo }
+        expect_escondida("UFF")
       end
 
       # Controle de E4: o cenario sem recusa monta.

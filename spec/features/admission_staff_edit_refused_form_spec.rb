@@ -74,7 +74,7 @@ RSpec.describe "Edição da candidatura pela equipe: formulário devolvido pela 
       expect(apelido_gravado).to eq "Aninha"
     end
 
-    it "o formulário devolvido mostra o que foi digitado e continua ligado", pending: "issue #791" do
+    it "o formulário devolvido mostra o que foi digitado e continua ligado" do
       editar_e_ser_recusado
       within(edit_div) do
         expect(page).to have_field("Apelido", with: "Aninha", disabled: :all)
@@ -82,7 +82,7 @@ RSpec.describe "Edição da candidatura pela equipe: formulário devolvido pela 
       end
     end
 
-    it "sem religar, o reenvio grava o que a tela mostra", pending: "issue #791" do
+    it "sem religar, o reenvio grava o que a tela mostra" do
       editar_e_ser_recusado
       within(edit_div) { expect(page).to have_field("Apelido", with: "Aninha", disabled: :all) }
       atualizar
@@ -112,5 +112,27 @@ RSpec.describe "Edição da candidatura pela equipe: formulário devolvido pela 
     end
 
     include_examples "reenvio depois da recusa"
+  end
+  context "em página inteira, com formulário compartilhado da fase" do
+    before(:each) do
+      compartilhado = create_admission_template("Avaliacao da fase", { "Parecer" => Admissions::FormField::STRING })
+      @phase.update!(shared_form: compartilhado)
+      visit edit_admission_application_path(@application, override: true)
+    end
+
+    it "a caixa da fase volta ligada e o reenvio sem religar grava o Parecer" do
+      expect(page).to have_selector(edit_div)
+      corpo = find("h5", text: "Fase 1 (Compartilhado)").find(:xpath, "following-sibling::*[1]", visible: :all)
+      within(corpo) { check habilitar_rotulo }
+      within(corpo) { fill_in "Parecer", with: "Bom" }
+      find("#{edit_div} input[name='record[email]']").set("bia@example.com")
+      atualizar
+      expect(page).to have_content("Email já existe")
+      find("#{edit_div} input[name='record[email]']").set("ana2@example.com")
+      within(corpo) { expect(page).to have_checked_field(habilitar_rotulo) }
+      atualizar
+      expect(page).to have_no_selector(edit_div)
+      expect(@application.reload.results.first.filled_form.fields.first.value).to eq "Bom"
+    end
   end
 end

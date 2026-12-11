@@ -181,18 +181,13 @@ RSpec.describe "Edição da candidatura pela equipe: sequências com a linha rem
         expect(page).to have_css(pedido, visible: true)
       end
 
-      it "recusa com duas formações e o pedido removidos: liga, desliga, liga e reenvia" do
+      it "recusa com duas formações e o pedido removidos: volta ligado; desliga, liga e reenvia" do
         preparar(apelido: "Aninha")
         remover("UFF")
         remover("PUC")
         within(edit_div) { find(".remove-letter a").click }
         expect(page).to have_no_css(pedido, visible: true)
         recusar
-        expect_visivel("UFF")
-        expect_visivel("PUC")
-        expect_visivel("UFRJ")
-        expect(page).to have_no_css(pedido, visible: true)
-        ligar
         expect_escondida("UFF")
         expect_escondida("PUC")
         expect_visivel("UFRJ")
@@ -200,8 +195,11 @@ RSpec.describe "Edição da candidatura pela equipe: sequências com a linha rem
         desligar
         expect_visivel("UFF")
         expect_visivel("PUC")
+        expect_visivel("UFRJ")
         expect(page).to have_no_css(pedido, visible: true)
         ligar
+        expect_escondida("UFF")
+        expect_escondida("PUC")
         reenviar
         expect(existe?(@uff)).to be false
         expect(existe?(@puc)).to be false
