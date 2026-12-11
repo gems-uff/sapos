@@ -84,6 +84,18 @@ Carregue com `set -a; source ~/.sapos_staging_env; set +a` antes de cada script.
 A ordem importa: escrita muda o que a captura enxerga, então cada lado escreve
 **antes** de ser fotografado, nunca entre as duas fotos.
 
+0. **Levante o roteiro das issues da rodada.** As issues e os PRs que a
+   versão nova traz estão nos commits entre as duas versões (`git log
+   <antes>..<depois> --format='%h %s%n%b' | grep -oE '#[0-9]+' | sort -u`;
+   trabalho de vulnerabilidade não tem número, e o roteiro dele sai do
+   diff). Separe as atendidas das só citadas e leia cada atendida inteira,
+   corpo e comentários, e o PR dela: quem a fechou costuma deixar ali o
+   que a homologação precisa exercitar (papel, tela, dado, pergunta sobre
+   o lado antigo). Cada item desse roteiro entra na rodada **nos dois
+   lados**: junto da passada de escrita (passos 2 e 6) se escreve e se
+   desfaz, no passo 4 se não se desfaz. O passo termina com cada issue
+   atendida listada no relatório com o roteiro dela, ou com "sem roteiro";
+   item que a rodada não alcança fica lá como não medido, com o motivo.
 1. **Deploy da versão atual de produção** em homologação.
 2. **Passada de escrita no lado "antes"** — ver "Passada de escrita". Os scripts
    se limpam sozinhos, então o lado volta ao estado em que começou.
