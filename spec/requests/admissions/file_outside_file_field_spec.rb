@@ -18,9 +18,25 @@ RSpec.describe "Arquivo enviado fora de campo de arquivo", type: :request do
     allow(ExceptionNotifier).to receive(:notify_exception)
   end
 
-  def arquivo(nome = "user.png")
-    Rack::Test::UploadedFile.new(Rails.root.join("spec/fixtures/user.png"), "image/png",
-      original_filename: nome.dup)
+  # O identificador gravado e o hash do conteudo: dois envios com o mesmo
+  # conteudo saem iguais, entao o arquivo "novo" leva bytes a mais para o exemplo
+  # distinguir qual dos dois ficou.
+  CONTEUDO_NOVO = "\nnovo".b
+
+  def arquivo(nome = "user.png", novo: false)
+    caminho = Rails.root.join("spec/fixtures/user.png")
+    if novo
+      @temporarios ||= []
+      @temporarios << Tempfile.new(["novo", ".png"], binmode: true)
+      @temporarios.last.write(File.binread(caminho) + CONTEUDO_NOVO)
+      @temporarios.last.flush
+      caminho = @temporarios.last.path
+    end
+    Rack::Test::UploadedFile.new(caminho, "image/png", original_filename: nome.dup)
+  end
+
+  def identificador_do_novo
+    "#{Digest::MD5.hexdigest(File.binread(Rails.root.join("spec/fixtures/user.png")) + CONTEUDO_NOVO)}.png"
   end
 
   def campo(formulario, nome)
@@ -35,7 +51,7 @@ RSpec.describe "Arquivo enviado fora de campo de arquivo", type: :request do
   def entrada(formulario, nome, remove_file: nil, nome_do_arquivo: "user.png", anexo_junto: false)
     atributos = { id: campo(formulario, nome).id, value: "" }
     atributos[:remove_file] = remove_file if remove_file
-    linhas = { "0" => atributos.merge(file: arquivo(nome_do_arquivo)) }
+    linhas = { "0" => atributos.merge(file: arquivo(nome_do_arquivo, novo: nome_do_arquivo == "novo.png")) }
     linhas["1"] = { id: campo(formulario, "Anexo").id, value: "", file: arquivo("user.png") } if anexo_junto
     linhas
   end
@@ -82,6 +98,7 @@ RSpec.describe "Arquivo enviado fora de campo de arquivo", type: :request do
       enviar("Apelido", nome_do_arquivo: "novo.png")
 
       expect(campo(formulario, "Apelido").file.identifier).to eq(antigo)
+      expect(campo(formulario, "Apelido").file.identifier).not_to eq(identificador_do_novo)
       expect(resposta_html).to include(mensagem)
     end
 
@@ -91,6 +108,7 @@ RSpec.describe "Arquivo enviado fora de campo de arquivo", type: :request do
       enviar("Apelido", remove_file: "1", nome_do_arquivo: "novo.png")
 
       expect(campo(formulario, "Apelido").file.identifier).to eq(antigo)
+      expect(campo(formulario, "Apelido").file.identifier).not_to eq(identificador_do_novo)
       expect(resposta_html).to include(mensagem)
     end
 

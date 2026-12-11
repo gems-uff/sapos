@@ -271,14 +271,20 @@ RSpec.describe Admissions::FilledFormField, "arquivo fora de campo de arquivo", 
   end
 
   describe "caso 4, linha 2: cada metade da conferencia do arquivo novo" do
-    it "recusa o arquivo que so esta no cache (file_cache atribuido direto)" do
+    # Em linha ja gravada, so o file_cache (sem a coluna) com remove_file nao
+    # altera nada para o Rails: a conferencia depende do changed_for_autosave?.
+    it "recusa o arquivo que so esta no cache (file_cache atribuido direto), pelo autosave" do
       cache = novo(Admissions::FormField::FILE).file_cache
       expect(cache).to be_present
       formulario, form_field = campo(Admissions::FormField::STRING)
-      linha = described_class.new(filled_form: formulario, form_field: form_field, value: nil)
+      gravada = FactoryBot.create(:filled_form_field, filled_form: formulario, form_field: form_field, value: "")
+      linha = described_class.find(gravada.id)
 
+      linha.assign_attributes(remove_file: "1")
       linha.file_cache = cache
 
+      expect(linha.changed?).to be(false)
+      expect(linha.changed_for_autosave?).to be(true)
       expect(linha).not_to be_valid
       expect(linha.errors.full_messages.join).to include(mensagem)
     end

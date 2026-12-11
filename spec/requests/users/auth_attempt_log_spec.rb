@@ -21,8 +21,10 @@ RSpec.describe "Registro do valor tentado no login que falha e nos formularios d
     Rails.logger.level = Logger::INFO
   end
 
+  # So repoe o que o before chegou a guardar: se ele falhou antes, repor
+  # deixaria o Rails.logger nil para os grupos seguintes.
   after(:each) do
-    Rails.logger = @logger_original
+    Rails.logger = @logger_original if @logger_original
   end
 
   def linhas

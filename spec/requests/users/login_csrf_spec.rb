@@ -20,8 +20,10 @@ RSpec.describe "Login com token CSRF invalido", type: :request do
     Rails.logger.level = Logger::INFO
   end
 
+  # So repoe o que o before chegou a guardar: se ele falhou antes, repor
+  # deixaria o Rails.logger nil para os grupos seguintes.
   after(:each) do
-    Rails.logger = @logger_original
+    Rails.logger = @logger_original if @logger_original
   end
 
   def com_csrf_ligado
@@ -160,7 +162,9 @@ RSpec.describe "Login com token CSRF invalido", type: :request do
 
     dados = nil
     allow(ExceptionNotifier).to receive(:notify_exception) { |_e, opts| dados = opts[:data] }
-    com_csrf_ligado { delete "/users/sign_out", params: { authenticity_token: "forjado" } }
+    # O logout de verdade é GET (sign_out_via) e o Rails não confere o token em
+    # GET; o POST interno é a requisição recusada que leva a sessão do usuário.
+    com_csrf_ligado { post "/students", params: { authenticity_token: "forjado" } }
 
     expect(dados).to include(user_id: @usuario.id)
     expect(logado?).to be(true)

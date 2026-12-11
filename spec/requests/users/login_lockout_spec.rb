@@ -147,7 +147,7 @@ RSpec.describe "Login e bloqueio da conta", type: :request do
     expect(destinatarios).to be_empty
   end
 
-  describe "caso 2, linha 8: convidada, convite nao aceito" do
+  describe "caso 2, linha 8: convidada, convite não aceito" do
     before(:each) do
       @usuario.update_columns(invitation_token: "convite-pendente", invitation_created_at: Time.current)
     end

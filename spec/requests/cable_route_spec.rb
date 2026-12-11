@@ -17,16 +17,14 @@ RSpec.describe "Rota do Action Cable", type: :request do
     Rails.application.env_config["action_dispatch.show_exceptions"] = original
   end
 
-  it "caso 6: GET /cable recebe 404" do
-    get "/cable"
-    expect(response).to have_http_status(404)
-  end
-
-  it "caso 6: GET /cable com o pedido de websocket também recebe 404" do
-    cabecalhos = { "Connection" => "Upgrade", "Upgrade" => "websocket",
+  # O servidor do Action Cable devolve 404 a quem nao pede upgrade, entao so o
+  # pedido completo (origem do proprio host e hijack do servidor) distingue a
+  # aplicacao que o carrega: ele toma o socket (status -1) em vez de 404.
+  it "caso 6: GET /cable com o pedido de websocket completo também recebe 404" do
+    cabecalhos = { "Connection" => "Upgrade", "Upgrade" => "websocket", "Origin" => "http://www.example.com",
                    "Sec-WebSocket-Version" => "13", "Sec-WebSocket-Key" => "x3JJHMbDL1EzLkh9GBhXDw==" }
 
-    get "/cable", headers: cabecalhos
+    get "/cable", headers: cabecalhos, env: { "rack.hijack" => -> { }, "rack.hijack?" => true }
     expect(response).to have_http_status(404)
   end
 
