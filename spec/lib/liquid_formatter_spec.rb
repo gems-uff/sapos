@@ -107,6 +107,28 @@ RSpec.describe LiquidFormatter, type: :model do
       ).to eq("&lt;i&gt;x&lt;/i&gt;")
     end
   end
+  describe "what assign and capture store" do
+    it "keeps escaping what echo prints" do
+      expect(render("{% echo d %}", { "d" => "<b>" }, escape_data: :html)).to eq("&lt;b&gt;")
+    end
+
+    it "escapes the data that cycle prints, direct or assigned" do
+      template = "{% cycle d %}|{% assign x = d %}{% cycle x %}"
+      expect(render(template, { "d" => "<b>" }, escape_data: :html))
+        .to eq("&lt;b&gt;|&lt;b&gt;")
+    end
+
+    it "keeps the markup of a literal in cycle" do
+      expect(render("{% cycle '<br>', 'x' %}", {}, escape_data: :html)).to eq("<br>")
+    end
+
+    it "knows every tag that liquid offers" do
+      expect(Liquid::Environment.new.tags.keys).to match_array(%w[
+        # assign break capture case comment continue cycle decrement doc echo
+        for if ifchanged include increment raw render tablerow unless
+      ])
+    end
+  end
   # Os filtros e tags que o SAPOS registra sobre o Liquid (#720). Eles usam
   # interno da gem -- Liquid::StandardFilters::InputIterator, Liquid::Utils,
   # Liquid::Tag e Liquid::Block --, e os templates que os chamam sao os que cada

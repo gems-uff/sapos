@@ -60,15 +60,15 @@ RSpec.describe LiquidFormatter, type: :model do
         .to eq("01 de Março de 2026")
     end
 
-    # O assign guarda o valor ja escapado (#743). Cada forma tem o exemplo com
-    # o escape da declaracao, pending, e o controle sem escape, que prova que
-    # o cenario monta e que so o escape muda o resultado.
+    # O escape alcanca so a saida. O que o assign guarda chega cru ao if e as
+    # comparacoes, e e escapado uma vez ao ser impresso (#743). Cada forma tem
+    # o controle sem escape.
     context "com sinalizador ligado dentro do laco e testado depois" do
       template = "{%- assign achou = false -%}" \
         "{%- for r in records -%}{%- if r.situacao == 'Aprovado' -%}{%- assign achou = true -%}{%- endif -%}{%- endfor -%}" \
         "{%- if achou -%}sim{%- else -%}nao{%- endif -%}"
 
-      it "fica verdadeiro so quando um registro o liga", pending: "issue #743" do
+      it "fica verdadeiro so quando um registro o liga" do
         expect(declaracao(template, ["situacao"], [["Reprovado"], ["Aprovado"]])).to eq("sim")
         expect(declaracao(template, ["situacao"], [["Reprovado"], ["Cancelado"]])).to eq("nao")
       end
@@ -84,7 +84,7 @@ RSpec.describe LiquidFormatter, type: :model do
         "{%- for r in records -%}{%- assign total = total | plus: r.creditos -%}{%- endfor -%}" \
         "{%- if total > 5 -%}maior{%- else -%}menor{%- endif -%}"
 
-      it "compara o total com >", pending: "issue #743" do
+      it "compara o total com >" do
         expect(declaracao(template, ["creditos"], [[4], [6]])).to eq("maior")
       end
 
@@ -94,7 +94,7 @@ RSpec.describe LiquidFormatter, type: :model do
     end
 
     context "com texto atribuido e impresso depois" do
-      it "escapa uma vez, como a impressao direta", pending: "issue #743" do
+      it "escapa uma vez, como a impressao direta" do
         expect(declaracao("{%- assign x = records[0].nome -%}{{ x }}", ["nome"], [["P&D <x>"]]))
           .to eq(declaracao("{{ records[0].nome }}", ["nome"], [["P&D <x>"]]))
       end
@@ -245,12 +245,12 @@ RSpec.describe LiquidFormatter, type: :model do
         .to eq("01-03-2026")
     end
 
-    # O capture guarda a saida do bloco ja escapada, e o {{ }} escapa de novo
+    # O capture guarda a saida do bloco sem escape, e o {{ }} escapa uma vez
     # (#743).
     context "com texto guardado por capture e impresso depois" do
       template = "{%- capture x -%}{{ records[0].nome }}{%- endcapture -%}{{ x }}"
 
-      it "escapa uma vez, como a impressao direta", pending: "issue #743" do
+      it "escapa uma vez, como a impressao direta" do
         expect(notificacao(template, ["nome"], [["P&D <x>"]]))
           .to eq(notificacao("{{ records[0].nome }}", ["nome"], [["P&D <x>"]]))
       end
