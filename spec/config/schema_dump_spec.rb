@@ -30,5 +30,24 @@ if ActiveRecord::Base.connection.adapter_name == "SQLite"
 
       expect(comparavel(versionado)).to eq(comparavel(io.string))
     end
+
+    # A concessao acima esconde o bloco que a regeneracao perde: o dump de
+    # qualquer banco montado localmente sai sem add_foreign_key, e o arquivo
+    # regravado a partir dele passaria aqui. Ele tem de continuar no arquivo,
+    # e cada chave tem de apontar para tabela e coluna que o esquema tem.
+    it "traz o bloco de chaves estrangeiras, coerente com as tabelas" do
+      linhas = File.readlines(Rails.root.join("db", "schema.rb"))
+        .select { |l| l.start_with?("  add_foreign_key ") }
+      expect(linhas).not_to be_empty, "db/schema.rb sem add_foreign_key: o bloco sumiu na regeneracao"
+
+      conexao = ActiveRecord::Base.connection
+      incoerentes = linhas.reject do |linha|
+        de, para = linha.scan(/"([^"]+)"/).first(2).flatten
+        coluna = linha[/column: "([^"]+)"/, 1] || "#{para.singularize}_id"
+        conexao.table_exists?(de) && conexao.table_exists?(para) &&
+          conexao.column_exists?(de, coluna)
+      end
+      expect(incoerentes).to be_empty
+    end
   end
 end
