@@ -45,13 +45,19 @@ RSpec.describe "Admissions::AdmissionProcesses: erros notificados", type: :reque
   end
 
   describe "calcular ranking" do
-    it "notifica a exceção e devolve o erro no flash quando o ranking não existe" do
-      # where(...).first devolve nil e nil.generate_ranking levanta NoMethodError.
+    it "notifica a exceção e devolve o erro no flash quando o cálculo falha" do
+      ranking = FactoryBot.create(:ranking_config, name: "Geral", default_column: "nota")
+      chosen = FactoryBot.create(
+        :admission_process_ranking, admission_process: @process, ranking_config: ranking, order: 1
+      )
+      allow_any_instance_of(Admissions::AdmissionProcessRanking)
+        .to receive(:generate_ranking).and_raise(RuntimeError, "falha simulada")
+
       post calculate_ranking_admission_process_path(@process),
-        params: { admission_process_ranking_id: 0 }
+        params: { admission_process_ranking_id: chosen.id }
 
       expect(ExceptionNotifier).to have_received(:notify_exception)
-        .with(an_instance_of(NoMethodError))
+        .with(an_instance_of(RuntimeError))
       expect(response).to have_http_status(:redirect)
       expect(flash[:error]).to start_with("Erro ao calcular ranking:")
     end

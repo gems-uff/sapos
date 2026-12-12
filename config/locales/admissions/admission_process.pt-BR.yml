@@ -84,6 +84,8 @@ pt-BR:
           other: "Consolidação não-parcial impedida: há %{count} candidatos com pendencias nesta fase (%{phase_name})"
       rankings:
         title: "Rankings"
+        none: "Este edital não tem ranking. Cadastre um ranking no edital para poder calculá-lo."
+        not_found: "O ranking escolhido não existe neste edital. Atualize a página e escolha outro."
       custom_report:
         title: "Configurar relatórios"
         notice: Usando relatório customizado. A customização escolhida pode não ser compatível com todos os editais. Clique aqui para desativar

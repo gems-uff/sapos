@@ -17,6 +17,7 @@
     options[:remote] = true
   end
   subid = "as_admissions__admission_processes-#{@admission_process.id}-rankings-div"
+  rankings = @admission_process.rankings.order(:order).includes(:ranking_config).to_a
 %>
 
 <%= form_tag url_options, options do %>
@@ -31,26 +32,29 @@
     <% end %>
     <%= render partial: 'messages' unless request.xhr? %>
   </div>
-
-  <ol class="form">
-    <li class="form-element required">
-      <dl>
-        <dt>
-          <%= label_tag :admission_process_ranking_id do %>Ranking<% end%>
-        </dt>
-        <dd>
-          <%= select_tag(:admission_process_ranking_id, options_for_select(
-            @admission_process.rankings.order(:order).map do |p|
-              [p.ranking_config.name, p.id]
-            end
-          ))%>
-        </dd>
-      </dl>
-    </li>
-  </ol>
+  <% if rankings.empty? %>
+    <p class="info-message message">
+      <%= t("active_scaffold.admissions/admission_process.rankings.none") %>
+    </p>
+  <% else %>
+    <ol class="form">
+      <li class="form-element required">
+        <dl>
+          <dt>
+            <%= label_tag :admission_process_ranking_id do %>Ranking<% end %>
+          </dt>
+          <dd>
+            <%= select_tag(:admission_process_ranking_id, options_for_select(
+              rankings.map { |p| [p.ranking_config.name, p.id] }
+            )) %>
+          </dd>
+        </dl>
+      </li>
+    </ol>
+  <% end %>
 
   <p class="form-footer">
-    <%= submit_tag "Calcular ranking", class: "submit" %>
+    <%= submit_tag "Calcular ranking", class: "submit" unless rankings.empty? %>
     <%= link_to(as_(:cancel), main_path_to_return, cancel_options) if cancel_link %>
     <%= loading_indicator_tag(action: :calculate_ranking, id: @record&.id) %>
   </p>

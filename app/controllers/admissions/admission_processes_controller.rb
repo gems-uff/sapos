@@ -271,11 +271,18 @@ class Admissions::AdmissionProcessesController < ApplicationController
   end
 
   def calculate_ranking
+    i18n_prefix = "active_scaffold.admissions/admission_process.rankings"
     @admission_process = Admissions::AdmissionProcess.find(params[:id])
     begin
       @errors = nil
       @ranking = @admission_process.rankings.where(id: params[:admission_process_ranking_id]).first
-      @candidates = @ranking.generate_ranking
+      if @ranking.nil?
+        @errors = I18n.t(
+          @admission_process.rankings.exists? ? "#{i18n_prefix}.not_found" : "#{i18n_prefix}.none"
+        )
+      else
+        @candidates = @ranking.generate_ranking
+      end
     rescue => exception
       ExceptionNotifier.notify_exception(exception)
       @errors = "Erro ao calcular ranking: #{exception}"
