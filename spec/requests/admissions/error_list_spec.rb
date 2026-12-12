@@ -135,6 +135,116 @@ RSpec.describe "Caixa de erros das telas publicas da selecao", type: :request do
     end
   end
 
+  # O formulario de fase do candidato vai no mesmo envio da inscricao, e o erro
+  # de campo dele tem o atributo com o prefixo da associacao
+  # (results.filled_form.fields...): sai so com a mensagem, como o do
+  # formulario principal. Os demais atributos da inscricao saem completos.
+  describe "inscricao com formulario de fase" do
+    before(:each) do
+      template = create_admission_template("Inscricao", {
+        "Nome social" => Admissions::FormField::STRING,
+        "Historico" => {
+          field_type: Admissions::FormField::SCHOLARITY,
+          configuration: { values: ["Graduacao"], statuses: ["Completo"], scholarity_level_required: true },
+        },
+      })
+      letter_template = FactoryBot.create(:form_template, name: "Carta", template_type: "Carta de Recomendação")
+      @process = FactoryBot.create(
+        :admission_process, name: "Mestrado", simple_url: "caixa-fase-#{SecureRandom.hex(4)}",
+        form_template: template, letter_template: letter_template, min_letters: 0, max_letters: 2,
+        start_date: Date.current - 40.days, end_date: Date.current - 10.days, edit_date: Date.current + 5.days
+      )
+      @phase = add_phase(@process, 1,
+        candidate_form: create_admission_template("Documentos", {
+          "Telefone" => { field_type: Admissions::FormField::STRING, configuration: { required: true } },
+          "Comprovante" => Admissions::FormField::FILE,
+          "Historico da fase" => {
+            field_type: Admissions::FormField::SCHOLARITY,
+            configuration: { values: ["Graduacao"], statuses: ["Completo"] },
+          },
+        })
+      )
+      @application = create_application(
+        @process, admission_phase: @phase, fields: { "Nome social" => "Ana", "Historico" => "" }
+      )
+      @candidate = create_phase_result(
+        @application, @phase, Admissions::AdmissionPhaseResult::CANDIDATE,
+        filled: false, fields: { "Telefone" => "1234", "Comprovante" => "", "Historico da fase" => "" }
+      )
+      CustomVariable.create!(variable: :max_upload_size_mb, value: "1")
+    end
+
+    def campo_da_fase(nome)
+      @candidate.filled_form.fields.joins(:form_field).find_by!(form_field: { name: nome })
+    end
+
+    def campo_principal(nome)
+      @application.filled_form.fields.joins(:form_field).find_by!(form_field: { name: nome })
+    end
+
+    def enviar_fase(campos, principal: nil, **extra)
+      record = { results_attributes: { "0" => {
+        id: @candidate.id, admission_phase_id: @phase.id,
+        mode: Admissions::AdmissionPhaseResult::CANDIDATE,
+        filled_form_attributes: {
+          id: @candidate.filled_form.id, enable_submission: "1", fields_attributes: campos
+        }
+      } } }.merge(extra)
+      record[:filled_form_attributes] = principal if principal
+      put admission_apply_path(admission_id: @process.simple_id, id: @application.token), params: { record: record }
+    end
+
+    it "mostra so a mensagem do campo obrigatorio do formulario de fase" do
+      enviar_fase({ "0" => { id: campo_da_fase("Telefone").id, value: "" } })
+
+      expect(itens).to eq(["Telefone #{I18n.t("errors.messages.blank")}"])
+    end
+
+    it "mostra so a mensagem do arquivo acima do limite do formulario de fase" do
+      enviar_fase({ "0" => { id: campo_da_fase("Comprovante").id, file: arquivo_de(2.megabytes) } })
+
+      expect(itens.first).to eq("Comprovante não pode ser maior do que 1MB")
+      expect(itens.size).to eq(2)
+      expect(itens.last).to eq(aviso)
+    end
+
+    it "mostra so a mensagem do erro da escolaridade do formulario de fase" do
+      enviar_fase({ "0" => {
+        id: campo_da_fase("Historico da fase").id, scholarities_attributes: { "0" => { start_date: "xx" } }
+      } })
+
+      expect(itens.size).to eq(1)
+      expect(itens.first).to start_with("Formato de data")
+    end
+
+    # Controle: o formulario principal, no mesmo envio, ja saia so com a mensagem.
+    it "mostra so a mensagem do erro da escolaridade do formulario principal" do
+      @phase.update!(candidate_can_edit: true)
+      put admission_apply_path(admission_id: @process.simple_id, id: @application.token), params: { record: {
+        filled_form_attributes: {
+          id: @application.filled_form.id, enable_submission: "1",
+          fields_attributes: { "0" => {
+            id: campo_principal("Historico").id, scholarities_attributes: { "0" => { start_date: "xx" } }
+          } }
+        }
+      } }
+
+      expect(itens).to include(satisfy { |item| item.start_with?("Formato de data") })
+      expect(itens.join).not_to include("Filled form fields")
+    end
+
+    # Controle: o erro da carta de recomendacao tem o nome legivel do atributo.
+    it "mostra o nome legivel do atributo no erro da carta de recomendacao" do
+      @phase.update!(candidate_can_edit: true)
+      put admission_apply_path(admission_id: @process.simple_id, id: @application.token), params: { record: {
+        letter_requests_attributes: { "0" => { name: "Recomendador", email: "ruim" } }
+      } }
+
+      nome = Admissions::AdmissionApplication.human_attribute_name("letter_requests.email")
+      expect(itens).to include("#{nome} #{I18n.t("errors.messages.invalid")}")
+    end
+  end
+
   describe "carta" do
     before(:each) do
       @letter_template = FactoryBot.create(:form_template, name: "Carta", template_type: "Carta de Recomendação")

@@ -1,10 +1,13 @@
 <%# A caixa de erros das telas publicas da selecao (inscricao, carta e
     pre-visualizacao). Locais: record (quem tem os erros), title_key (chave do
-    titulo que conta os erros), field_prefix (o erro de atributo com esse
-    prefixo e de campo do formulario e sai sem o nome do atributo). O aviso de
+    titulo que conta os erros), field_prefix (o erro de atributo que traz esse
+    trecho, no inicio ou depois de outra associacao -- results.filled_form.fields
+    no formulario de fase --, e de campo do formulario e sai sem o nome do
+    atributo; a mensagem do campo ja traz o nome dele). O aviso de
     reenvio (@show_reupload_files_notice) entra como ultimo item da lista;
     sem erro nenhum (pre-visualizacao valida que descartou o arquivo) nao ha
     caixa, e o aviso sai sozinho. %>
+<% field_attribute = /(\A|\.)#{Regexp.escape(field_prefix)}(\.|\z)/ %>
 <% count = record.errors.count + (flash[:alert].present? ? 1 : 0) %>
 <% if count > 0 %>
   <div id="errorExplanation" class="errorExplanation">
@@ -16,7 +19,7 @@
       <% end %>
       <% record.errors.each do |error| %>
         <li>
-          <% if error.attribute.start_with? field_prefix %>
+          <% if error.attribute.to_s.match? field_attribute %>
             <%= error.message %>
           <% else %>
             <%= error.full_message %>
