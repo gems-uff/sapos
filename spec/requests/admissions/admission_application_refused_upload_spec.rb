@@ -231,6 +231,62 @@ RSpec.describe "Tela interna da candidatura com arquivo recebido e nao gravado",
         end
       end
 
+      # A foto do aluno e a webcam: com a foto gravada, o widget manda
+      # remove_file e um file[base64_contents] vazio (webcam aberta, nenhuma
+      # foto tirada). O CarrierWave nao poe nada em cache, mas tira o gravado
+      # do campo em memoria; a tela tem de voltar com a foto gravada e sem aviso.
+      describe "com a foto gravada" do
+        before(:each) do
+          monta(modo)
+          CustomVariable.create!(variable: :max_upload_size_mb, value: "1")
+          @foto = FactoryBot.create(
+            :form_field, form_template: @form_a.form_template, name: "Foto", order: 9,
+            field_type: Admissions::FormField::STUDENT_FIELD, configuration: { field: "photo" }.to_json
+          )
+          tmp = Tempfile.new(["zzfoto", ".jpg"])
+          tmp.binmode
+          tmp.write("1" * 50_000)
+          tmp.rewind
+          @foto_gravada = @form_a.fields.build(form_field: @foto)
+          @foto_gravada.file = Rack::Test::UploadedFile.new(tmp.path, "image/jpeg")
+          @foto_gravada.save!
+          grava_em_a
+        end
+
+        def enviar_foto(envio_foto)
+          fields_a = { "0" => { id: campo_a.id },
+                       "1" => { id: campo(@form_a, "Obs").id, value: "" },
+                       "2" => { id: @foto_gravada.id }.merge(envio_foto) }
+          record = if @modo == :edicao_total
+            { filled_form_attributes: form_params(@form_a, fields_a) }
+          else
+            { results_attributes: { "0" => {
+              id: @result.id, admission_phase_id: @phase.id, mode: Admissions::AdmissionPhaseResult::SHARED,
+              filled_form_attributes: form_params(@form_a, fields_a)
+            } } }
+          end
+          extra = @modo == :edicao_total ? { can_edit_override: "1", override: "1" } : {}
+          put admission_application_path(@application), params: extra.merge(record:)
+        end
+
+        # Controle: so remover, sem o corpo vazio da webcam.
+        it "linha 7: foto, so remover, recusado por outro campo, a tela mostra a gravada" do
+          enviar_foto({ remove_file: "true" })
+
+          nada_recebido_volta
+          expect(response.body.scan("remove-file-btn").size).to eq(2)
+          expect(response.body).not_to include(aviso)
+        end
+
+        it "linha 7b: foto, remover com a webcam aberta e sem foto, a tela mostra a gravada" do
+          enviar_foto({ remove_file: "true", file: { base64_contents: "", filename: "camera.jpg" } })
+
+          nada_recebido_volta
+          expect(response.body.scan("remove-file-btn").size).to eq(2)
+          expect(response.body).not_to include(aviso)
+        end
+      end
+
       # O formulario tem campo obrigatorio ainda sem linha: a candidatura nao
       # e valida, mas abrir a edicao nao recebeu arquivo nenhum.
       it "linha 18: abrir a edicao nao mostra o aviso" do

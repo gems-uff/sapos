@@ -180,5 +180,61 @@ RSpec.describe "Carta com arquivo acima do limite", type: :request do
         end
       end
     end
+
+    # A foto do aluno e a webcam: com a foto gravada, o widget manda
+    # remove_file e um file[base64_contents] vazio (webcam aberta, nenhuma foto
+    # tirada). O CarrierWave nao poe nada em cache, mas tira o gravado do campo
+    # em memoria; a tela tem de voltar com a foto gravada e sem aviso.
+    describe "foto gravada" do
+      before(:each) do
+        @foto = FactoryBot.create(
+          :form_field, form_template: @letter_template, name: "Foto", order: 3,
+          field_type: Admissions::FormField::STUDENT_FIELD, configuration: { field: "photo" }.to_json
+        )
+        @arquivo.update!(file: arquivo_nomeado(100.kilobytes, "zzgravado"))
+        tmp = Tempfile.new(["zzfoto", ".jpg"])
+        tmp.binmode
+        tmp.write("1" * 50_000)
+        tmp.rewind
+        @foto_gravada = FactoryBot.create(
+          :filled_form_field, filled_form: @carta.filled_form, form_field: @foto, value: nil,
+          file: Rack::Test::UploadedFile.new(tmp.path, "image/jpeg")
+        )
+      end
+
+      def editar_foto(envio_foto)
+        put carta_path, params: {
+          record: {
+            name: @carta.name, email: @carta.email,
+            filled_form_attributes: {
+              id: @carta.filled_form.id, enable_submission: "1",
+              fields_attributes: {
+                "0" => { id: @arquivo.id },
+                "1" => { id: @texto.id, value: "" },
+                "2" => { id: @foto_gravada.id }.merge(envio_foto),
+              },
+            },
+          },
+        }
+      end
+
+      # Controle: so remover, sem o corpo vazio da webcam.
+      it "linha 7: foto, so remover, recusado por outro campo, a tela mostra a gravada" do
+        editar_foto({ remove_file: "true" })
+
+        expect(response).to have_http_status(:ok)
+        expect(response.body.scan("remove-file-btn").size).to eq(2)
+        expect(response.body.scan(aviso).size).to eq(0)
+      end
+
+      it "linha 7b: foto, remover com a webcam aberta e sem foto, a tela mostra a gravada" do
+        editar_foto({ remove_file: "true", file: { base64_contents: "", filename: "camera.jpg" } })
+
+        expect(response).to have_http_status(:ok)
+        expect(response.body.scan("remove-file-btn").size).to eq(2)
+        expect(response.body.scan(aviso).size).to eq(0)
+        expect(response.body).not_to match(cache_preenchido)
+      end
+    end
   end
 end

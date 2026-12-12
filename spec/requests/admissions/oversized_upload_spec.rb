@@ -238,5 +238,68 @@ RSpec.describe "Admissions oversized upload", type: :request do
         end
       end
     end
+
+    # A foto do aluno e a webcam: com a foto gravada, o widget manda
+    # remove_file e um file[base64_contents] vazio (webcam aberta, nenhuma foto
+    # tirada). O CarrierWave nao poe nada em cache, mas tira o gravado do campo
+    # em memoria; a tela tem de voltar com a foto gravada e sem aviso (nada
+    # foi para o cache).
+    describe "foto gravada" do
+      before(:each) do
+        @foto = FactoryBot.create(
+          :form_field, form_template: @template, name: "Foto", order: 3,
+          field_type: Admissions::FormField::STUDENT_FIELD, configuration: { field: "photo" }.to_json
+        )
+      end
+
+      def foto_gravada
+        application = inscricao_gravada
+        foto = application.filled_form.fields.find_or_initialize_by(form_field_id: @foto.id)
+        tmp = Tempfile.new(["zzfoto", ".jpg"])
+        tmp.binmode
+        tmp.write("1" * 50_000)
+        tmp.rewind
+        foto.file = Rack::Test::UploadedFile.new(tmp.path, "image/jpeg")
+        foto.save!
+        application
+      end
+
+      def editar_foto(application, envio_foto)
+        foto = application.filled_form.fields.find_by!(form_field_id: @foto.id)
+        telefone = application.filled_form.fields.find_by!(form_field_id: @telefone.id)
+        put admission_apply_path(admission_id: @process.simple_id, id: application.token), params: {
+          record: {
+            filled_form_attributes: {
+              id: application.filled_form.id, enable_submission: "1",
+              fields_attributes: {
+                "0" => { id: campo_do_arquivo(application).id },
+                "1" => { id: telefone.id, value: "" },
+                "2" => { id: foto.id }.merge(envio_foto),
+              }
+            }
+          }
+        }
+      end
+
+      # Controle: so remover, sem o corpo vazio da webcam.
+      it "linha 7: foto, so remover, recusado por outro campo, a tela mostra a gravada" do
+        application = foto_gravada
+        editar_foto(application, { remove_file: "true" })
+
+        expect(response).to have_http_status(:ok)
+        expect(response.body.scan("remove-file-btn").size).to eq(2)
+        expect(response.body.scan(aviso).size).to eq(0)
+      end
+
+      it "linha 7b: foto, remover com a webcam aberta e sem foto, a tela mostra a gravada" do
+        application = foto_gravada
+        editar_foto(application, { remove_file: "true", file: { base64_contents: "", filename: "camera.jpg" } })
+
+        expect(response).to have_http_status(:ok)
+        expect(response.body.scan("remove-file-btn").size).to eq(2)
+        expect(response.body.scan(aviso).size).to eq(0)
+        expect(response.body).not_to match(cache_preenchido)
+      end
+    end
   end
 end
