@@ -78,7 +78,7 @@ pt-BR:
         new: "Enviar inscrição"
         new_phase: "Enviar %{phase}"
         edit_phase: "Modificar %{phase}"
-        upload_notice: "Atenção! Caso algum arquivo tenha sido enviado na última submissão, é necessário selecioná-lo novamente!"
+        upload_notice: "Atenção! Os arquivos enviados na última submissão não foram gravados: é necessário selecioná-los novamente!"
         email_locked: "O e-mail da candidatura só é alterado por quem tem a edição total da candidatura."
 
       cancel_email_change:
