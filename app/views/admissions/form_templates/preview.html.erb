@@ -16,27 +16,11 @@
         <% if @notice.present? %>
           <div class="success"><%= @notice %></div>
         <% end %>
-        <% count = @filled_form.errors.count + (flash[:alert].present? ? 1 : 0) %>
-        <% if count > 0 %>
-          <div id="errorExplanation" class="errorExplanation">
-            <h2><%= t("errors.admissions.invalid_basic", count: count) %></h2>
-            <p><%= t "errors.template.body" %></p>
-            <ul>
-              <% if flash[:alert] %>
-                <li><%= flash[:alert] %></li>
-              <% end %>
-              <% @filled_form.errors.each do |error| %>
-                <li>
-                  <% if error.attribute.start_with? "fields" %>
-                    <%= error.message %>
-                  <% else %>
-                    <%= error.full_message %></li>
-                  <% end %>
-                </li>
-              <% end %>
-            </ul>
-          </div>
-        <% end %>
+        <%= render partial: "admissions/filled_form/error_list", locals: {
+          record: @filled_form,
+          title_key: "errors.admissions.invalid_basic",
+          field_prefix: "fields",
+        } %>
       </div>
       <ol class="form filled-form">
         <%= render partial: "admissions/filled_form/edit/filled_form_template", locals: {

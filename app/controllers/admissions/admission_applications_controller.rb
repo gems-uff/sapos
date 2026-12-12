@@ -605,6 +605,15 @@ class Admissions::AdmissionApplicationsController < ApplicationController
       params.delete :override if params.include? :override
     end
 
+    # Na recusa a edicao e redesenhada (html, js ou iframe) com o registro em
+    # memoria, e o arquivo recebido neste envio, em cache, seria mostrado como
+    # anexado em qualquer dos formularios. Ele volta ao que esta gravado, e
+    # quem edita e avisado para escolhe-lo de novo se algum foi descartado.
+    def do_update
+      super
+      @show_reupload_files_notice = @record.discard_unsaved_uploads if !successful?
+    end
+
     def before_update_save(record)
       # O campo escondido so diz que a edicao foi aberta em modo override; quem
       # pode usa-lo e o papel. Sem override o formulario manda o campo vazio.

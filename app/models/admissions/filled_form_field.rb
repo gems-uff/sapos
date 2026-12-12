@@ -116,6 +116,13 @@ class Admissions::FilledFormField < ActiveRecord::Base
     end
   end
 
+  # Se o campo tem arquivo recebido neste envio e ainda nao gravado (em cache
+  # no CarrierWave, inclusive a foto em base64). O arquivo gravado, o marcado
+  # para remover e o campo sem envio nao contam.
+  def unsaved_upload?
+    self.file.cached?
+  end
+
   # O formulario aceita `file` em toda linha de campo; so o campo que guarda
   # arquivo tem lista de extensoes e destino para ele. Olha so o envio novo:
   # linha antiga com arquivo em campo de texto continua editavel. O arquivo
@@ -148,10 +155,15 @@ class Admissions::FilledFormField < ActiveRecord::Base
 
   def size_of_file
     return unless self.file.present?
+    # So o envio novo e medido. Remover tambem muda a coluna, mas o arquivo
+    # ainda e o gravado ate o save: medi-lo recusaria tirar um arquivo acima
+    # de um limite baixado depois de ele entrar.
+    return unless will_save_change_to_file?
+    return if remove_file?
+    max_size = CustomVariable.max_upload_size_mb
     size = self.file.file.size.to_f
-    if size > 15.megabytes.to_f
-      add_error(:filesize, count: 15)
-      self.file = nil
+    if size > max_size.megabytes.to_f
+      add_error(:filesize, count: max_size)
     end
   end
 

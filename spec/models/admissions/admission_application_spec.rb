@@ -46,6 +46,21 @@ RSpec.describe Admissions::AdmissionProcess, type: :model do
     it { should be_valid }
     it { should validate_presence_of(:name) }
     it { should validate_presence_of(:email) }
+    # O limite e o da coluna: sem ele o banco recusa depois da validacao.
+    it { should validate_length_of(:name).is_at_most(255) }
+    it "accepts a name of 255 characters" do
+      admission_application.name = "N" * 255
+
+      expect(admission_application).not_to have_error(:too_long).on(:name)
+    end
+
+    it "rejects a name of 256 characters" do
+      admission_application.name = "N" * 256
+
+      admission_application.valid?
+
+      expect(admission_application.errors.details[:name].pluck(:error)).to include(:too_long)
+    end
     it "rejects an invalid new email" do
       admission_application.email = "not-an-email"
 
@@ -176,6 +191,93 @@ RSpec.describe Admissions::AdmissionProcess, type: :model do
         enrollment.update!(admission_date: Date.new(2021, 12, 31))
         application.update_enrollment(enrollment)
         expect(enrollment.obs).to be_blank
+      end
+    end
+    # A tela que volta sem gravar descarta o arquivo recebido em qualquer dos
+    # formularios da candidatura que estao na memoria, e avisa se algum foi
+    # descartado.
+    describe "discard_unsaved_uploads" do
+      before(:each) do
+        template = create_admission_template("Inscricao", { "Curriculo" => Admissions::FormField::FILE })
+        letter_template = create_admission_template(
+          "Carta", { "Carta em PDF" => Admissions::FormField::FILE },
+          template_type: Admissions::FormTemplate::RECOMMENDATION_LETTER
+        )
+        process = create_closed_admission_process(
+          template, simple_url: "descarte-#{SecureRandom.hex(4)}", letter_template:
+        )
+        phase = add_phase(process, 1,
+          candidate_form: create_admission_template("Documentos", { "Comprovante" => Admissions::FormField::FILE }),
+          member_form: create_admission_template("Avaliacao", { "Planilha" => Admissions::FormField::FILE }))
+        ranking = FactoryBot.create(:ranking_config, name: "Ranking #{SecureRandom.hex(3)}")
+        FactoryBot.create(
+          :form_field, form_template: ranking.form_template, name: "Anexo do ranking",
+          field_type: Admissions::FormField::FILE, configuration: "{}"
+        )
+        FactoryBot.create(:admission_process_ranking, admission_process: process, ranking_config: ranking, order: 1)
+        application = create_application(process, admission_phase: phase, fields: { "Curriculo" => "" })
+        create_phase_result(application, phase, Admissions::AdmissionPhaseResult::CANDIDATE,
+          filled: false, fields: { "Comprovante" => "" })
+        create_evaluation(application, phase, professor_user("descarte-#{SecureRandom.hex(3)}@ic.uff.br"),
+          fields: { "Planilha" => "" })
+        letter = FactoryBot.create(
+          :letter_request, admission_application: application,
+          filled_form: FactoryBot.create(:filled_form, form_template: letter_template, is_filled: true)
+        )
+        fill_fields(letter.filled_form, { "Carta em PDF" => "" })
+        ranking_result = Admissions::AdmissionRankingResult.create!(
+          admission_application: application, ranking_config: ranking
+        )
+        fill_fields(ranking_result.filled_form, { "Anexo do ranking" => "" })
+        @application = Admissions::AdmissionApplication.find(application.id)
+      end
+
+      def upload
+        Rack::Test::UploadedFile.new(Rails.root.join("spec/fixtures/user.png"), "image/png")
+      end
+
+      # Um campo de arquivo de cada formulario, na ordem em que a candidatura
+      # os percorre, carregando as associacoes.
+      def file_fields
+        [
+          @application.filled_form,
+          *@application.letter_requests.map(&:filled_form),
+          *@application.results.map(&:filled_form),
+          *@application.evaluations.map(&:filled_form),
+          *@application.rankings.map(&:filled_form),
+        ].map do |filled_form|
+          filled_form.fields.find { |field| field.form_field.field_type == Admissions::FormField::FILE }
+        end
+      end
+
+      it "descarta o envio de todos os formularios, nao so o do primeiro" do
+        fields = file_fields
+        expect(fields.size).to eq(5)
+        fields.each { |field| field.file = upload }
+
+        expect(@application.discard_unsaved_uploads).to be(true)
+
+        expect(fields.map(&:unsaved_upload?)).to eq([false] * 5)
+      end
+
+      it "devolve true quando so o ultimo formulario tem envio" do
+        fields = file_fields
+        fields.last.file = upload
+
+        expect(@application.discard_unsaved_uploads).to be(true)
+        expect(fields.last.unsaved_upload?).to be(false)
+      end
+
+      it "devolve false sem envio" do
+        file_fields
+
+        expect(@application.discard_unsaved_uploads).to be(false)
+      end
+
+      # O que nao foi carregado nao tem envio pendente, e nao e carregado.
+      it "nao carrega a associacao que nao estava na memoria" do
+        expect(@application.discard_unsaved_uploads).to be(false)
+        expect(@application.association(:results)).not_to be_loaded
       end
     end
     # ToDo: phase_name

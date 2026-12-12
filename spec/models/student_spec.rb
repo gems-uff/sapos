@@ -84,6 +84,54 @@ RSpec.describe Student, type: :model do
         end
       end
     end
+
+    describe "photo" do
+      before(:each) do
+        student.photo = Rack::Test::UploadedFile.new(
+          Rails.root.join("spec/fixtures/user.png"), "image/png"
+        )
+      end
+
+      def stub_photo_size(bytes)
+        allow(student.photo).to receive(:file).and_return(double(size: bytes))
+      end
+
+      it "is valid when the photo is within the limit" do
+        stub_photo_size(14.megabytes)
+        expect(student).to be_valid
+      end
+
+      it "is invalid when the photo exceeds the limit" do
+        stub_photo_size(16.megabytes)
+        expect(student).to have_error(:file_too_large).on(:photo).with_parameters(count: 15)
+      end
+
+      context "when the stored photo is above the limit" do
+        # A foto nao tinha limite antes, e a coluna guarda ate 16 MiB: pode
+        # haver foto gravada acima de 15 MB. O tamanho gravado e o da linha em
+        # carrier_wave_files, que se infla aqui para nao gravar 16 MB.
+        let(:stored) do
+          student.save!
+          CarrierWave::Storage::ActiveRecord::ActiveRecordFile
+            .find_by(medium_hash: student.photo_identifier)
+            .update_column(:size, 16.megabytes)
+          Student.find(student.id)
+        end
+
+        it "does not measure the stored photo again" do
+          expect(stored).to be_valid
+        end
+
+        it "lets the photo be removed" do
+          stored.remove_photo = "1"
+
+          expect(stored).to be_valid
+          # Remover so desliga o arquivo do registro: a linha fica.
+          expect { stored.save! }.not_to change(CarrierWave::Storage::ActiveRecord::ActiveRecordFile, :count)
+          expect(Student.find(stored.id).photo).to be_blank
+        end
+      end
+    end
   end
   describe "Methods" do
     describe "emails" do

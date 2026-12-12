@@ -168,27 +168,71 @@ RSpec.describe Admissions::FilledForm, "consolidação e sincronização", type:
       expect(other.filled_form.find_cpf_field).to be_nil
     end
 
-    it "erase_non_filled_file_fields descarta o arquivo dos campos novos e recarrega os gravados" do
-      application = create_application(@process, fields: { "nota" => "8" })
-      filled = application.filled_form
-      stored = FactoryBot.create(
-        :filled_form_field, filled_form: filled, form_field: @template.fields.find_by(name: "anexo"),
-        value: nil, file: Rack::Test::UploadedFile.new(Rails.root.join("spec/fixtures/user.png"), "image/png")
-      )
-      filled.reload
-      stored_in_memory = filled.fields.find { |field| field.id == stored.id }
-      stored_in_memory.value = "mexido"
-      built = filled.fields.new(
-        form_field: @template.fields.find_by(name: "foto"),
-        file: Rack::Test::UploadedFile.new(Rails.root.join("spec/fixtures/user.png"), "image/png")
-      )
-      expect(built.file).to be_present
+    describe "discard_unsaved_uploads" do
+      def upload(name)
+        path = File.join(Dir.mktmpdir, "#{name}.png")
+        FileUtils.cp(Rails.root.join("spec/fixtures/user.png"), path)
+        Rack::Test::UploadedFile.new(path, "image/png")
+      end
 
-      filled.erase_non_filled_file_fields
+      before(:each) do
+        application = create_application(@process, fields: { "nota" => "8" })
+        @filled = application.filled_form
+        @stored = FactoryBot.create(
+          :filled_form_field, filled_form: @filled, form_field: @template.fields.find_by(name: "anexo"),
+          value: nil, file: upload("gravado")
+        )
+        @filled.reload
+      end
 
-      expect(built.file).to be_blank
-      expect(stored_in_memory.value).to be_nil
-      expect(stored_in_memory.file).to be_present
+      def in_memory(field)
+        @filled.fields.find { |candidate| candidate.id == field.id }
+      end
+
+      it "descarta o envio do campo novo e devolve o gravado ao que esta no banco" do
+        stored = in_memory(@stored)
+        stored.file = upload("substituto")
+        built = @filled.fields.new(form_field: @template.fields.find_by(name: "foto"), file: upload("novo"))
+        expect(built.file).to be_present
+
+        expect(@filled.discard_unsaved_uploads).to be(true)
+
+        expect(built.file).to be_blank
+        expect(stored.file.identifier).to eq(@stored.file.identifier)
+        expect([built, stored].map(&:unsaved_upload?)).to eq([false, false])
+      end
+
+      # O campo sem envio pendente fica como a tela o deixou: so o arquivo
+      # recebido e descartado.
+      it "nao toca no campo sem envio" do
+        nota = @filled.fields.find { |field| field.form_field.name == "nota" }
+        nota.value = "9"
+        @filled.fields.new(form_field: @template.fields.find_by(name: "foto"), file: upload("novo"))
+
+        @filled.discard_unsaved_uploads
+
+        expect(nota.value).to eq("9")
+        expect(in_memory(@stored).file.identifier).to eq(@stored.file.identifier)
+      end
+
+      it "devolve false e nao toca em nada quando nao ha envio" do
+        nota = @filled.fields.find { |field| field.form_field.name == "nota" }
+        nota.value = "9"
+
+        expect(@filled.discard_unsaved_uploads).to be(false)
+        expect(nota.value).to eq("9")
+      end
+
+      # Percorre todos os campos: o segundo envio tambem sai.
+      it "descarta todos os envios, nao so o primeiro" do
+        first = @filled.fields.new(form_field: @template.fields.find_by(name: "foto"), file: upload("um"))
+        in_memory(@stored).file = upload("dois")
+
+        @filled.discard_unsaved_uploads
+
+        expect(first.file).to be_blank
+        expect(in_memory(@stored).file.identifier).to eq(@stored.file.identifier)
+      end
     end
   end
 end

@@ -503,11 +503,87 @@ RSpec.describe Admissions::FilledFormField, type: :model do
           end
         end
       end
-      # ToDo: validate file field (Admissions::FormField::FILE)
-      # - size_of_file
-      # - validate_file_field
-      # - Admissions::FormField::STUDENT_FIELD with field == "photo"
     end
+    describe "size_of_file" do
+      before(:each) do
+        @form_field.field_type = Admissions::FormField::FILE
+        @form_field.configuration = "{}"
+        filled_form_field.assign_attributes(value: nil, list: nil)
+        filled_form_field.file = Rack::Test::UploadedFile.new(
+          Rails.root.join("spec/fixtures/user.png"), "image/png"
+        )
+      end
+
+      def stub_file_size(bytes)
+        allow(filled_form_field.file).to receive(:file).and_return(double(size: bytes, original_filename: "curriculo.pdf"))
+      end
+
+      it "is valid when the file is smaller than the default limit (15MB)" do
+        stub_file_size(14.megabytes)
+        expect(filled_form_field).to be_valid
+      end
+
+      it "is invalid when the file is larger than the default limit (15MB)" do
+        stub_file_size(16.megabytes)
+        expect(filled_form_field).to(
+          have_field_error(:filesize).on(:file).with_parameters(count: 15)
+        )
+      end
+
+      it "is invalid when the file exceeds the configured max_upload_size_mb" do
+        CustomVariable.create!(variable: :max_upload_size_mb, value: "10")
+        stub_file_size(11.megabytes)
+        expect(filled_form_field).to(
+          have_field_error(:filesize).on(:file).with_parameters(count: 10)
+        )
+      end
+
+      it "keeps the error on repeated validation" do
+        CustomVariable.create!(variable: :max_upload_size_mb, value: "1")
+        stub_file_size(2.megabytes)
+
+        expect(filled_form_field).not_to be_valid
+        expect(filled_form_field).not_to be_valid
+        expect(filled_form_field.file).to be_present
+      end
+
+      context "with a stored file above a limit lowered afterwards" do
+        # Arquivo gravado de verdade, sem stub: o rastreamento de mudanca do
+        # CarrierWave e o que decide se o arquivo e medido de novo.
+        let(:stored) do
+          form_field = FactoryBot.create(
+            :form_field, form_template: @form_template,
+            field_type: Admissions::FormField::FILE, configuration: "{}"
+          )
+          tmp = Tempfile.new(["anexo", ".pdf"])
+          tmp.binmode
+          tmp.write("0" * 2.megabytes)
+          tmp.rewind
+          field = Admissions::FilledFormField.create!(
+            form_field:, filled_form: @filled_form,
+            file: Rack::Test::UploadedFile.new(tmp.path, "application/pdf")
+          )
+          CustomVariable.create!(variable: :max_upload_size_mb, value: "1")
+          Admissions::FilledFormField.find(field.id)
+        end
+
+        it "does not measure the stored file again" do
+          expect(stored).to be_valid
+        end
+
+        it "lets the file be removed" do
+          stored.remove_file = "1"
+
+          expect(stored).to be_valid
+          # Remover so desliga o arquivo do registro: a linha fica.
+          expect { stored.save! }.not_to change(CarrierWave::Storage::ActiveRecord::ActiveRecordFile, :count)
+          expect(Admissions::FilledFormField.find(stored.id).file).to be_blank
+        end
+      end
+    end
+    # ToDo: validate file field (Admissions::FormField::FILE)
+    # - validate_file_field
+    # - Admissions::FormField::STUDENT_FIELD with field == "photo"
   end
 
   describe "Methods" do
@@ -800,6 +876,61 @@ RSpec.describe Admissions::FilledFormField, type: :model do
     describe "convert_date" do
       it "should convert a date" do
         expect(Admissions::FilledFormField.convert_date("15/01/2024")).to eq(Date.new(2024, 1, 15))
+      end
+    end
+    # O fato que decide se a tela que volta sem gravar descarta o campo e avisa
+    # quem preencheu: ha arquivo recebido neste envio e ainda nao gravado.
+    describe "unsaved_upload?" do
+      let(:file_form_field) do
+        FactoryBot.create(
+          :form_field, form_template: @form_template,
+          field_type: Admissions::FormField::FILE, configuration: "{}"
+        )
+      end
+      let(:photo_form_field) do
+        FactoryBot.create(
+          :form_field, form_template: @form_template,
+          field_type: Admissions::FormField::STUDENT_FIELD, configuration: '{"field": "photo"}'
+        )
+      end
+
+      def upload
+        Rack::Test::UploadedFile.new(Rails.root.join("spec/fixtures/user.png"), "image/png")
+      end
+
+      def new_field(**attrs)
+        Admissions::FilledFormField.new(form_field: file_form_field, filled_form: @filled_form, **attrs)
+      end
+
+      def stored_field
+        field = new_field(file: upload)
+        field.save!
+        Admissions::FilledFormField.find(field.id)
+      end
+
+      [
+        ["campo novo com envio", true, -> { new_field(file: upload) }],
+        ["campo gravado com envio novo", true, -> { stored_field.tap { |field| field.file = upload } }],
+        ["foto em base64", true, -> {
+          Admissions::FilledFormField.new(
+            form_field: photo_form_field, filled_form: @filled_form,
+            file: {
+              base64_contents: Base64.encode64(File.binread(Rails.root.join("spec/fixtures/user.png"))),
+              filename: "foto.png"
+            }
+          )
+        }],
+        ["campo novo sem envio", false, -> { new_field }],
+        ["campo gravado", false, -> { stored_field }],
+        ["campo gravado marcado para remover", false, -> { stored_field.tap { |field| field.remove_file = "1" } }],
+        ["depois do save", false, -> { new_field(file: upload).tap(&:save!) }],
+        ["depois do reload", false, -> { stored_field.tap { |field| field.file = upload }.tap(&:reload) }],
+        ["depois de file = nil", false, -> { new_field(file: upload).tap { |field| field.file = nil } }],
+        ["campo orfao, sem form_field", false, -> { Admissions::FilledFormField.new(filled_form: @filled_form) }],
+      ].each do |state, expected, build|
+        it "#{state}: #{expected}" do
+          expect(instance_exec(&build).unsaved_upload?).to eq(expected)
+        end
       end
     end
     # ToDo: test set_model_field
