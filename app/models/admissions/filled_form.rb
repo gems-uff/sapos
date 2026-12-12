@@ -189,10 +189,10 @@ class Admissions::FilledForm < ActiveRecord::Base
   # como anexado, e o envio seguinte nao o aceitaria (file_cache nao e
   # parametro aceito). Todo campo com arquivo assim volta ao que esta gravado;
   # os demais ficam como a tela os deixou. Percorre todos os campos e diz se
-  # algum arquivo foi descartado. O campo gravado cujo arquivo saiu da memoria
-  # sem nada ter ido para o cache (a foto da webcam sem foto tirada, com
-  # remove_file) tambem volta ao gravado, mas nao conta para o aviso: nao havia
-  # arquivo recebido a escolher de novo.
+  # algum arquivo foi descartado. O campo gravado cujo arquivo o envio mudou
+  # sem nada ter ido para o cache (remove_file, sozinho ou com a webcam aberta
+  # sem foto tirada) tambem volta ao gravado, mas nao conta para o aviso: nao
+  # havia arquivo recebido a escolher de novo.
   def discard_unsaved_uploads
     discarded = false
     self.fields.each do |field|
