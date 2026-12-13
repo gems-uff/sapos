@@ -16,6 +16,11 @@
 # campo composto nao submete (dispatchEvent de "submit" roda os handlers e nao
 # envia o formulario).
 #
+# MANDA E-MAIL: cada cenario de CSRF passa pelo notify_invalid_token, que manda
+# o e-mail de excecao aos destinatarios de verdade (a trava redirect_email nao o
+# alcanca). Rode so quando a mudanca toca sessao, login, CSRF ou o
+# ApplicationController (SKILL.md, "Regras de seguranca").
+#
 # O fluxo publico de inscricao nao esta aqui: ele exige abrir um processo
 # seletivo, que e escrita, e mora no abrir_processo_seletivo.rb.
 

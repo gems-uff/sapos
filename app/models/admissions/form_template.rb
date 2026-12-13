@@ -52,10 +52,6 @@ class Admissions::FormTemplate < ActiveRecord::Base
     self.fields = other.fields.map(&:dup)
   end
 
-  def has_file_fields?
-    fields.any? { |f| f.is_file_field? }
-  end
-
   def self.sispos_sucupira_student_fields_config
     [
       { name: I18n.t("active_scaffold.admissions/form_template.generate_fields.initial_text"),

@@ -60,6 +60,21 @@ class ReportConfigurationsController < ApplicationController
     send_data(record.image.read, filename: record.image_identifier)
   end
 
+  protected
+    # O Duplicar grava a copia direto (POST), e a gem active_scaffold_duplicate,
+    # quando a copia e recusada, so mostra o flash, que viria vazio. A copia
+    # leva o logo como envio novo, e um logo acima do limite e recusado: o
+    # motivo vai para o flash, para quem duplica trocar o logo e tentar de novo.
+    def duplicate_respond_to_js
+      flash.now[:error] = @record.errors.full_messages.to_sentence unless successful?
+      super
+    end
+
+    def duplicate_respond_to_html
+      flash[:error] = @record.errors.full_messages.to_sentence unless successful?
+      super
+    end
+
   private
     def record_params
       params.required(:record).permit(
