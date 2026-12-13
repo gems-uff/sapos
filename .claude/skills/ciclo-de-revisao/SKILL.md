@@ -6,10 +6,38 @@ description: Conduz mudança difícil por rodadas de implementação e revisão 
 # Ciclo de revisão e correção
 
 Para a mudança em que cada revisão acha uma exceção nova. A sessão orquestra:
-escreve o contrato, despacha agentes, tria e faz a revisão final. Modelo forte
-no desenho, na orquestração e na revisão; a implementação vai em modelo mais
-fraco. Modelo e esforço de cada papel e o nível do `/code-review` são do
-mantenedor, combinados antes da primeira rodada.
+escreve o contrato, despacha agentes, tria e faz a revisão final.
+
+## Papéis, modelo e esforço
+
+Configuração base. O mantenedor a ajusta antes da primeira rodada, e o ajuste
+vale só para aquele ciclo.
+
+| Papel | Quem | Modelo | Esforço | Quando |
+|---|---|---|---|---|
+| Orquestrador | a sessão | Opus | `high` | o ciclo inteiro |
+| Implementador | um agente por rodada, o mesmo no vermelho e no conserto | Sonnet | `medium` | rodada de conserto |
+| Revisor | agente novo a cada rodada | Opus, nunca Fable | `high` | toda rodada |
+| `/code-review` | aberto pelo revisor, num fork dele | o do revisor | nível `xhigh` na primeira revisão (o ramo inteiro), `high` nas seguintes (o delta) | toda revisão |
+| Projetista | agente novo, só leitura | Fable, se a conta tem acesso e cota; senão Opus | `high` no Fable, `xhigh` no Opus | rodada de desenho |
+
+- **Tudo explícito no prompt.** O agente sem esforço declarado herda o da
+  sessão, e o `/code-review` sem nível repete o último nível digitado, mesmo
+  de outra sessão. O orquestrador passa modelo e esforço a cada agente, e o
+  prompt do revisor dá o nível do `/code-review`.
+- **Revisor fora do Fable.** O `/code-review` herda o modelo de quem o abre,
+  e em Fable o par revisor e `/code-review` custa várias vezes o de Opus sem
+  achar mais.
+- **`max` fora das rodadas.** Abre muitos revisores e traz achado incerto, que
+  o revisor teria de provar um a um. Fica como passada opcional, a pedido do
+  mantenedor, quando o ciclo converge numa correção de segurança, antes da
+  revisão final do orquestrador.
+- **Cota.** Se a instalação expõe o uso da conta, o orquestrador o lê antes de
+  despachar revisor ou projetista; com a janela de 5 horas acima de 70% ou a
+  de 7 dias acima de 85%, para e pergunta. A revisão que cai no limite no meio
+  é paga duas vezes.
+- O estado anota os tokens de cada agente: é com eles que esta tabela se
+  recalibra.
 
 ## Dois arquivos, na pasta de trabalho da issue, fora do checkout
 
@@ -69,12 +97,12 @@ registro.
 ## Desenho e teto
 
 Dois contadores. **Por caso**: na primeira aparição, conserto comum; quando
-volta, **rodada de desenho**: agente Fable novo, só leitura, devolve a causa
-raiz, a tabela verdade de todos os cenários, um critério único e um caso de
-teste por linha; a tabela entra no contrato e a rodada seguinte o implementa.
-Volta depois do desenho: o ciclo para, salvo quando é linha que faltou na
-tabela e o conserto cabe no ponto único que o desenho criou (então entra a
-linha e segue). **Global**: 6 rodadas, contando as de desenho.
+volta, **rodada de desenho**: o projetista devolve a causa raiz, a tabela
+verdade de todos os cenários, um critério único e um caso de teste por linha;
+a tabela entra no contrato e a rodada seguinte o implementa. Volta depois do
+desenho: o ciclo para, salvo quando é linha que faltou na tabela e o conserto
+cabe no ponto único que o desenho criou (então entra a linha e segue).
+**Global**: 6 rodadas, contando as de desenho.
 
 ## Parada
 

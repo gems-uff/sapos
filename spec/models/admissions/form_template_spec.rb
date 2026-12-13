@@ -48,30 +48,4 @@ RSpec.describe Admissions::FormTemplate, type: :model do
       field.destroy
     end
   end
-  describe "Methods" do
-    describe "has_file_fields?" do
-      it "should return false if it doesn't have any fields" do
-        expect(form_template.has_file_fields?).to eql(false)
-        expect(form_template.fields.size).to eql(0)
-      end
-      it "should return false if it doesn't have any file fields" do
-        field = form_template.fields.build(
-          name: "str",
-          field_type: Admissions::FormField::STRING
-        )
-        expect(form_template.has_file_fields?).to eql(false)
-        expect(form_template.fields.size).to eql(1)
-        field.destroy
-      end
-      it "should return true if it hasfile fields" do
-        field = form_template.fields.build(
-          name: "file",
-          field_type: Admissions::FormField::FILE
-        )
-        expect(form_template.has_file_fields?).to eql(true)
-        expect(form_template.fields.size).to eql(1)
-        field.destroy
-      end
-    end
-  end
 end

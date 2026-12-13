@@ -9,7 +9,7 @@ PUT /users/password users/passwords#update | administrador, coordenacao, secreta
 POST /users/password users/passwords#create | administrador, coordenacao, secretaria: 302 /
 GET /users/confirmation/new users/confirmations#new | administrador, coordenacao, secretaria: 200
 GET /users/confirmation users/confirmations#show | administrador, coordenacao, secretaria: 200
-POST /users/confirmation users/confirmations#create | administrador, coordenacao, secretaria: 200
+POST /users/confirmation users/confirmations#create | administrador, coordenacao, secretaria: 302 /users/sign_in
 GET /users/unlock/new users/unlocks#new | administrador, coordenacao, secretaria: 302 /
 GET /users/unlock users/unlocks#show | administrador, coordenacao, secretaria: 302 /
 POST /users/unlock users/unlocks#create | administrador, coordenacao, secretaria: 302 /

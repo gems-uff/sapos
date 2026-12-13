@@ -69,11 +69,15 @@ class ApplicationController < ActionController::Base
     # A checagem de CSRF roda antes do prepare_exception_notifier, por isso o
     # id do usuário vai aqui. Da sessão, só os nomes das chaves: o conteúdo não
     # vai para o e-mail (ver config.x.error_email).
+    #
+    # O usuário é lido da sessão sem rodar estratégia: o current_user rodaria a
+    # de senha com os parâmetros do POST recusado, e a credencial dele seria
+    # testada (abriria a sessão ou contaria falha).
     def notify_invalid_token(exception)
       ExceptionNotifier.notify_exception(exception,
         env: request.env,
         data: {
-          user_id: current_user&.id,
+          user_id: warden.user(scope: :user, run_callbacks: false)&.id,
           session_keys: session.to_hash.keys,
         }
       )

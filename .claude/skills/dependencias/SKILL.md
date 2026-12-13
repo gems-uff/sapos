@@ -275,7 +275,7 @@ quando anda gem de asset. Um commit por lote e um por gem do núcleo, cada
 mensagem listando o que andou e o que foi lido e medido.
 
 **7. Os majors: primeiro um experimento**, numa árvore descartável, nunca no
-checkout (`git worktree add --detach <rascunho>/majors main`). Na árvore,
+checkout (`git worktree add --detach ../sapos-majors main`). Na árvore,
 afrouxe a restrição do `Gemfile`, `bundle update <gem> --conservative`, e a
 suíte; agrupe as falhas pela mensagem do erro. Quando uma mensagem cobre quase
 tudo, ela é uma primeira camada que esconde o resto: conserte-a na árvore

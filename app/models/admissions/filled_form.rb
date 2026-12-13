@@ -48,31 +48,9 @@ class Admissions::FilledForm < ActiveRecord::Base
   # de cada campo, so no formato que a tela manda (nested_entries).
   def self.submitted_fields(entries)
     nested_entries(entries).map do |entry|
-      entry = entry.except(:file_cache) if entry[:file].present? ||
-        !cached_file?(entry[:file_cache])
       next entry unless entry.key?(:scholarities_attributes)
       entry.merge(scholarities_attributes: nested_entries(entry[:scholarities_attributes]))
     end
-  end
-
-  def erase_refused_file_fields
-    self.fields.select do |field|
-      next false if field.form_field.nil? || !field.form_field.is_file_field?
-      next false if field.file.blank? || field.errors.blank?
-
-      field.persisted? ? field.reload : (field.file = nil)
-      true
-    end
-  end
-
-  def self.cached_file?(cache_name)
-    return false if cache_name.blank?
-
-    uploader = FormFileUploader.new
-    uploader.retrieve_from_cache!(cache_name)
-    uploader.file.present? && uploader.file.exists?
-  rescue CarrierWave::InvalidParameter
-    false
   end
 
   def to_label
@@ -207,16 +185,28 @@ class Admissions::FilledForm < ActiveRecord::Base
     nil
   end
 
-  def erase_non_filled_file_fields
+  # A tela que volta sem gravar mostraria o arquivo recebido e nao gravado
+  # como anexado, e o envio seguinte nao o aceitaria (file_cache nao e
+  # parametro aceito). Todo campo com arquivo assim volta ao que esta gravado;
+  # os demais ficam como a tela os deixou. Percorre todos os campos e diz se
+  # algum arquivo foi descartado. O campo gravado cujo arquivo o envio mudou
+  # sem nada ter ido para o cache (remove_file, sozinho ou com a webcam aberta
+  # sem foto tirada) tambem volta ao gravado, mas nao conta para o aviso: nao
+  # havia arquivo recebido a escolher de novo.
+  def discard_unsaved_uploads
+    discarded = false
     self.fields.each do |field|
-      next if field.form_field.nil?
-      if field.form_field.is_file_field?
-        if field.persisted?
-          field.reload
-        else
-          field.file = nil
-        end
+      if field.unsaved_upload?
+        discarded = true
+      elsif !(field.persisted? && field.will_save_change_to_file?)
+        next
+      end
+      if field.persisted?
+        field.reload
+      else
+        field.file = nil
       end
     end
+    discarded
   end
 end

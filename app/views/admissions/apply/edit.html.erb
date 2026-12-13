@@ -28,30 +28,14 @@
           </p>
         <% end %>
         <div class="messages-container">
-          <% count = @admission_application.errors.count + (flash[:alert].present? ? 1 : 0) %>
-          <% if count > 0 %>
-            <div id="errorExplanation" class="errorExplanation">
-              <h2><%= t("errors.admissions.invalid_basic", count: count) %></h2>
-              <p><%= t "errors.template.body" %></p>
-              <ul>
-                <% if flash[:alert] %>
-                  <li><%= flash[:alert] %></li>
-                <% end %>
-                <% @admission_application.errors.each do |error| %>
-                    <li>
-                      <%= error.attribute.start_with?("filled_form.fields") ? error.message : error.full_message %>
-                    </li>
-                <% end %>
-              </ul>
-              <% if @show_reupload_files_notice %>
-                <p class="reupload-notice"><%= t "admissions.apply.edit.refused_files_notice" %></p>
-              <% end %>
-            </div>
-          <% end %>
+          <%= render partial: "admissions/filled_form/error_list", locals: {
+            record: @admission_application,
+            title_key: "errors.admissions.invalid_basic",
+            field_prefix: "filled_form.fields",
+          } %>
         </div>
         <%= render partial: "admissions/filled_form/candidate_forms", locals: {
           form: form,
-          may_show_reupload_notice: false,
           admission_process: @admission_process,
           admission_application: @admission_application,
           show_name: @show_name,
