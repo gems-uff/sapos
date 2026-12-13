@@ -134,7 +134,7 @@ class Admissions::AdmissionReportConfig < ActiveRecord::Base
     I18n.transliterate(application.name.to_s).downcase
   end
 
-  def prepare_table(admission_process)
+  def prepare_table(admission_process, simple: false)
     fields_by_application = {}
     applications = admission_process.admission_applications.filter do |application|
       next false if !self.show_partial_candidates && !application.filled_form.is_filled
@@ -167,7 +167,9 @@ class Admissions::AdmissionReportConfig < ActiveRecord::Base
       admission_process: admission_process,
       base_url: ENV["RAILS_RELATIVE_URL_ROOT"] || ""
     }
-    self.groups.each do |group|
+    groups = self.groups.to_a
+    groups += fixed_groups unless simple
+    groups.each do |group|
       group_config = group.tabular_config(self, admission_process, applications)
       config[:header] += group_config.header
       config[:groups] << group_config
@@ -270,4 +272,16 @@ class Admissions::AdmissionReportConfig < ActiveRecord::Base
     end
     self.prepare_row(config, application, &block)
   end
+
+  private
+    def fixed_groups
+      Admissions::AdmissionReportGroup::FIXED_MODES.map do |mode|
+        Admissions::AdmissionReportGroup.new(
+          mode:,
+          operation: Admissions::AdmissionReportGroup::EXCLUDE,
+          in_simple: false,
+          pdf_format: Admissions::AdmissionReportGroup::TABLE
+        )
+      end
+    end
 end

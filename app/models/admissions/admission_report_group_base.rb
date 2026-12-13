@@ -61,6 +61,7 @@ class Admissions::AdmissionReportGroupBase
         row << {
           value: "",
           column: {
+            section: section,
             header: section[:title],
             mode: :group_column
           }

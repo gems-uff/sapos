@@ -8,9 +8,10 @@ require "rails_helper"
 # Admissions::AdmissionApplication#students_by_cpf e o que oferece a secretaria
 # a ficha que a pessoa ja tem, na hora de transformar o candidato em aluno. O
 # candidato digita o CPF em campo de texto livre, quase sempre so os digitos, e
-# a ficha antiga costuma estar pontuada. Os exemplos verdes fixam os formatos
-# que a busca ja atravessa; o pending reproduz o que ela ainda perde, e fica
-# assim ate a issue #674 definir a forma unica de gravar o CPF.
+# a ficha antiga costuma estar pontuada. Os exemplos fixam os formatos que a
+# busca atravessa, inclusive o CPF com espaco entre os blocos, que o relatorio
+# do edital tambem casa (issue #516). A forma unica de gravar o CPF na ficha e
+# da issue #674.
 RSpec.describe Admissions::AdmissionApplication, type: :model do
   describe "#students_by_cpf entre formatos de CPF" do
     before(:each) do
@@ -39,7 +40,7 @@ RSpec.describe Admissions::AdmissionApplication, type: :model do
       expect(candidatura("11144477735").students_by_cpf).to be_empty
     end
 
-    it "acha a ficha quando o candidato separa os blocos com espaço", pending: "issue #674" do
+    it "acha a ficha quando o candidato separa os blocos com espaço" do
       ficha = FactoryBot.create(:student, cpf: "529.982.247-25")
       expect(candidatura("529 982 247 25").students_by_cpf).to contain_exactly(ficha)
     end

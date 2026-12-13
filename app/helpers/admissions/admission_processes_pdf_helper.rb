@@ -41,7 +41,7 @@ module Admissions::AdmissionProcessesPdfHelper
     admission_process ||= options[:admission_process]
     admission_report_config = @admission_report_config || Admissions::AdmissionReportConfig.new.init_default
     title = admission_process_pdf_title(admission_process)
-    config = admission_report_config.prepare_table(admission_process)
+    config = admission_report_config.prepare_table(admission_process, simple: true)
     config[:base_url] = request.base_url
     header = [[]]
     widths = []
@@ -101,6 +101,15 @@ module Admissions::AdmissionProcessesPdfHelper
     )
   end
 
+  def pdf_markup_escape(value)
+    value.to_s.gsub("&", "&amp;").gsub("<", "&lt;").gsub(">", "&gt;")
+  end
+
+  def pdf_cell_value(cell)
+    return cell[:value] unless cell[:column][:mode] == :course_history
+    pdf_markup_escape(cell[:value])
+  end
+
   def admission_applications_complete_table(curr_pdf, options = {})
     admission_process ||= options[:admission_process]
     admission_report_config = @admission_report_config || Admissions::AdmissionReportConfig.new.init_default
@@ -120,7 +129,7 @@ module Admissions::AdmissionProcessesPdfHelper
               mode: :list,
               data: [[
                 section_data.map do |cell|
-                  "<b>#{cell[:column][:header]}: #{cell[:value]}</b>"
+                  "<b>#{cell[:column][:header]}: #{pdf_cell_value(cell)}</b>"
                 end.join("\n")
               ]]
             }
@@ -136,7 +145,7 @@ module Admissions::AdmissionProcessesPdfHelper
             end
             data << ["<b>#{section[:title]}</b>", ""]
             section_data.each do |cell|
-              data << [cell[:column][:header], cell[:value]]
+              data << [cell[:column][:header], pdf_cell_value(cell)]
             end
             pdf_sections << {
               mode: :table,
