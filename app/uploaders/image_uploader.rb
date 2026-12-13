@@ -16,8 +16,11 @@ class ImageUploader < CarrierWave::Uploader::Base
   # Override the directory where uploaded files will be stored.
   # This is a sensible default for uploaders that are meant to be mounted:
 
-  def url
-    "report_configurations/#{model.id}/logo?hash=#{model.image_before_type_cast}"
+  def url(*)
+    return super unless model&.persisted?
+    Rails.application.routes.url_helpers.logo_report_configuration_path(
+      model, hash: model.image_before_type_cast
+    )
   end
 
   configure do |config|
