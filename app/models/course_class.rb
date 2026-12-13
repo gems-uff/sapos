@@ -27,7 +27,7 @@ class CourseClass < ApplicationRecord
   validates :semester,
     presence: true,
     inclusion: { in: YearSemester::SEMESTERS }
-  validate :professor_changed_only_valid_fields, if: :restricted_to_grade_fields?
+  validate :professor_changed_only_valid_fields, if: :restricted_to_grade_fields_now_or_before?
 
   validate :must_have_at_least_one_professor
 
@@ -180,7 +180,14 @@ class CourseClass < ApplicationRecord
     end
 
     def mark_professors_changed(*)
+      unless instance_variable_defined?(:@restricted_before_professor_change)
+        @restricted_before_professor_change = restricted_to_grade_fields?
+      end
       @professors_association_changed = true
+    end
+
+    def restricted_to_grade_fields_now_or_before?
+      restricted_to_grade_fields? || @restricted_before_professor_change
     end
 
     def must_have_at_least_one_professor
