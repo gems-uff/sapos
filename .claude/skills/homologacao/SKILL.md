@@ -91,11 +91,22 @@ A ordem importa: escrita muda o que a captura enxerga, então cada lado escreve
    diff). Separe as atendidas das só citadas e leia cada atendida inteira,
    corpo e comentários, e o PR dela: quem a fechou costuma deixar ali o
    que a homologação precisa exercitar (papel, tela, dado, pergunta sobre
-   o lado antigo). Cada item desse roteiro entra na rodada **nos dois
-   lados**: junto da passada de escrita (passos 2 e 6) se escreve e se
-   desfaz, no passo 4 se não se desfaz. O passo termina com cada issue
-   atendida listada no relatório com o roteiro dela, ou com "sem roteiro";
-   item que a rodada não alcança fica lá como não medido, com o motivo.
+   o lado antigo). Sem roteiro escrito, ele sai do diff: cada
+   comportamento que a mudança acrescenta ou altera e que a suíte não
+   alcança é um item. Cada item entra na rodada **nos dois lados**: junto
+   da passada de escrita (passos 2 e 6) se escreve e se desfaz, no passo 4
+   se não se desfaz.
+
+   **Cada item tem a sua sonda antes do passo 1.** Para cada um, nomeie o
+   script que o mede (desta pasta ou da pasta da rodada) e o que ele lê;
+   o item sem script ganha sonda agora, sobre o `explore_common.rb`, e ela
+   roda uma vez contra a versão no ar antes de começar. O caso que a cópia
+   não tem (registro repetido, arquivo grande, estado raro) a sonda monta
+   e desfaz no mesmo lado, pela tela quando a tela o permite, pelo
+   servidor quando não. Item que nenhuma sonda alcança na staging é
+   decisão do mantenedor, levada a ele antes do passo 1. O passo termina
+   com o relatório listando cada issue atendida, o roteiro dela e, item a
+   item, a sonda que o mede, ou "sem roteiro".
 1. **Deploy da versão atual de produção** em homologação.
 2. **Passada de escrita no lado "antes"** — ver "Passada de escrita". Os scripts
    se limpam sozinhos, então o lado volta ao estado em que começou.
@@ -660,6 +671,10 @@ screenshots contêm dado real e não podem cair no repositório. A extensão do
 Chrome pode estar indisponível; Selenium headless + screenshots avaliadas por
 visão contorna isso.
 
+A sonda não força a recusa no servidor (zerar a validação do navegador e
+enviar mesmo assim): ela manda o e-mail de exceção (ver "Regras de
+segurança").
+
 Regras da passada: só `new`/`edit` **sem salvar** onde der; a única escrita
 persistida é em tabela de apoio com rótulo `ZZ-TESTE-HOMOLOG`, apagada ao fim;
 e-mail só com a trava `redirect_email` conferida.
@@ -982,6 +997,17 @@ ela que desempata quando a leitura do DOM e o resultado discordam.
   `maintenance:run`: ela dispara as notificações agendadas, e com a variável
   destravada elas saem todas para o endereço de teste. O envio grava uma linha
   em `notification_logs` por mensagem; apague as do exercício ao fim.
+- **Sonda que leva o servidor a mandar o e-mail de exceção roda só quando
+  a mudança toca o caminho que ela mede.** Esse e-mail sai pelo
+  `exception_notification`, fora da trava `redirect_email`, e na cópia
+  chega aos destinatários de verdade. Dois caminhos o disparam: formulário
+  de inscrição com erro que chega ao servidor (o `ApplyController` notifica
+  cada recusa) e POST com token de CSRF que não bate (o
+  `notify_invalid_token`, que o `probe_erros_producao.rb` exercita). Fora
+  disso, a sonda mede o que o usuário vê antes do servidor, o bloqueio no
+  navegador, e a recusa no servidor fica com os request specs. A mudança
+  que toca o caminho ganha sonda própria para o envio, com o roteiro dela
+  dizendo quantos e-mails saem.
 - **Mensagem que a tela só alcança pelo reCAPTCHA** (o `create` e o `find` da
   inscrição em processo com sessão): exercite pela tela, com o reCAPTCHA
   desligado pelo tempo do exercício (ver "Exercício de e-mail da inscrição").
