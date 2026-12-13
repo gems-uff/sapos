@@ -349,8 +349,7 @@ class StudentEnrollmentController < ApplicationController
       course_class = CourseClass.find_by(
         id: course_class_id, year: @semester.year, semester: @semester.semester
       )
-      course_class.present? && offered[:professors]
-        .fetch(course_class.course_id, []).include?(course_class.professor_id)
+      course_class.present? && course_class.professors.where(id: offered[:professors].fetch(course_class.course_id, [])).exists?
     end
 
     def already_requested?(course_class_id)
@@ -363,9 +362,11 @@ class StudentEnrollmentController < ApplicationController
       return true if offered[:professors].fetch(course_id, [])
         .include?(professor_id)
 
-      course_class = CourseClass.find_by(
-        course_id: course_id, professor_id: professor_id,
-        year: @semester.year, semester: @semester.semester
+      course_class = CourseClass.joins(:course_class_professors).find_by(
+        course_id: course_id,
+        course_class_professors: { professor_id: professor_id },
+        year: @semester.year,
+        semester: @semester.semester
       )
       course_class.present? && already_requested?(course_class.id)
     end

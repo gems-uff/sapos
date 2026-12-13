@@ -49,9 +49,14 @@ RSpec.describe "StudentEnrollmentController offer check", type: :request do
   end
 
   def classes_of(course, professor)
-    CourseClass.where(
-      course: course, professor: professor, year: 2026, semester: 2
-    )
+    CourseClass
+      .joins(:course_class_professors)
+      .where(
+        course: course,
+        course_class_professors: { professor_id: professor.id },
+        year: 2026,
+        semester: 2
+      )
   end
 
   def rejected!
@@ -73,7 +78,7 @@ RSpec.describe "StudentEnrollmentController offer check", type: :request do
 
     it "accepts the professor of a class already open in the semester" do
       FactoryBot.create(
-        :course_class, course: @course, professor: @outsider,
+        :course_class, course: @course, professors: [@outsider],
         year: 2026, semester: 2
       )
 
