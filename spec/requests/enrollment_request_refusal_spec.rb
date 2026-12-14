@@ -39,13 +39,13 @@ RSpec.describe "Pedido de inscrição: recusa com mensagem", type: :request do
     @course_c = FactoryBot.create(:course, name: "Calculo", course_type: @type)
     course_d = FactoryBot.create(:course, name: "Dados", course_type: @type)
     @professor = FactoryBot.create(:professor)
-    @x = FactoryBot.create(:course_class, course: @course_c, professor: @professor, year: 2026, semester: 2)
-    @y = FactoryBot.create(:course_class, course: course_d, professor: @professor, year: 2026, semester: 2)
+    @x = FactoryBot.create(:course_class, course: @course_c, professors: [@professor], year: 2026, semester: 2)
+    @y = FactoryBot.create(:course_class, course: course_d, professors: [@professor], year: 2026, semester: 2)
     @pedido = FactoryBot.create(:enrollment_request, enrollment: @enrollment, year: 2026, semester: 2)
     @anterior = ClassEnrollment.create!(
       enrollment: @enrollment, situation: ClassEnrollment::DISAPPROVED,
       course_class: FactoryBot.create(
-        :course_class, course: @course_c, professor: @professor, year: 2026, semester: 1
+        :course_class, course: @course_c, professors: [@professor], year: 2026, semester: 1
       )
     )
     @cx = FactoryBot.create(
@@ -216,7 +216,7 @@ RSpec.describe "Pedido de inscrição: recusa com mensagem", type: :request do
   describe "formulário regravado como voltou da recusa" do
     before(:each) do
       a = FactoryBot.create(
-        :course_class, professor: @professor, year: 2026, semester: 2,
+        :course_class, professors: [@professor], year: 2026, semester: 2,
         course: FactoryBot.create(:course, name: "Estatistica", course_type: @type)
       )
       @inscricao = ClassEnrollment.create!(
@@ -289,7 +289,7 @@ RSpec.describe "Pedido de inscrição: recusa com mensagem", type: :request do
   describe "formulário, troca de turma" do
     before(:each) do
       @anterior.destroy!
-      a = FactoryBot.create(:course_class, course: @course_c, professor: @professor, year: 2026, semester: 2)
+      a = FactoryBot.create(:course_class, course: @course_c, professors: [@professor], year: 2026, semester: 2)
       @inscricao = ClassEnrollment.create!(
         enrollment: @enrollment, course_class: a, situation: ClassEnrollment::REGISTERED
       )
@@ -298,7 +298,7 @@ RSpec.describe "Pedido de inscrição: recusa com mensagem", type: :request do
         class_enrollment: @inscricao, action: ClassEnrollmentRequest::REMOVE, status: requested
       )
       @cx.update!(course_class: FactoryBot.create(
-        :course_class, course: @course_c, professor: @professor, year: 2026, semester: 2
+        :course_class, course: @course_c, professors: [@professor], year: 2026, semester: 2
       ))
       ActionMailer::Base.deliveries.clear
     end
@@ -333,7 +333,7 @@ RSpec.describe "Pedido de inscrição: recusa com mensagem", type: :request do
   # que barra a adição é a inscrição que a remoção libera.
   describe "formulário, troca de turma barrada por outro motivo" do
     before(:each) do
-      a = FactoryBot.create(:course_class, course: @course_c, professor: @professor, year: 2026, semester: 2)
+      a = FactoryBot.create(:course_class, course: @course_c, professors: [@professor], year: 2026, semester: 2)
       @inscricao = ClassEnrollment.create!(
         enrollment: @enrollment, course_class: a, situation: ClassEnrollment::REGISTERED
       )
@@ -363,7 +363,7 @@ RSpec.describe "Pedido de inscrição: recusa com mensagem", type: :request do
         enrollment: @enrollment, situation: ClassEnrollment::REGISTERED,
         course_class: FactoryBot.create(
           :course_class, course: FactoryBot.create(:course, name: "Estatistica", course_type: @type),
-          professor: @professor, year: 2026, semester: 2
+          professors: [@professor], year: 2026, semester: 2
         )
       )
       @cx.update_column(:class_enrollment_id, outra.id)

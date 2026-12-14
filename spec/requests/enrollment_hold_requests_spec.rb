@@ -45,11 +45,11 @@ RSpec.describe "Trancamento e pedidos de inscrição", type: :request do
     professor = FactoryBot.create(:professor, email: "professor.trancado@example.com")
     @a = FactoryBot.create(
       :course_class, course: FactoryBot.create(:course, name: "Alfa", course_type: type),
-      professor: professor, year: 2026, semester: 2
+      professors: [professor], year: 2026, semester: 2
     )
     @b = FactoryBot.create(
       :course_class, course: FactoryBot.create(:course, name: "Beta", course_type: type),
-      professor: professor, year: 2026, semester: 2
+      professors: [professor], year: 2026, semester: 2
     )
     @pedido = FactoryBot.create(:enrollment_request, enrollment: @enrollment, year: 2026, semester: 2)
   end
@@ -119,7 +119,7 @@ RSpec.describe "Trancamento e pedidos de inscrição", type: :request do
     before(:each) do
       @c = FactoryBot.create(
         :course_class, course: FactoryBot.create(:course, name: "Gama"),
-        professor: @a.professor, year: 2027, semester: 1
+        professors: @a.professors, year: 2027, semester: 1
       )
       @pedido_seguinte = FactoryBot.create(
         :enrollment_request, enrollment: @enrollment, year: 2027, semester: 1

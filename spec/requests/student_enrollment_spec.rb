@@ -106,7 +106,7 @@ RSpec.describe "StudentEnrollmentController", type: :request do
 
     def create_class(professor, name)
       FactoryBot.create(
-        :course_class, course: @course, professor: professor,
+        :course_class, course: @course, professors: [professor],
         year: 2026, semester: 2, name: name
       )
     end

@@ -84,7 +84,7 @@ RSpec.describe "Troca de turma na secretaria: tabela verdade", type: :request do
       )
     end
     class_p1 = FactoryBot.create(
-      :course_class, course: @course, professor: @p1, year: 2026, semester: 2
+      :course_class, course: @course, professors: [@p1], year: 2026, semester: 2
     )
     @pedido = FactoryBot.create(
       :enrollment_request, enrollment: @enrollment, year: 2026, semester: 2
@@ -115,12 +115,12 @@ RSpec.describe "Troca de turma na secretaria: tabela verdade", type: :request do
 
   def line(professor)
     @pedido.class_enrollment_requests.reload
-      .find { |cer| cer.course_class.professor == professor }
+      .find { |cer| cer.course_class.professors.include?(professor) }
   end
 
   def enrolled
     ClassEnrollment.where(enrollment: @enrollment)
-      .map { |class_enrollment| class_enrollment.course_class.professor }
+      .flat_map { |class_enrollment| class_enrollment.course_class.professors.order(:id) }
   end
 
   # Ação de status numa linha, como o ícone da lista. A visita à lista antes
