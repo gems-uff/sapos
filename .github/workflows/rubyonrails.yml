@@ -174,7 +174,7 @@ jobs:
     # case- and accent-insensitive semantics (see spec/models/uniqueness_*.rb).
     services:
       mariadb:
-        image: mariadb:10.5
+        image: mariadb:11.8
         env:
           MARIADB_ROOT_PASSWORD: root
         ports:
@@ -259,10 +259,10 @@ jobs:
       # not change what the app sees.
       #
       # --skip-ssl: o cliente da serie 11.4 em diante (o do apt desde a imagem
-      # ubuntu-26.04) exige TLS quando a conta tem senha, e o mariadb:10.5 do
-      # servico nao oferece TLS. So o cliente de linha de comando: a
-      # libmariadb, que o mysql2 usa, conecta sem TLS quando o servidor nao o
-      # oferece.
+      # ubuntu-26.04) exige TLS com certificado verificado quando a conta tem
+      # senha, e criar o banco de teste nao precisa de TLS. So o cliente de
+      # linha de comando: a conexao do mysql2 (libmariadb) segue o default da
+      # biblioteca.
       - name: Create the test databases with production's collation
         run: |
           for n in "" $(seq 2 "$PARALLEL_WORKERS"); do
@@ -497,7 +497,7 @@ jobs:
 
     services:
       mariadb:
-        image: mariadb:10.5
+        image: mariadb:11.8
         env:
           MARIADB_ROOT_PASSWORD: root
         ports:
