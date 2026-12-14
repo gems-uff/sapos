@@ -12,8 +12,18 @@
 # Gratuito para codigo aberto, e o SAPOS e MIT: dai o `usage`.
 usage: opensource
 
+# Feature specs ficam de fora: cada um abre um navegador, lento demais para
+# rodar a cada mutante, e sem navegador eles falham com o codigo intacto -- e
+# falha com o codigo intacto "mata" todo mutante do subject, um placar
+# perfeito e falso. Alguns fazem `describe <Modelo>, type: :feature`, e a
+# selecao por expressao os escolheria.
 integration:
   name: rspec
+  arguments:
+    - --fail-fast
+    - --exclude-pattern
+    - spec/features/**/*_spec.rb
+    - spec
 
 requires:
   - ./spec/mutant/boot
