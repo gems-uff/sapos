@@ -106,5 +106,25 @@ RSpec.describe CourseClass, type: :model do
         end
       end
     end
+
+    describe "professors_emails" do
+      it "returns an empty string when no professor has an email" do
+        course_class.professors = [
+          FactoryBot.build(:professor, email: nil),
+          FactoryBot.build(:professor, email: nil)
+        ]
+
+        expect(course_class.professors_emails).to eq("")
+      end
+
+      it "returns only available emails when another professor has none" do
+        course_class.professors = [
+          FactoryBot.build(:professor, email: "professor@example.com"),
+          FactoryBot.build(:professor, email: nil)
+        ]
+
+        expect(course_class.professors_emails).to eq("professor@example.com")
+      end
+    end
   end
 end
