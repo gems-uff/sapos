@@ -1,0 +1,25 @@
+# Teste de mutacao (gem mutant-rspec): o mutant altera o codigo de um metodo
+# (troca operador, remove linha, troca valor) e roda os specs que cobrem o
+# metodo. Mutante que sobrevive e mudanca de comportamento que nenhum spec
+# percebe.
+#
+#   bundle exec mutant run 'YearSemester'          # uma classe
+#   bundle exec mutant run 'Query#execute'         # um metodo
+#   bundle exec mutant run --since main 'Query*'   # so o que o ramo mudou
+#
+# Nunca sobre o projeto inteiro: cada mutante roda specs com o Rails carregado.
+#
+# Gratuito para codigo aberto, e o SAPOS e MIT: dai o `usage`.
+usage: opensource
+
+integration:
+  name: rspec
+
+requires:
+  - ./spec/mutant/boot
+
+hooks:
+  - spec/mutant/hooks.rb
+
+mutation:
+  timeout: 20.0

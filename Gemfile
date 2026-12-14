@@ -105,6 +105,10 @@ group :test do
   # O Cobertura XML e o formato que a API de cobertura do GitHub aceita; o
   # simplecov sozinho so escreve HTML e o .resultset.json.
   gem "simplecov-cobertura"
+  # Teste de mutacao: altera o codigo de um metodo e confere se algum spec
+  # percebe. Gratuito para codigo aberto (`--usage opensource`); a
+  # configuracao e o modo de uso estao em config/mutant.yml.
+  gem "mutant-rspec", require: false
   gem "pdf-reader", require: "pdf/reader"   # le o texto do PDF no golden-master
 end
 
