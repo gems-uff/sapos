@@ -25,6 +25,25 @@ integration:
     - spec/features/**/*_spec.rb
     - spec
 
+# Que specs rodam para cada mutante. Fixado em `expression` porque o padrao do
+# mutant, `auto`, le o coverage/coverage.json quando ele existe, e a escolha
+# muda sem ninguem pedir: o arquivo sem a secao `contexts` (o de uma rodada
+# comum da suite) faz cair calado na expressao, e o gravado antes da ultima
+# mudanca no codigo aponta linhas que ja nao sao as do metodo.
+#
+# - expression: os specs cujo describe nomeia a constante ou o metodo. Rapida,
+#   mas so enxerga spec de modelo, helper e lib; o spec de request descreve a
+#   tela em texto e fica de fora, e o metodo que so ele cobre parece sem teste.
+# - context_map: os specs que de fato executaram as linhas do metodo, lidos de
+#   uma gravacao da suite. Alcanca os specs de request e os controllers, e
+#   custa de 5 a 20 vezes mais por subject. Grave, sem os feature specs, e
+#   rode logo em seguida, sem mudar o codigo no meio:
+#
+#     COVERAGE_TRACK_TESTS=1 bundle exec rspec --exclude-pattern 'spec/features/**/*_spec.rb'
+#     bundle exec mutant run --selection context_map 'Query'
+selection:
+  strategy: expression
+
 requires:
   - ./spec/mutant/boot
 
