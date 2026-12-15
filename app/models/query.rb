@@ -30,6 +30,8 @@ class Query < ApplicationRecord
     self.notifications.each do |notification|
       notification.touch
     end
+  ensure
+    @query_param_ids_before_query_update = nil
   end
 
   def get_query_param_ids(param)

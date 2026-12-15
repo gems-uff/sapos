@@ -7,9 +7,10 @@ require "rails_helper"
 
 # Mudar os parametros de uma consulta toca as notificacoes dela
 # (Query#after_update_query). A guarda compara os parametros com os ids
-# guardados numa variavel de instancia antes da mudanca, e essa variavel nunca
-# e zerada: um segundo update do mesmo objeto, que so troca o nome, tambem
-# toca, e cada toque grava uma versao da notificacao no historico.
+# guardados numa variavel de instancia antes da mudanca, e o callback zera essa
+# variavel ao terminar: um segundo update do mesmo objeto, que so troca o nome,
+# nao toca. Se tocasse, cada toque gravaria uma versao da notificacao no
+# historico.
 RSpec.describe Query, "notificações tocadas ao mudar os parâmetros", type: :model do
   before(:each) do
     @query = FactoryBot.create(:query, sql: "SELECT id FROM users")
@@ -41,8 +42,7 @@ RSpec.describe Query, "notificações tocadas ao mudar os parâmetros", type: :m
     expect(tocada?).to be(false)
   end
 
-  it "não toca quando o mesmo objeto, depois de mudar os parâmetros, só muda o nome",
-    pending: "issue #800" do
+  it "não toca quando o mesmo objeto, depois de mudar os parâmetros, só muda o nome" do
     mudar_parametros(@query)
     @notificacao.update_column(:updated_at, 2.days.ago)
 
