@@ -62,9 +62,10 @@ class CourseClassesController < ApplicationController
     ]
 
     config.columns[:professors].includes = [:professors]
+    config.columns[:professors].search_sql = "professors.name"
+    config.columns[:professors].search_joins = []
     config.columns[:course].includes = [:course]
 
-    config.columns[:professors].search_sql = "professors.name"
     config.columns[:professors].search_ui = :text
     config.columns[:course].search_sql = "courses.name"
     config.columns[:course].search_ui = :text
@@ -94,6 +95,19 @@ class CourseClassesController < ApplicationController
     order_by: "year DESC, semester DESC, name, id DESC",
     full_text_search: true
   )
+
+  def self.condition_for_professors_column(_column, value, like_pattern)
+    return if value.blank?
+
+    pattern = like_pattern.sub("?", Professor.sanitize_sql_like(value))
+    course_class_ids = CourseClassProfessor.joins(:professor)
+      .where(
+        "professors.name #{ActiveScaffold::Finder.like_operator} ?",
+        pattern
+      )
+      .select(:course_class_id)
+    CourseClass.where(id: course_class_ids)
+  end
 
   def summary_pdf
     course_class = CourseClass.find(params[:id])
