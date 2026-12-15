@@ -10,13 +10,14 @@ class CourseClass < ApplicationRecord
   has_paper_trail
 
   belongs_to :course, optional: false
+  has_many :class_enrollments, dependent: :destroy,
+    before_remove: :keep_class_enrollment_when_posting_grades
   has_many :course_class_professors, dependent: :destroy
   has_many :professors, through: :course_class_professors,
+    dependent: :destroy,
     before_add: :mark_professors_changed,
     before_remove: :mark_professors_changed
 
-  has_many :class_enrollments, dependent: :destroy,
-    before_remove: :keep_class_enrollment_when_posting_grades
   has_many :class_enrollment_requests, dependent: :destroy
   has_many :allocations, dependent: :destroy
   has_many :enrollments, through: :class_enrollments

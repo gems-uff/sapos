@@ -42,4 +42,31 @@ RSpec.describe CourseClassProfessor, type: :model do
       )
     end
   end
+
+  describe "PaperTrail" do
+    it "records the join row when a professor is removed from a course class" do
+      professor_to_keep = FactoryBot.create(:professor)
+      professor_to_remove = FactoryBot.create(:professor)
+      persisted_course_class = FactoryBot.create(
+        :course_class,
+        professors: [professor_to_keep, professor_to_remove]
+      )
+      join_row = CourseClassProfessor.find_by!(
+        course_class: persisted_course_class,
+        professor: professor_to_remove
+      )
+
+      expect {
+        persisted_course_class.professors = [professor_to_keep]
+      }.to change {
+        PaperTrail::Version.where(
+          item_type: "CourseClassProfessor",
+          item_id: join_row.id,
+          event: "destroy"
+        ).count
+      }.by(1)
+
+      expect(CourseClassProfessor.exists?(join_row.id)).to be false
+    end
+  end
 end

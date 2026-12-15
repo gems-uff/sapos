@@ -391,6 +391,49 @@ RSpec.describe "CourseClassProfessorEscalation", type: :request do
         expect(@class_enrollment.reload.situation).to eq(ClassEnrollment::APPROVED)
       end
 
+      it "revokes professor 1's right to post grades after removing them from the course class" do
+        submit_grade = lambda do |grade|
+          patch course_class_path(@course_class), params: {
+            record: {
+              class_enrollments: {
+                "0" => {},
+                "#{@class_enrollment.id}" => {
+                  enrollment: @enrollment.id,
+                  situation: ClassEnrollment::APPROVED,
+                  grade: grade,
+                  obs: "Good performance",
+                  disapproved_by_absence: 0,
+                  grade_not_count_in_gpr: 0,
+                  justification_grade_not_count_in_gpr: "",
+                  id: @class_enrollment.id
+                }
+              }
+            }
+          }
+        end
+
+        @coordinator_user.update!(actual_role: Role::ROLE_COORDENACAO)
+        sign_in @professor1_user
+        @professor1_user.update!(actual_role: Role::ROLE_PROFESSOR)
+        submit_grade.call("8.5")
+        expect(response).to have_http_status(:redirect)
+        expect(@class_enrollment.reload.grade).to eq(85)
+
+        sign_out @professor1_user
+        sign_in @coordinator_user
+        patch course_class_path(@course_class), params: {
+          record: { professors: [@professor_2.id] }
+        }
+        expect(response).to have_http_status(:redirect)
+        expect(@course_class.reload.professors).not_to include(@professor_1)
+
+        sign_out @coordinator_user
+        sign_in @professor1_user
+        submit_grade.call("6.0")
+        expect(response).not_to have_http_status(:redirect)
+        expect(@class_enrollment.reload.grade).to eq(85)
+      end
+
       it "allows professor 2 to change the student grade" do
         sign_in @professor2_user
         @professor2_user.update!(actual_role: Role::ROLE_PROFESSOR)
