@@ -92,7 +92,7 @@ module ScholarshipsHelper
     record.scholarship_durations.each do |sd|
       extra_text = " | #{I18n.t(
         "activerecord.attributes.scholarship.end_date_tip"
-      )}: #{monthyear2(sd.end_date)}}" if sd.was_cancelled?
+      )}: #{monthyear2(sd.end_date)}" if sd.was_cancelled?
 
       timeline.add_event(
         sd.start_date,

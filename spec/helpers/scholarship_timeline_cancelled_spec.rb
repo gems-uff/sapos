@@ -6,8 +6,7 @@
 require "spec_helper"
 
 # A linha do tempo da bolsa marca a alocacao cancelada com a data de termino
-# prevista no titulo do evento; a interpolacao termina em "}}", e o titulo sai
-# com uma chave sobrando.
+# prevista no titulo do evento, que termina logo depois da data.
 RSpec.describe ScholarshipsHelper, "linha do tempo de alocacao cancelada", type: :helper do
   before(:each) do
     bolsa = FactoryBot.create(:scholarship,
@@ -24,7 +23,7 @@ RSpec.describe ScholarshipsHelper, "linha do tempo de alocacao cancelada", type:
     expect(@saida).to include(@termino)
   end
 
-  it "fecha o titulo sem chave sobrando", pending: "issue #728" do
+  it "fecha o titulo sem chave sobrando" do
     expect(@saida).not_to include("#{@termino}}")
   end
 end
