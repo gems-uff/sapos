@@ -237,7 +237,9 @@ consertando o teste.
 cada parte da mudança e rode os exemplos que o PR acrescenta: a parte cuja
 reversão não derruba exemplo nenhum não está coberta — e é onde a regressão passa
 sem a suíte notar. Num PR de quatro partes, três podem vir sem um único exemplo,
-com a suíte fechando verde.
+com a suíte fechando verde. Nos métodos de modelo, helper ou lib que o PR
+altera, a skill `teste-de-mutacao` completa essa medida com os mutantes que a
+reversão não gera.
 
 O que a mudança toca e a suíte não executa vira teste, pela `safe-refactor` —
 inclusive a checagem de que o teste não é vazio. O que nem a suíte alcança vira

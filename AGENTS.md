@@ -233,6 +233,7 @@ ordem do ciclo.
 - `ciclo-de-revisao` — conduz mudança difícil por rodadas de implementação e revisão independente contra um contrato escrito, com teto de rodadas.
 - `provar-candidato` — dá veredito a suspeita de defeito: confirmado, refutado ou plausível.
 - `safe-refactor` — mede a mudança pela suíte local, antes e depois.
+- `teste-de-mutacao` — mede com o mutant se os specs percebem mudança de comportamento, nos métodos de um ramo ou numa campanha sobre uma área.
 - `suite-mariadb` — roda a suíte contra MariaDB em vez do SQLite.
 - `homologacao` — compara o SAPOS antes e depois em homologação.
 - `release` — integra a issue pronta na `main` e a fecha; quando o mantenedor decide, homologa a `main` e lança a versão (tag, label, release publicada).

@@ -62,7 +62,8 @@ vale só para aquele ciclo.
    da issue, com o contrato colado no prompt: o `/code-review`, que ele mesmo
    abre sobre o intervalo, roda num fork dele e lê o que estiver ao lado. Ele
    vê os specs do implementador no diff e ataca com os dele: sondas, mutantes
-   e, de cada achado, se acontece também sem a mudança.
+   (skill `teste-de-mutacao`, nos métodos alterados) e, de cada achado, se
+   acontece também sem a mudança.
 5. **Triagem**, pela tabela abaixo.
 
 Os specs da rodada rodam em MariaDB com a configuração do servidor (skill
