@@ -33,12 +33,48 @@ RSpec.describe Admissions::RankingConfig, "nome como chave dos campos", type: :m
     expect(evaluate).to be true
   end
 
-  it "recusa uma segunda configuração com o mesmo nome", pending: "issue #759" do
+  it "recusa uma segunda configuração com o mesmo nome" do
     expect(FactoryBot.build(:ranking_config, name: "Seleção", default_column: "nota")).not_to be_valid
   end
 
-  it "não renomeia a configuração deixando a condição sem campo", pending: "issue #759" do
+  it "não renomeia a configuração deixando a condição sem campo"  do
     @config.update(name: "Seleção 2026")
     expect { evaluate }.not_to raise_error
+  end
+
+  it "renomeia quando ninguém cita o nome antigo" do
+   @condition.destroy!
+   expect(@config.update(name: "Seleção 2026")).to be true
+   expect(@config.position_field.reload.name).to eq("Posição/Seleção 2026")
+ end
+
+  it "não renomeia quando outro ranking ordena pelo campo" do
+    @condition.destroy!
+    FactoryBot.create(:ranking_config, name: "Bolsa", default_column: "Posição/Seleção")
+    expect(@config.update(name: "Seleção 2026")).to be false
+  end
+
+  it "não renomeia quando uma fórmula cita o campo" do
+    @condition.destroy!
+    template = Admissions::FormTemplate.create!(
+      name: "Consolidação", template_type: Admissions::FormTemplate::CONSOLIDATION_FORM
+    )
+    Admissions::FormField.create!(
+      form_template: template, name: "média",
+      field_type: Admissions::FormField::CODE,
+      configuration: JSON.dump({
+        template_type: Admissions::FormField::LIQUID, code: "Posição/Seleção"
+      })
+    )
+    expect(@config.update(name: "Seleção 2026")).to be false
+  end
+
+  it "permite desfazer uma repetição já gravada, mesmo com o nome citado" do
+    other = FactoryBot.create(:ranking_config, name: "Outra", default_column: "nota")
+    other.position_field.update_columns(name: "Posição/Seleção")
+    other.machine_field.update_columns(name: "Seletor/Seleção")
+    other.update_columns(name: "Seleção")
+
+    expect(other.reload.update(name: "Seleção B")).to be true
   end
 end

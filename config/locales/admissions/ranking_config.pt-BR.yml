@@ -37,6 +37,13 @@ pt-BR:
       models:
         admissions/ranking_config:
           group_not_found: "com grupo \"%{group}\" que não existe nos grupos de vagas"
+          name_cited: "não pode ser alterado, pois o nome atual é citado em: %{sources}"
+          sources:
+            condition: "condições"
+            ranking_column: "colunas de ranking"
+            report_column: "colunas de relatório"
+            enrollment_number: "campo de número de matrícula de edital"
+            form_field: "fórmulas ou e-mails de formulário"
 
   active_scaffold:
     create_ranking_config_label: "Criar Configuração de Ranking"

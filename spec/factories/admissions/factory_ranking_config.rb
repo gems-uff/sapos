@@ -13,7 +13,7 @@ FactoryBot.define do
       default_column { "Coluna" }
       default_machine { create(:ranking_machine) }
     end
-    name { "Configuração de Ranking" }
+    sequence(:name) { |n| "Configuração de Ranking #{n}" }
     behavior_on_invalid_condition { Admissions::RankingConfig::IGNORE_CONDITION }
     behavior_on_invalid_ranking { Admissions::RankingConfig::IGNORE_RANKING }
 

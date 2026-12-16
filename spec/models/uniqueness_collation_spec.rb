@@ -41,6 +41,7 @@ if ActiveRecord::Base.connection.adapter_name == "Mysql2"
       [:state, :code],
       [:student, :cpf],
       [:professor, :cpf],
+      [:ranking_config, :name],
     ].each do |factory, attribute|
       describe "#{factory}##{attribute}" do
         include_examples "a case-insensitive attribute", factory, attribute
