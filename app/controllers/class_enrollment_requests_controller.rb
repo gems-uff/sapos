@@ -187,7 +187,16 @@ class ClassEnrollmentRequestsController < ApplicationController
     config.columns[:allocations].sort_by method: proc { self.allocations.to_s }
     config.columns[:allocations].includes = { course_class: :allocations }
 
-    config.columns[:professor].sort_by sql: "professors.name"
+    config.columns[:professor].sort_by sql: <<~SQL.squish
+      (
+        SELECT MIN(professors.name)
+        FROM course_class_professors
+        INNER JOIN professors
+          ON professors.id = course_class_professors.professor_id
+        WHERE course_class_professors.course_class_id =
+          class_enrollment_requests.course_class_id
+      )
+    SQL
 
     config.actions.exclude :deleted_records, :show, :delete, :create, :update
   end

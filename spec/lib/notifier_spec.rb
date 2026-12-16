@@ -349,6 +349,39 @@ RSpec.describe Notifier, type: :model do
         expect(log.subject).to eq("SAPOS: teste")
       end
 
+      it "logs a recipient list longer than 255 characters" do
+        recipients = 20.times.map { |index| "professor#{index}@example.com" }
+          .join(", ")
+        expect(recipients.length).to be > 255
+        message[:to] = recipients
+        allow(ExceptionNotifier).to receive(:notify_exception)
+
+        Notifier.send_emails(notifications: [message])
+
+        expect(ActionMailer::Base.deliveries.last.to).to eq(recipients.split(", "))
+        expect(NotificationLog.last).to have_attributes(to: recipients)
+      end
+
+      it "logs a redirected subject longer than 255 characters" do
+        original_recipients = 20.times.map { |index| "professor#{index}@example.com" }
+          .join(", ")
+        FactoryBot.create(
+          :custom_variable, variable: "redirect_email",
+          value: "redirecionado@example.com"
+        )
+        message[:to] = original_recipients
+        EmailTemplate.new(enabled: true).update_mailer_headers(message)
+        expected_subject = message[:subject]
+        expect(expected_subject.length).to be > 255
+        allow(ExceptionNotifier).to receive(:notify_exception)
+
+        Notifier.send_emails(notifications: [message])
+
+        expect(ActionMailer::Base.deliveries.last.to)
+          .to eq(["redirecionado@example.com"])
+        expect(NotificationLog.last).to have_attributes(subject: expected_subject)
+      end
+
       # The server log is read by whoever operates the machine and is kept in
       # rotated files and backups. A body carries what was written for the
       # recipient alone: an application code, a grade, a link that opens a
