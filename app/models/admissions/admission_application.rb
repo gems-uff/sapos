@@ -715,7 +715,7 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
   end
 
   def undo_consolidation
-    if END_OF_PHASE_STATUSES.include?(self.status)
+    if END_OF_PHASE_STATUSES.include?(self.status) || self.status == ERROR
       set_phase_id = self.admission_phase_id
     else
       phases = [nil] + self.admission_process.phases.order(:order).map do |p|

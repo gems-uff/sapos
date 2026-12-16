@@ -36,7 +36,7 @@ RSpec.describe "Desfazer consolidação de candidatura com Erro", type: :request
   end
 
   it "volta à fase anterior a candidatura sem status" do
-    @application.update!(status: nil, status_message: nil)
+    @application.reload.update!(status: nil, status_message: nil)
     expect(undo.admission_phase).to eq(@phase1)
   end
 
@@ -46,7 +46,7 @@ RSpec.describe "Desfazer consolidação de candidatura com Erro", type: :request
     expect(@application.status).to be_nil
   end
 
-  it "mantém a fase da candidatura com Erro e limpa o erro", pending: "issue #760" do
+  it "mantém a fase da candidatura com Erro e limpa o erro" do
     expect(undo.admission_phase).to eq(@phase2)
     expect(@application.status).to be_nil
     expect(@application.status_message).to be_nil

@@ -188,6 +188,24 @@ RSpec.describe Admissions::AdmissionApplication, "consolidação de fase", type:
       expect(application.status).to be_nil
     end
 
+    it "mantém a fase da candidatura com Erro e limpa o erro" do
+      @phase.update!(
+        consolidation_form: create_consolidation_template("Consolidação 1", { "um" => code_field("1") })
+      )
+      application = application_with_grade("8", phase: @phase2)
+      application.update!(status: Admissions::AdmissionApplication::ERROR, status_message: "campo ausente")
+      create_phase_result(application, @phase, Admissions::AdmissionPhaseResult::CONSOLIDATION)
+
+      expect(application.undo_consolidation).to eq("Entrevista")
+      application.reload
+      expect(application.admission_phase).to eq(@phase2)
+      expect(application.status).to be_nil
+      expect(application.status_message).to be_nil
+      expect(application.results.where(
+        mode: Admissions::AdmissionPhaseResult::CONSOLIDATION, admission_phase: @phase
+      )).to exist
+    end
+
     it "volta a candidatura em andamento para a fase anterior e apaga o que a fase atual deixou" do
       application = application_with_grade("8", phase: @phase2)
       @phase.update!(
