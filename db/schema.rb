@@ -1164,4 +1164,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_110000) do
     t.string "whodunnit", limit: 255
     t.index ["item_type", "item_id"], name: "index_versions_on_item_type_and_item_id"
   end
+
+  add_foreign_key "course_research_lines", "courses"
+  add_foreign_key "course_research_lines", "research_lines"
+  add_foreign_key "enrollments", "research_lines", on_delete: :nullify
+  add_foreign_key "grants", "professors"
+  add_foreign_key "paper_professors", "papers"
+  add_foreign_key "paper_professors", "professors"
+  add_foreign_key "paper_students", "papers"
+  add_foreign_key "paper_students", "students"
+  add_foreign_key "papers", "professors", column: "owner_id"
+  add_foreign_key "professor_research_lines", "professors"
+  add_foreign_key "professor_research_lines", "research_lines"
+  add_foreign_key "reports", "carrier_wave_files", column: "carrierwave_file_id"
+  add_foreign_key "reports", "users", column: "generated_by_id"
+  add_foreign_key "reports", "users", column: "invalidated_by_id"
+  add_foreign_key "research_lines", "research_areas"
+  add_foreign_key "user_roles", "roles"
+  add_foreign_key "user_roles", "users"
 end
