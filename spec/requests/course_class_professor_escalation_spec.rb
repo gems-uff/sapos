@@ -533,4 +533,60 @@ RSpec.describe "CourseClassProfessorEscalation", type: :request do
         "colega removido; sobraram #{@course_class.reload.professors.map(&:name).inspect}"
     end
   end
+
+  describe "Quando professor se remove antes de realizar alterações" do
+    before(:each) do
+      sign_in @professor1_user
+      @professor1_user.update!(actual_role: Role::ROLE_PROFESSOR)
+
+      CustomVariable.create!(
+        variable: "professor_login_can_post_grades", value: "yes_all_semesters"
+      )
+    end
+
+    it "não modifica o ano da turma" do
+      original_year = @course_class.year
+      new_year = original_year + 1
+
+      patch course_class_path(@course_class), params: {
+        record: { year: new_year, professors: [@professor_2.id.to_s] }
+      }
+
+      expect(@course_class.reload.year).to eq(original_year)
+      expect(@course_class.reload.professors.map(&:id)).to include(@professor_1.id)
+    end
+
+    it "não modifica o semestre da turma" do
+      original_semester = @course_class.semester
+      new_semester = original_semester == 1 ? 2 : 1
+
+      patch course_class_path(@course_class), params: {
+        record: { semester: new_semester, professors: [@professor_2.id.to_s] }
+      }
+
+      expect(@course_class.reload.semester).to eq(original_semester)
+      expect(@course_class.reload.professors.map(&:id)).to include(@professor_1.id)
+    end
+
+    it "não modifica nome da turma" do
+      original_name = @course_class.name
+      new_name = "New Class Name"
+
+      patch course_class_path(@course_class), params: {
+        record: { name: new_name, professors: [@professor_2.id.to_s] }
+      }
+
+      expect(@course_class.reload.name).to eq(original_name)
+      expect(@course_class.reload.professors.map(&:id)).to include(@professor_1.id)
+    end
+
+    it "não adiciona professor à turma" do
+      patch course_class_path(@course_class), params: {
+        record: { professors: [@professor_2.id.to_s, @professor_3.id.to_s] }
+      }
+
+      expect(@course_class.reload.professors.map(&:id)).to include(@professor_1.id)
+      expect(@course_class.reload.professors.map(&:id)).not_to include(@professor_3.id)
+    end
+  end
 end
