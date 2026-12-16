@@ -10,6 +10,43 @@ class ProfessorsController < ApplicationController
   include ApplicationHelper
   helper :professor_research_areas
 
+  REBUILD_LOCK = Mutex.new
+
+  class << self
+    # Assinatura dos níveis com que a configuração da classe foi montada.
+    attr_accessor :built_levels_signature
+
+    # Níveis que ganham coluna de pontos na lista.
+    def list_levels
+      Level.where(show_advisements_points_in_list: true)
+           .order(:short_name_showed_in_list_header, :name, :id)
+           .to_a
+    rescue ActiveRecord::StatementInvalid
+      []
+    end
+
+    # Sigla do cabeçalho; sem sigla, o nome do nível.
+    def list_level_header(level)
+      level.short_name_showed_in_list_header.presence || level.name
+    end
+
+    def list_levels_signature(levels)
+      levels.map { |level| [level.id, list_level_header(level)] }
+    end
+
+    # A configuração da classe é congelada pelo active_scaffold e só aceita
+    # coluna nova quando montada; refaz o bloco quando os níveis mudam.
+    def rebuild_list_columns!(signature)
+      REBUILD_LOCK.synchronize do
+        next if signature == built_levels_signature
+
+        active_scaffold(&@active_scaffold_config_block)
+      end
+    end
+  end
+
+  prepend_before_action :refresh_level_columns
+
   active_scaffold :professor do |config|
     config.columns.add :advisement_points
     config.columns.add :advisements_with_points
@@ -18,17 +55,15 @@ class ProfessorsController < ApplicationController
       :name, :cpf, :birthdate, :advisement_points, :enrollment_number
     ]
 
-    levels_to_show = begin
-      Level.where(show_advisements_points_in_list: true)
-           .order(:short_name_showed_in_list_header)
-    rescue ActiveRecord::StatementInvalid
-      []
-    end
+    levels_to_show = ProfessorsController.list_levels
+    ProfessorsController.built_levels_signature =
+      ProfessorsController.list_levels_signature(levels_to_show)
 
     level_columns = levels_to_show.map do |level|
       column_name = :"advisement_points_of_level#{level.id}"
       config.columns.add column_name
-      config.columns[column_name].label = level.short_name_showed_in_list_header
+      config.columns[column_name].label =
+        ProfessorsController.list_level_header(level)
       config.columns[column_name].sort_by method: "#{column_name}_order"
       column_name
     end
@@ -101,4 +136,12 @@ class ProfessorsController < ApplicationController
     order_by: "name",
     full_text_search: true
   )
+
+  private
+    def refresh_level_columns
+      signature = self.class.list_levels_signature(self.class.list_levels)
+      return if signature == self.class.built_levels_signature
+
+      self.class.rebuild_list_columns!(signature)
+    end
 end
