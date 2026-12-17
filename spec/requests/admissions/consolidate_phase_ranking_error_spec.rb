@@ -42,7 +42,7 @@ RSpec.describe "Consolidação com erro no ranking da fase", type: :request do
     expect(flash[:error]).to include("extra")
   end
 
-  it "com erro de ranking, nenhum status fica gravado", pending: "issue #754" do
+  it "com erro de ranking, nenhum status fica gravado" do
     @ranking.update!(behavior_on_invalid_ranking: Admissions::RankingConfig::EXCEPTION_RANKING)
     consolidate
     @approved.reload

@@ -190,55 +190,56 @@ class Admissions::AdmissionProcessesController < ApplicationController
       .order(:order)
     # A ranking that cannot run fails before any candidate is consolidated
     rankings.each(&:check_groups!)
-
-    @buckets[:reproved][:candidates].each do |candidate|
-      candidate.update!(status: Admissions::AdmissionApplication::REPROVED)
-    end
-    @buckets[:canceled][:candidates].each do |candidate|
-      candidate.update!(status: Admissions::AdmissionApplication::CANCELED)
-    end
-
-    candidates.each do |candidate|
-      case candidate.consolidate_phase!(@phase)
-      when Admissions::AdmissionApplication::APPROVED
-        @buckets[:approved][:candidates] << candidate
-      when Admissions::AdmissionApplication::REPROVED
-        @buckets[:reproved][:candidates] << candidate
-      when nil
-        @buckets[:not_approved][:candidates] << candidate
-      else
-        @buckets[:errors][:candidates] << candidate
+    ActiveRecord::Base.transaction do
+      @buckets[:reproved][:candidates].each do |candidate|
+        candidate.update!(status: Admissions::AdmissionApplication::REPROVED)
       end
-    end
+      @buckets[:canceled][:candidates].each do |candidate|
+        candidate.update!(status: Admissions::AdmissionApplication::CANCELED)
+      end
 
-    rankings.each(&:generate_ranking)
-
-    if index < phases.size - 1
-      next_phase_id = phases[index + 1]
-      next_phase = Admissions::AdmissionPhase.find(next_phase_id)
-      # Query again insted of using the approved variable to allow the
-      # posterior addition of phases
-      change_phase_candidates = @admission_process.admission_applications
-        .where(admission_phase_id: @phase.try(:id))
-        .where(status: Admissions::AdmissionApplication::APPROVED)
-      change_phase_candidates.each do |candidate|
-        if !next_phase.create_pendencies_for_candidate(
-          candidate, should_raise: Admissions::FormCondition::RAISE_COMMITTEE
-        )
-          @buckets[:missing_committee][:candidates] << candidate
+      candidates.each do |candidate|
+        case candidate.consolidate_phase!(@phase)
+        when Admissions::AdmissionApplication::APPROVED
+          @buckets[:approved][:candidates] << candidate
+        when Admissions::AdmissionApplication::REPROVED
+          @buckets[:reproved][:candidates] << candidate
+        when nil
+          @buckets[:not_approved][:candidates] << candidate
+        else
+          @buckets[:errors][:candidates] << candidate
         end
-        candidate.update!(
-          admission_phase_id: next_phase_id,
-          status: nil,
-          status_message: nil
-        )
-      rescue => err
-        @buckets[:errors][:candidates] << candidate
-        @buckets[:approved][:candidates].delete(candidate)
-        candidate.update!(
-          status: Admissions::AdmissionApplication::ERROR,
-          status_message: err
-        )
+      end
+
+      rankings.each(&:generate_ranking)
+
+      if index < phases.size - 1
+        next_phase_id = phases[index + 1]
+        next_phase = Admissions::AdmissionPhase.find(next_phase_id)
+        # Query again insted of using the approved variable to allow the
+        # posterior addition of phases
+        change_phase_candidates = @admission_process.admission_applications
+          .where(admission_phase_id: @phase.try(:id))
+          .where(status: Admissions::AdmissionApplication::APPROVED)
+        change_phase_candidates.each do |candidate|
+          if !next_phase.create_pendencies_for_candidate(
+            candidate, should_raise: Admissions::FormCondition::RAISE_COMMITTEE
+          )
+            @buckets[:missing_committee][:candidates] << candidate
+          end
+          candidate.update!(
+            admission_phase_id: next_phase_id,
+            status: nil,
+            status_message: nil
+          )
+        rescue => err
+          @buckets[:errors][:candidates] << candidate
+          @buckets[:approved][:candidates].delete(candidate)
+          candidate.update!(
+            status: Admissions::AdmissionApplication::ERROR,
+            status_message: err
+          )
+        end
       end
     end
 
