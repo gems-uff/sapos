@@ -312,7 +312,7 @@ RSpec.describe "Trancamento e pedidos de inscrição", type: :request do
       expect(destinatarios).to eq([])
     end
 
-    it "sem pedido no semestre, recusa e não grava pedido", pending: "issue #784" do
+    it "sem pedido no semestre, recusa e não grava pedido" do
       @pedido.destroy!
       tranca
 
@@ -322,6 +322,15 @@ RSpec.describe "Trancamento e pedidos de inscrição", type: :request do
       expect(turmas_pedidas).to eq([])
       expect(EnrollmentRequest.where(enrollment: @enrollment)).to be_empty
       expect(erros_visiveis).to include(trancada)
+    end
+
+    it "não grava nenhuma disciplina quando uma delas falha na gravação" do
+      @pedido.assign_course_class_ids([@a.id.to_s, @b.id.to_s])
+      allow(@pedido.class_enrollment_requests.target.last)
+        .to receive(:save).and_return(false)
+
+      expect(@pedido.save_request).to be(false)
+      expect(turmas_pedidas).to eq([])
     end
 
     it "controle: sem trancamento, sem pedido no semestre, grava o pedido" do

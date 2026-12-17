@@ -149,7 +149,11 @@ class ClassEnrollmentRequest < ApplicationRecord
   end
 
   def check_enrollment_hold
-    if self.course_class && EnrollmentHold.hold_in_date(enrollment, self.course_class.start_date, self.course_class.end_date)
+    return if course_class.blank?
+    if EnrollmentHold.hold_in_date(
+      enrollment_request&.enrollment,
+      course_class.start_date, course_class.end_date
+    )
       errors.add(:enrollment, :enrollment_is_held)
     end
   end

@@ -162,9 +162,13 @@ class EnrollmentRequest < ApplicationRecord
   def save_request
     self.student_saving = true
     return false if !valid?
-    result = class_enrollment_requests.all? do |cer|
-      cer.out_of_page || cer.save
-    end && save
+    result = false
+    transaction(requires_new: true) do
+      result = class_enrollment_requests.all? do |cer|
+        cer.out_of_page || cer.save
+      end && save
+      raise ActiveRecord::Rollback unless result
+    end
     self.student_saving = false
     result
   end
