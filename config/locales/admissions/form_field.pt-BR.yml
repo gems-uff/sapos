@@ -216,7 +216,7 @@ pt-BR:
           invalid_consolidation_field: Campo %{name} não possui tipo válido para formulário de consolidação
           invalid_inputform_field: Campo %{name} não possui tipo válido para formulário
           condition_blank_field_error: "Campo de condição não pode ficar em branco"
-          condition_blank_modo_error: "Modo de condição não pode ficar em branco"
+          condition_blank_mode_error: "Modo de condição não pode ficar em branco"
           condition_invalid_name_error: "Campo de condição não encontrado: %{field}"
           template_type_present_error: Formato do template não pode estar em branco
           cannot_create_new_erb_template: "Não é possível fazer alterações em template ERB ou Ruby. Converta para Liquid e altere o formato"

@@ -5,9 +5,8 @@
 
 require "spec_helper"
 
-# Mensagens da condicao de campo de formula. O erro de modo em branco e gerado
-# como condition_blank_mode_error, mas o pt-BR traduz condition_blank_modo_error:
-# a mensagem sai "Translation missing".
+# Mensagens da condicao de campo de formula. Cada erro de validate_conditions
+# precisa ter traducao no pt-BR; sem ela a mensagem sai "Translation missing".
 RSpec.describe Admissions::FormField, "mensagens da condicao", type: :model do
   def mensagens(condicao)
     template = FactoryBot.create(:form_template, template_type: Admissions::FormTemplate::CONSOLIDATION_FORM)
@@ -25,7 +24,7 @@ RSpec.describe Admissions::FormField, "mensagens da condicao", type: :model do
       .to include("Campo de condição não pode ficar em branco")
   end
 
-  it "explica o modo de condicao em branco", pending: "issue #736" do
+  it "explica o modo de condicao em branco" do
     texto = mensagens("mode" => "")
 
     expect(texto).to include("Modo de condição não pode ficar em branco")
