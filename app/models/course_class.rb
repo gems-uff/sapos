@@ -78,10 +78,6 @@ class CourseClass < ApplicationRecord
     self.professors.map(&:email).compact_blank.join(", ")
   end
 
-  def professors_ids
-    self.professors.map(&:id)
-  end
-
   def professors_elements
     self.professors.to_a
   end

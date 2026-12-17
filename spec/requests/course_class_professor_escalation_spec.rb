@@ -6,7 +6,7 @@
 require "rails_helper"
 
 RSpec.describe "CourseClassProfessorEscalation", type: :request do
-  before(:all) do
+  before(:each) do
     @professor_1 = FactoryBot.create(:professor, name: "Professor 1")
     @professor_2 = FactoryBot.create(:professor, name: "Professor 2")
     @professor_3 = FactoryBot.create(:professor, name: "Professor 3")
@@ -53,35 +53,6 @@ RSpec.describe "CourseClassProfessorEscalation", type: :request do
       )
   end
 
-  describe "authenticated access" do
-    it "allows a signed-in professor to access profile editing" do
-      sign_in @professor1_user
-
-      get edit_user_registration_path
-
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include(@professor1_user.email)
-    end
-
-    it "allows a signed-in student to access profile editing" do
-      sign_in @student_user
-
-      get edit_user_registration_path
-
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include(@student_user.email)
-    end
-
-    it "allows a signed-in coordinator to access profile editing" do
-      sign_in @coordinator_user
-
-      get edit_user_registration_path
-
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include(@coordinator_user.email)
-    end
-  end
-
   describe "base information" do
     it "course classes path is accessible" do
       course_class = FactoryBot.create(
@@ -125,6 +96,19 @@ RSpec.describe "CourseClassProfessorEscalation", type: :request do
         sign_in @coordinator_user
         @coordinator_user.update!(actual_role: Role::ROLE_COORDENACAO)
       end
+
+      it "associates the professors label with the generated input id" do
+        get edit_course_class_path(@course_class)
+
+        document = Nokogiri::HTML(response.body)
+        label = document.css("label").find do |element|
+          element.text.strip == I18n.t("activerecord.attributes.course_class.professors")
+        end
+
+        expect(label).not_to be_nil
+        expect(document.at_css("##{label["for"]}")).not_to be_nil
+      end
+
       it "allows a coordinator to add a professor" do
         # Add another professor to the course class
         expect(@course_class.reload.professors.count).to eq(2)

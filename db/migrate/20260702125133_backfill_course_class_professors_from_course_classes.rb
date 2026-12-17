@@ -31,11 +31,5 @@ class BackfillCourseClassProfessorsFromCourseClasses < ActiveRecord::Migration[7
     end
 
     CourseClassProfessor.delete_all
-
-    # CourseClassProfessor.where.not(professor_id: nil).find_each do |course_class_professor|
-    #   course_class = CourseClass.find(course_class_professor.course_class_id)
-    #   course_class.update(professor_id: course_class_professor.professor_id)
-    # end
-    # CourseClassProfessor.delete_all
   end
 end

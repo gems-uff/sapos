@@ -1,11 +1,17 @@
+<%
+    read_only = can?(:post_grades, record) && cannot?(:update_all_fields, record)
+    options = active_scaffold_input_options(column, scope, object: record)
+%>
 <dl>
     <dt>
-        <label for="record_professors_<%= record.id %>"><%= t('activerecord.attributes.course_class.professors') %></label>
+        <% if read_only %>
+            <span><%= t('activerecord.attributes.course_class.professors') %></span>
+        <% else %>
+            <label for="<%= options[:id] %>"><%= t('activerecord.attributes.course_class.professors') %></label>
+        <% end %>
     </dt>
     <dd>
-        <% options ||= active_scaffold_input_options(column, scope) %>
-        <% options[:object] = record %>
-        <% if can?(:post_grades, record) && cannot?(:update_all_fields, record) %>
+        <% if read_only %>
             <% record.professors.each do |professor| %>
                 <ul class="unstyled">
                     <li>
@@ -14,7 +20,7 @@
                 </ul>
             <% end %>
         <% else %>
-            <%= active_scaffold_input_for(active_scaffold_config.columns[:professors], record, options) %>
+            <%= active_scaffold_input_for(column, record, options) %>
         <% end %>
     </dd>
 </dl>
