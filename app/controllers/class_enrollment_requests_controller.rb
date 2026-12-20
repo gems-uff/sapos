@@ -135,7 +135,9 @@ class ClassEnrollmentRequestsController < ApplicationController
     }
 
     add_professor_search_column(config)
-    config.columns[:professor].includes = { course_class: :professor }
+    config.columns[:professor].includes = { course_class: :professors }
+    config.columns[:professor].search_sql = "professors.id"
+    config.columns[:professor].search_joins = []
 
     config.field_search.columns = [
       :action,
@@ -185,7 +187,16 @@ class ClassEnrollmentRequestsController < ApplicationController
     config.columns[:allocations].sort_by method: proc { self.allocations.to_s }
     config.columns[:allocations].includes = { course_class: :allocations }
 
-    config.columns[:professor].sort_by sql: "professors.name"
+    config.columns[:professor].sort_by sql: <<~SQL.squish
+      (
+        SELECT MIN(professors.name)
+        FROM course_class_professors
+        INNER JOIN professors
+          ON professors.id = course_class_professors.professor_id
+        WHERE course_class_professors.course_class_id =
+          class_enrollment_requests.course_class_id
+      )
+    SQL
 
     config.actions.exclude :deleted_records, :show, :delete, :create, :update
   end
@@ -203,6 +214,17 @@ class ClassEnrollmentRequestsController < ApplicationController
       :condition_for_has_advisor_column,
       :custom_condition_for_has_advisor_column
     )
+
+    def condition_for_professor_column(_column, value, _like_pattern)
+      professor_ids = Array(value).compact_blank
+      return if professor_ids.empty?
+
+      ClassEnrollmentRequest.where(
+        course_class_id: CourseClassProfessor
+          .where(professor_id: professor_ids)
+          .select(:course_class_id)
+      )
+    end
   end
 
   def hide_validate_actions?(record)

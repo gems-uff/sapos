@@ -121,6 +121,25 @@ RSpec.describe ClassSchedulesPdfHelper, type: :helper do
       expect(spoken(document)).to eq(["Seminário <a definir>. #{noschedule}"])
     end
 
+    it "prints both professors in a scheduled class" do
+      professor_1 = FactoryBot.create(:professor, name: "Professora Ana")
+      professor_2 = FactoryBot.create(:professor, name: "Professor Bruno")
+      course = FactoryBot.create(:course, name: "Projeto Conjunto")
+      course_class = FactoryBot.create(
+        :course_class, course: course,
+        professors: [professor_1, professor_2]
+      )
+      FactoryBot.create(
+        :allocation, course_class: course_class, day: "Terça",
+        start_time: 10, end_time: 12, room: "208"
+      )
+
+      document = render_schedule([course_class])
+
+      expect(drawn(document)).to include("Professora Ana")
+      expect(drawn(document)).to include("Professor Bruno")
+    end
+
     it "gives no ActualText to the days without allocation of a scheduled class" do
       document = render_schedule([scheduled_class("Segunda")])
 

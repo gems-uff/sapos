@@ -131,7 +131,7 @@ class StudentEnrollmentController < ApplicationController
         semester: @semester.semester,
       ).includes(:allocations)
       .includes(course: [ :course_type ])
-      .includes(:professor)
+      .includes(:professors)
       @on_demand = Course.includes(:course_type)
         .where(course_types: { on_demand: true })
       @advisement_authorizations = Professor
@@ -239,17 +239,31 @@ class StudentEnrollmentController < ApplicationController
 
     def find_or_create_course_class_in_this_semester(course_id, professor_id)
       attributes = {
-        course_id: course_id, professor_id: professor_id,
+        course_id: course_id,
         year: @semester.year, semester: @semester.semester
       }
-      course_class = CourseClass.find_by(attributes)
+      professor_ids = professor_id.present? ? [professor_id.to_i] : []
+      candidates = CourseClass.where(attributes).includes(:professors)
+      course_class = candidates.find do |candidate|
+        candidate.professors.map(&:id) == professor_ids
+      end
       return course_class if course_class.present?
 
       course = Course.find(course_id)
       if course.present?
-        course_class = CourseClass.create(
+        course_class = CourseClass.new(
           attributes.merge({ name: course.name })
         )
+
+        if professor_id.present?
+          professor = Professor.find_by(id: professor_id)
+          raise ValidationException, I18n.t(
+            "student_enrollment.enroll.errors.invalid_professor",
+            course: course.name
+          ) if professor.nil?
+          course_class.professors << professor
+        end
+        course_class.save
       end
       course_class
     end
@@ -337,8 +351,7 @@ class StudentEnrollmentController < ApplicationController
       course_class = CourseClass.find_by(
         id: course_class_id, year: @semester.year, semester: @semester.semester
       )
-      course_class.present? && offered[:professors]
-        .fetch(course_class.course_id, []).include?(course_class.professor_id)
+      course_class.present? && course_class.professors.where(id: offered[:professors].fetch(course_class.course_id, [])).exists?
     end
 
     def already_requested?(course_class_id)
@@ -351,9 +364,11 @@ class StudentEnrollmentController < ApplicationController
       return true if offered[:professors].fetch(course_id, [])
         .include?(professor_id)
 
-      course_class = CourseClass.find_by(
-        course_id: course_id, professor_id: professor_id,
-        year: @semester.year, semester: @semester.semester
+      course_class = CourseClass.joins(:course_class_professors).find_by(
+        course_id: course_id,
+        course_class_professors: { professor_id: professor_id },
+        year: @semester.year,
+        semester: @semester.semester
       )
       course_class.present? && already_requested?(course_class.id)
     end

@@ -49,9 +49,14 @@ RSpec.describe "StudentEnrollmentController offer check", type: :request do
   end
 
   def classes_of(course, professor)
-    CourseClass.where(
-      course: course, professor: professor, year: 2026, semester: 2
-    )
+    CourseClass
+      .joins(:course_class_professors)
+      .where(
+        course: course,
+        course_class_professors: { professor_id: professor.id },
+        year: 2026,
+        semester: 2
+      )
   end
 
   def rejected!
@@ -71,9 +76,24 @@ RSpec.describe "StudentEnrollmentController offer check", type: :request do
       expect(ClassEnrollmentRequest.count).to eq(1)
     end
 
+    it "does not reuse a class with additional professors" do
+      combined_class = FactoryBot.create(
+        :course_class, course: @course,
+        professors: [@accredited, @outsider], year: 2026, semester: 2
+      )
+
+      submit(course_ids: { @course => @accredited })
+
+      expect(response).to redirect_to(student_enrollment_path(@enrollment.id))
+      expect(classes_of(@course, @accredited).count).to eq(2)
+      expect(ClassEnrollmentRequest.last.course_class).not_to eq(combined_class)
+      expect(ClassEnrollmentRequest.last.course_class.professors)
+        .to contain_exactly(@accredited)
+    end
+
     it "accepts the professor of a class already open in the semester" do
       FactoryBot.create(
-        :course_class, course: @course, professor: @outsider,
+        :course_class, course: @course, professors: [@outsider],
         year: 2026, semester: 2
       )
 
@@ -109,7 +129,7 @@ RSpec.describe "StudentEnrollmentController offer check", type: :request do
         course_class = FactoryBot.create(
           :course_class,
           course: FactoryBot.create(:course, course_type: regular_type),
-          professor: @outsider, year: 2026, semester: 2
+          professors: [@outsider], year: 2026, semester: 2
         )
         FactoryBot.create(:allocation, course_class: course_class)
         course_class
@@ -138,7 +158,7 @@ RSpec.describe "StudentEnrollmentController offer check", type: :request do
 
     it "rejects a class of the course from another semester" do
       course_class = FactoryBot.create(
-        :course_class, course: @course, professor: @accredited,
+        :course_class, course: @course, professors: [@accredited],
         year: 2020, semester: 1
       )
 
@@ -182,7 +202,7 @@ RSpec.describe "StudentEnrollmentController offer check", type: :request do
 
     it "accepts a class of the semester grid" do
       course_class = FactoryBot.create(
-        :course_class, course: @regular, professor: @accredited,
+        :course_class, course: @regular, professors: [@accredited],
         year: 2026, semester: 2
       )
 
@@ -195,7 +215,7 @@ RSpec.describe "StudentEnrollmentController offer check", type: :request do
 
     it "rejects a class of another semester" do
       course_class = FactoryBot.create(
-        :course_class, course: @regular, professor: @accredited,
+        :course_class, course: @regular, professors: [@accredited],
         year: 2020, semester: 1
       )
 
@@ -206,7 +226,7 @@ RSpec.describe "StudentEnrollmentController offer check", type: :request do
 
     it "keeps a class already in the request even if the grid no longer lists it" do
       course_class = FactoryBot.create(
-        :course_class, course: @regular, professor: @accredited,
+        :course_class, course: @regular, professors: [@accredited],
         year: 2026, semester: 2
       )
       submit(course_class_ids: [course_class.id])
@@ -226,13 +246,13 @@ RSpec.describe "StudentEnrollmentController offer check", type: :request do
     describe "class the page no longer draws" do
       before(:each) do
         @hidden = FactoryBot.create(
-          :course_class, course: @regular, professor: @accredited,
+          :course_class, course: @regular, professors: [@accredited],
           year: 2026, semester: 2
         )
         @other = FactoryBot.create(
           :course_class,
           course: FactoryBot.create(:course, course_type: @regular.course_type),
-          professor: @accredited, year: 2026, semester: 2
+          professors: [@accredited], year: 2026, semester: 2
         )
       end
 
@@ -320,11 +340,11 @@ RSpec.describe "StudentEnrollmentController offer check", type: :request do
         )
         course = FactoryBot.create(:course, course_type: single)
         current = FactoryBot.create(
-          :course_class, course: course, professor: @accredited,
+          :course_class, course: course, professors: [@accredited],
           year: 2026, semester: 2
         )
         wanted = FactoryBot.create(
-          :course_class, course: course, professor: @outsider,
+          :course_class, course: course, professors: [@outsider],
           year: 2026, semester: 2
         )
         removal = request_of(

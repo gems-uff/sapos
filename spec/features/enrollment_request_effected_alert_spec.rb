@@ -33,15 +33,15 @@ RSpec.describe "Pedido de inscrição: aviso de pedido já efetivado", type: :fe
     type = FactoryBot.create(:course_type, on_demand: false, allow_multiple_classes: false)
     course_c = FactoryBot.create(:course, name: "Calculo", course_type: type)
     professor = FactoryBot.create(:professor)
-    x = FactoryBot.create(:course_class, course: course_c, professor: professor, year: 2026, semester: 2)
+    x = FactoryBot.create(:course_class, course: course_c, professors: [professor], year: 2026, semester: 2)
     y = FactoryBot.create(
       :course_class, course: FactoryBot.create(:course, name: "Dados", course_type: type),
-      professor: professor, year: 2026, semester: 2
+      professors: [professor], year: 2026, semester: 2
     )
     anterior = ClassEnrollment.create!(
       enrollment: enrollment, situation: ClassEnrollment::DISAPPROVED,
       course_class: FactoryBot.create(
-        :course_class, course: course_c, professor: professor, year: 2026, semester: 1
+        :course_class, course: course_c, professors: [professor], year: 2026, semester: 1
       )
     )
     @pedido = FactoryBot.create(:enrollment_request, enrollment: enrollment, year: 2026, semester: 2)

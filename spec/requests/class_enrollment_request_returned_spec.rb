@@ -31,7 +31,7 @@ RSpec.describe "Remoção efetivada cuja inscrição voltou pela tela", type: :r
     type = FactoryBot.create(:course_type, on_demand: false, allow_multiple_classes: false)
     @a = FactoryBot.create(
       :course_class, course: FactoryBot.create(:course, course_type: type),
-      professor: FactoryBot.create(:professor, email: "professor.volta@example.com"),
+      professors: [FactoryBot.create(:professor, email: "professor.volta@example.com")],
       year: 2026, semester: 2
     )
     @pedido = FactoryBot.create(:enrollment_request, enrollment: @enrollment, year: 2026, semester: 2)

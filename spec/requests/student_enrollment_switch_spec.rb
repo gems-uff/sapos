@@ -47,7 +47,7 @@ RSpec.describe "Troca de professor em disciplina sob demanda", type: :request do
       )
     end
     @class_p1 = FactoryBot.create(
-      :course_class, course: @course, professor: @p1, year: 2026, semester: 2
+      :course_class, course: @course, professors: [@p1], year: 2026, semester: 2
     )
     @pedido = FactoryBot.create(
       :enrollment_request, enrollment: @enrollment, year: 2026, semester: 2
@@ -61,7 +61,10 @@ RSpec.describe "Troca de professor em disciplina sob demanda", type: :request do
   end
 
   def class_p2
-    CourseClass.find_by(course: @course, professor: @p2, year: 2026, semester: 2)
+    CourseClass.joins(:course_class_professors).find_by(
+      course: @course, course_class_professors: { professor_id: @p2.id },
+      year: 2026, semester: 2
+    )
   end
 
   def insertion
@@ -70,7 +73,7 @@ RSpec.describe "Troca de professor em disciplina sob demanda", type: :request do
 
   def enrolled_professors
     ClassEnrollment.where(enrollment: @enrollment)
-      .map { |class_enrollment| class_enrollment.course_class.professor }
+      .flat_map { |class_enrollment| class_enrollment.course_class.professors.order(:id) }
   end
 
   def message(key)
@@ -290,7 +293,11 @@ RSpec.describe "Troca de professor em disciplina sob demanda", type: :request do
     def eo_requests
       ClassEnrollmentRequest.joins(:course_class)
         .where(course_classes: { course_id: @course.id }).order(:id)
-        .map { |cer| [cer.course_class.professor, cer.action, cer.status] }
+        .flat_map do |cer|
+          cer.course_class.professors.order(:id).map do |professor|
+            [professor, cer.action, cer.status]
+          end
+        end
     end
 
     def staff_effects_removals
@@ -321,7 +328,7 @@ RSpec.describe "Troca de professor em disciplina sob demanda", type: :request do
           :course,
           course_type: FactoryBot.create(:course_type, on_demand: false)
         ),
-        professor: @p1, year: 2026, semester: 2
+        professors: [@p1], year: 2026, semester: 2
       )
       FactoryBot.create(
         :class_enrollment_request, enrollment_request: @pedido,
@@ -341,6 +348,14 @@ RSpec.describe "Troca de professor em disciplina sob demanda", type: :request do
     let(:remove) { ClassEnrollmentRequest::REMOVE }
     let(:requested) { ClassEnrollmentRequest::REQUESTED }
     let(:effected) { ClassEnrollmentRequest::EFFECTED }
+
+    it "lista cada professor da turma no pedido" do
+      @class_p1.professors << @p2
+
+      expect(eo_requests).to eq(
+        [[@p1, insert, effected], [@p2, insert, effected]]
+      )
+    end
 
     it "1. não efetivado, janela aberta, uma gravação: troca" do
       p1_not_effected!
@@ -486,7 +501,7 @@ RSpec.describe "Troca de professor em disciplina sob demanda", type: :request do
       cer = ClassEnrollmentRequest.new(
         enrollment_request: EnrollmentRequest.find(other_request.id),
         course_class: FactoryBot.create(
-          :course_class, course: @course, professor: @p2,
+          :course_class, course: @course, professors: [@p2],
           year: 2027, semester: 1
         ),
         action: ClassEnrollmentRequest::INSERT,

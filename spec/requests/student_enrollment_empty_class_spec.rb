@@ -43,7 +43,7 @@ RSpec.describe "Turma sob demanda que a inscrição deixa vazia", type: :request
       )
     end
     @class_p1 = FactoryBot.create(
-      :course_class, course: @course, professor: @p1, year: 2026, semester: 2
+      :course_class, course: @course, professors: [@p1], year: 2026, semester: 2
     )
     @pedido = FactoryBot.create(
       :enrollment_request, enrollment: @enrollment, year: 2026, semester: 2
@@ -71,13 +71,20 @@ RSpec.describe "Turma sob demanda que a inscrição deixa vazia", type: :request
   end
 
   def class_p2
-    CourseClass.find_by(course: @course, professor: @p2, year: 2026, semester: 2)
+    CourseClass.joins(:course_class_professors).find_by(
+      course: @course, course_class_professors: { professor_id: @p2.id },
+      year: 2026, semester: 2
+    )
   end
 
   def eo_requests
     ClassEnrollmentRequest.joins(:course_class)
       .where(course_classes: { course_id: @course.id }).order(:id)
-      .map { |cer| [cer.course_class.professor, cer.action, cer.status] }
+      .flat_map do |cer|
+        cer.course_class.professors.order(:id).map do |professor|
+          [professor, cer.action, cer.status]
+        end
+      end
   end
 
   # Outra disciplina, fora da sob demanda, pedida no mesmo pedido: com ela,
@@ -88,7 +95,7 @@ RSpec.describe "Turma sob demanda que a inscrição deixa vazia", type: :request
       course: FactoryBot.create(
         :course, course_type: FactoryBot.create(:course_type, on_demand: false)
       ),
-      professor: @p1, year: 2026, semester: 2
+      professors: [@p1], year: 2026, semester: 2
     )
     FactoryBot.create(
       :class_enrollment_request, enrollment_request: @pedido,
@@ -127,6 +134,12 @@ RSpec.describe "Turma sob demanda que a inscrição deixa vazia", type: :request
       @schedule.update!(enrollment_insert: 1.day.ago)
     end
 
+    it "lista todos os professores da turma no pedido" do
+      @class_p1.professors << @p2
+
+      expect(eo_requests).to eq([[@p1, insert, effected], [@p2, insert, effected]])
+    end
+
     it "recusa a troca e mantém P1 (controle)" do
       page_post(selected: "1", professor: @p2)
 
@@ -142,7 +155,7 @@ RSpec.describe "Turma sob demanda que a inscrição deixa vazia", type: :request
 
     it "mantém a turma de P2 que já existia (controle)" do
       existing = FactoryBot.create(
-        :course_class, course: @course, professor: @p2, year: 2026, semester: 2
+        :course_class, course: @course, professors: [@p2], year: 2026, semester: 2
       )
 
       page_post(selected: "1", professor: @p2)

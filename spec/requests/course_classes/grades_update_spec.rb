@@ -16,7 +16,7 @@ RSpec.describe "Lancamento de notas na edicao da turma", type: :request do
     @professor = FactoryBot.create(:professor, name: "Prof Turma", email: "prof_turma@ic.uff.br")
     tipo = FactoryBot.create(:course_type, has_score: true)
     curso = FactoryBot.create(:course, course_type: tipo, name: "Algoritmos")
-    @turma = FactoryBot.create(:course_class, course: curso, professor: @professor, name: "Turma A")
+    @turma = FactoryBot.create(:course_class, course: curso, professors: [@professor], name: "Turma A")
     @aprovada = FactoryBot.create(
       :class_enrollment, course_class: @turma,
       enrollment: FactoryBot.create(:enrollment, enrollment_number: "M-APROV",
@@ -208,27 +208,27 @@ RSpec.describe "Lancamento de notas na edicao da turma", type: :request do
       before(:each) do
         @outro = FactoryBot.create(:professor, name: "Outro Prof")
         @turma_do_outro = FactoryBot.create(
-          :course_class, course: @turma.course, professor: @outro, name: "Turma B"
+          :course_class, course: @turma.course, professors: [@outro], name: "Turma B"
         )
       end
 
       it "recusa passar a turma a outro professor" do
-        lanca({}, professor: @outro.id.to_s)
+        lanca({}, professors: [@outro.id.to_s])
 
-        expect(@turma.reload.professor).to eq(@professor)
+        expect(@turma.reload.professors).to contain_exactly(@professor)
       end
 
       it "recusa passar a turma a outro professor junto com as notas, sem gravar as notas" do
-        lanca(notas_de_aprovado_e_reprovado_por_falta, professor: @outro.id.to_s)
+        lanca(notas_de_aprovado_e_reprovado_por_falta, professors: [@outro.id.to_s])
 
-        expect(@turma.reload.professor).to eq(@professor)
+        expect(@turma.reload.professors).to contain_exactly(@professor)
         expect(@aprovada.reload.situation).to eq(ClassEnrollment::REGISTERED)
       end
 
       it "recusa passar a turma a outro professor pela edicao de uma coluna" do
-        post update_column_course_class_path(@turma), params: { column: "professor", value: @outro.id.to_s }, xhr: true
+        post update_column_course_class_path(@turma), params: { column: "professors", value: @outro.id.to_s }, xhr: true
 
-        expect(@turma.reload.professor).to eq(@professor)
+        expect(@turma.reload.professors).to contain_exactly(@professor)
       end
 
       it "recusa mover a inscricao para a turma de outro professor" do

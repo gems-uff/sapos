@@ -174,15 +174,15 @@ module AbilityDataset
     # outro professor no semestre corrente.
     current = YearSemester.current
     cc_a_atual = label(
-      FactoryBot.create(:course_class, professor: @prof_a, year: current.year, semester: current.semester),
+      FactoryBot.create(:course_class, professors: [@prof_a], year: current.year, semester: current.semester),
       "cc_a_atual"
     )
     cc_a_antiga = label(
-      FactoryBot.create(:course_class, professor: @prof_a, year: current.year - 1, semester: 2),
+      FactoryBot.create(:course_class, professors: [@prof_a], year: current.year - 1, semester: 2),
       "cc_a_antiga"
     )
     cc_b_atual = label(
-      FactoryBot.create(:course_class, professor: @prof_b, year: current.year, semester: current.semester),
+      FactoryBot.create(:course_class, professors: [@prof_b], year: current.year, semester: current.semester),
       "cc_b_atual"
     )
     label(FactoryBot.create(:class_enrollment, course_class: cc_a_atual, enrollment: @enr_a_aprovada), "ce_a_atual")

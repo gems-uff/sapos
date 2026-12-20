@@ -25,6 +25,18 @@ RSpec.describe "Resumo da turma com aluno bolsista", type: :request do
     matricula
   end
 
+  it "lista os dois professores no rodape da pauta em PDF" do
+    professor_1 = FactoryBot.create(:professor, name: "Professora Ana")
+    professor_2 = FactoryBot.create(:professor, name: "Professor Bruno")
+    @turma.update!(professors: [professor_1, professor_2])
+
+    get summary_pdf_course_class_path(@turma, format: :pdf)
+
+    expect(response).to have_http_status(:ok)
+    texto = pdf_representation(response.body)
+    expect(texto).to include("Professora Ana, Professor Bruno")
+  end
+
   it "marca so o aluno com bolsa ativa" do
     bolsista = inscreve("Aluna Bolsista")
     FactoryBot.create(:scholarship_duration, enrollment: bolsista)

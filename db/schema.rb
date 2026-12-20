@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_120000) do
   create_table "accomplishments", force: :cascade do |t|
     t.date "conclusion_date"
     t.datetime "created_at", precision: nil, null: false
@@ -366,18 +366,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_120000) do
     t.datetime "updated_at", precision: nil, null: false
   end
 
+  create_table "course_class_professors", force: :cascade do |t|
+    t.integer "course_class_id", null: false
+    t.datetime "created_at", null: false
+    t.integer "professor_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["course_class_id", "professor_id"], name: "index_course_class_professors_on_course_class_and_professor", unique: true
+    t.index ["course_class_id"], name: "index_course_class_professors_on_course_class_id"
+    t.index ["professor_id"], name: "index_course_class_professors_on_professor_id"
+  end
+
   create_table "course_classes", force: :cascade do |t|
     t.integer "course_id"
     t.datetime "created_at", precision: nil, null: false
     t.string "name", limit: 255
     t.boolean "not_schedulable", default: false, null: false
     t.string "obs_schedule"
-    t.integer "professor_id"
     t.integer "semester"
     t.datetime "updated_at", precision: nil, null: false
     t.integer "year"
     t.index ["course_id"], name: "index_course_classes_on_course_id"
-    t.index ["professor_id"], name: "index_course_classes_on_professor_id"
   end
 
   create_table "course_research_areas", force: :cascade do |t|
