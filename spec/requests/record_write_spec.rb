@@ -185,18 +185,23 @@ RSpec.describe "Escrita por registro, pelo efeito no banco", type: :request do
   end
 
   describe "professor, sobre notas" do
-    escrita "lança observação na própria turma, com nota em todo semestre", usuario: :professor,
+    escrita "lança situação na própria turma, com nota em todo semestre", usuario: :professor,
       notas: "yes_all_semesters", verbo: :patch, caminho: inscricao, alvo: "ce_a_atual",
-      params: { record: { obs: "Alterado" } }, muda: true, acao: :post_grades
-    escrita "lança observação na turma de outro professor", usuario: :professor,
+      params: { record: { situation: ClassEnrollment::APPROVED } }, muda: true, acao: :post_grades
+    escrita "lança situação na turma de outro professor", usuario: :professor,
       notas: "yes_all_semesters", verbo: :patch, caminho: inscricao, alvo: "ce_b_atual",
-      params: { record: { obs: "Alterado" } }, muda: false, acao: :post_grades
-    escrita "lança observação em turma antiga, com nota só no semestre corrente", usuario: :professor,
+      params: { record: { situation: ClassEnrollment::APPROVED } }, muda: false, acao: :post_grades
+    escrita "lança situação em turma antiga, com nota só no semestre corrente", usuario: :professor,
       notas: "yes", verbo: :patch, caminho: inscricao, alvo: "ce_a_antiga",
-      params: { record: { obs: "Alterado" } }, muda: false, acao: :post_grades
-    escrita "lança observação na própria turma, sem lançamento de nota", usuario: :professor,
+      params: { record: { situation: ClassEnrollment::APPROVED } }, muda: false, acao: :post_grades
+    escrita "lança situação na própria turma, sem lançamento de nota", usuario: :professor,
       notas: nil, verbo: :patch, caminho: inscricao, alvo: "ce_a_atual",
-      params: { record: { obs: "Alterado" } }, muda: false, acao: :post_grades
+      params: { record: { situation: ClassEnrollment::APPROVED } }, muda: false, acao: :post_grades
+    # A observacao e anotacao da secretaria (#797): o formulario do professor
+    # nao a traz, e o active_scaffold descarta o parametro forjado.
+    escrita "altera a observação na própria turma (forja)", usuario: :professor,
+      notas: "yes_all_semesters", verbo: :patch, caminho: inscricao, alvo: "ce_a_atual",
+      params: { record: { obs: "Alterado" } }, muda: false
     escrita "move a inscrição para a turma de outro professor (forja)", usuario: :professor,
       notas: "yes_all_semesters", verbo: :patch, caminho: inscricao, alvo: "ce_a_atual",
       params: ->(t) { { record: { course_class: t.rec("cc_b_atual").id } } }, muda: false

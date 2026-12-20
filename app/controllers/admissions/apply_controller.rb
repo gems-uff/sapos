@@ -153,11 +153,10 @@ class Admissions::ApplyController < Admissions::ProcessBaseController
       end
       @admission_application.filled_form.is_filled = was_filled
       prepare_admission_application_fields
-      @show_reupload_files_notice = @admission_application
-        .filled_form.form_template.has_file_fields?
-      if @show_reupload_files_notice
-        @admission_application.filled_form.erase_non_filled_file_fields
-      end
+      # O arquivo recebido neste envio continua em cache no registro, e a tela
+      # o mostraria como anexado. Ele volta ao que esta gravado, e o candidato
+      # e avisado para escolhe-lo de novo se algum foi descartado.
+      @show_reupload_files_notice = @admission_application.discard_unsaved_uploads
       render :edit
     end
   end
@@ -247,7 +246,6 @@ class Admissions::ApplyController < Admissions::ProcessBaseController
       if !creating
         @show_name = false
         @show_email = false
-        @show_reupload_files_notice = false
         @submission_url = admission_apply_path(
           admission_id: @admission_process.simple_id,
           id: @admission_application.token

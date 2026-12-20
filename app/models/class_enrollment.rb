@@ -243,8 +243,10 @@ class ClassEnrollment < ApplicationRecord
     end
 
     def professor_changed_only_valid_fields
+      # A observacao fica de fora: e anotacao da secretaria, e consulta a
+      # usa como marca (#797).
       campos_modificaveis = [
-        "grade", "situation", "disapproved_by_absence", "obs"
+        "grade", "situation", "disapproved_by_absence"
       ]
       campos_modificados  = self.changed
 

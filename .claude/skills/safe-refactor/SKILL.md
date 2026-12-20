@@ -96,6 +96,11 @@ pela mensagem esperada**, e desfaça. Vale para o teste que você acabou de
 escrever e para o que você supõe já cobrir a mudança. Teste que passa dos dois
 jeitos não protege nada. Custa segundos.
 
+Em regra de negócio de modelo, helper ou lib, a skill `teste-de-mutacao` faz a
+mesma checagem de forma sistemática sobre os métodos alterados. Ela soma à
+sabotagem à mão, que continua sendo o caminho para o que fica fora de um `def`
+e para a versão anterior de verdade.
+
 Três maneiras de essa checagem mentir:
 
 - **Simular a versão antiga de cabeça.** Num upgrade de gem, "como era antes" não

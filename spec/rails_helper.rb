@@ -18,6 +18,14 @@ SimpleCov.start "rails" do
     SimpleCov::Formatter::HTMLFormatter,
     SimpleCov::Formatter::CoberturaFormatter,
   ])
+
+  # Registra que exemplo executou que linha (coverage/coverage.json, secao
+  # `contexts`). E o mapa que o mutant le com `--selection context_map` para
+  # escolher os specs de um metodo pelo que eles executam, e nao pelo nome do
+  # describe -- o unico jeito de alcancar os controllers, cujos specs de
+  # request descrevem a tela em texto. Desligado por padrao: amostrar a
+  # cobertura em volta de cada exemplo deixa a rodada mais lenta.
+  track_tests if ENV["COVERAGE_TRACK_TESTS"]
 end unless ENV["SKIP_COVERAGE"]
 
 ENV["RAILS_ENV"] ||= "test"

@@ -39,9 +39,9 @@ module FieldMatrix
     "grants" => %w[professor],
     "paper_professors" => %w[paper],
     "paper_students" => %w[paper],
-    "class_enrollments" => { tudo_menos: %w[grade situation disapproved_by_absence obs] },
+    "class_enrollments" => { tudo_menos: %w[grade situation disapproved_by_absence] },
     "course_classes" => { tudo_menos: [] },
-    "course_classes > class_enrollments" => { tudo_menos: %w[grade situation disapproved_by_absence obs] },
+    "course_classes > class_enrollments" => { tudo_menos: %w[grade situation disapproved_by_absence] },
     # O membro da comissão grava o próprio parecer, que vai pelos formulários
     # de fase; da candidatura em si, nada.
     "admissions/admission_applications" => { tudo_menos: [] },

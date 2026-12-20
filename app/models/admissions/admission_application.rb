@@ -99,7 +99,10 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
   accepts_nested_attributes_for :results
   accepts_nested_attributes_for :rankings
 
+  # O limite e o da coluna: sem ele o banco recusa depois da validacao, e a
+  # tela interna volta sem o tratamento do arquivo recebido.
   validates :name, presence: true
+  validates :name, length: { maximum: 255 }
   validates :email, presence: true
   # O e-mail e para onde o codigo de identificacao viaja: texto que nao e
   # endereco deixa o candidato sem ele. A conferencia -- do formato e de que o
@@ -822,6 +825,20 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
     return true if self.admission_phase_id.nil?
     return false if !self.admission_phase.candidate_can_edit
     !END_OF_PHASE_STATUSES.include?(self.status)
+  end
+
+  # FilledForm#discard_unsaved_uploads em todos os formularios da candidatura
+  # que estao na memoria: o que nao foi carregado nao recebeu envio. Chama
+  # todos antes de responder; parar no primeiro que descartou deixaria em cache
+  # o arquivo dos seguintes, e a tela o mostraria como anexado.
+  def discard_unsaved_uploads
+    filled_forms = [self.association(:filled_form).target]
+    [:letter_requests, :results, :evaluations, :rankings].each do |name|
+      self.association(name).target.each do |record|
+        filled_forms << record.association(:filled_form).target
+      end
+    end
+    filled_forms.compact.map(&:discard_unsaved_uploads).any?
   end
 
   def ordered_rankings

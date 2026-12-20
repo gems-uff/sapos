@@ -31,6 +31,14 @@ class UsersController < ApplicationController
     if params[:record][:roles].nil?
       record.roles = []
     end
+    # A senha que o administrador grava desbloqueia a conta, como a troca pela
+    # recuperacao. Os campos vao na mesma gravacao: o unlock_access! do Devise
+    # gravaria a linha por conta propria, antes desta.
+    if record.password.present?
+      record.locked_at = nil
+      record.failed_attempts = 0
+      record.unlock_token = nil
+    end
   end
   def after_update_save(record)
     if record == current_user

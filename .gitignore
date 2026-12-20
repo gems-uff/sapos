@@ -28,6 +28,9 @@
 !/log/.keep
 !/tmp/.keep
 
+# Resultados das rodadas do mutant (`mutant session` le daqui).
+/.mutant
+
 # Ignore pidfiles, but keep the directory.
 /tmp/pids/*
 !/tmp/pids/

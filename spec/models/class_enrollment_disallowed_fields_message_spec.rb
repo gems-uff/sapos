@@ -5,8 +5,8 @@
 
 require "spec_helper"
 
-# Professor que lanca nota so pode mudar nota, situacao, reprovacao por falta e
-# observacao. A recusa usa I18n.t(:changes_to_disallowed_fields) na raiz, mas a
+# Professor que lanca nota so pode mudar nota, situacao e reprovacao por
+# falta. A recusa usa I18n.t(:changes_to_disallowed_fields) na raiz, mas a
 # chave vive em activerecord.errors.messages: a mensagem sai "Translation
 # missing". O CourseClass faz o mesmo com errors.add(:base, :chave), que acha.
 RSpec.describe ClassEnrollment, "mensagem de campo nao permitido ao professor", type: :model do
@@ -19,11 +19,18 @@ RSpec.describe ClassEnrollment, "mensagem de campo nao permitido ao professor", 
     @inscricao.errors.full_messages
   end
 
-  # Controle: mudar so um campo do professor (a observacao) nao gera erro.
+  # Controle: mudar so um campo do professor (a nota) nao gera erro.
   it "aceita mudanca so nos campos do professor" do
-    @inscricao.obs = "observacao"
+    @inscricao.grade = 70
 
     expect(valida_como_professor).to be_empty
+  end
+
+  # A observacao e anotacao da secretaria (#797).
+  it "recusa mudanca na observacao" do
+    @inscricao.obs = "observacao"
+
+    expect(valida_como_professor).not_to be_empty
   end
 
   it "explica a recusa em portugues", pending: "issue #727" do

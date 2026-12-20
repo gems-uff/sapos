@@ -1,0 +1,107 @@
+---
+name: teste-de-mutacao
+description: Mede, com o mutant, se os specs percebem mudança de comportamento — nos métodos que um ramo alterou ou numa campanha sobre uma área do sistema. Use ao cobrir regra de negócio alterada em modelo, helper ou lib, ao triar mutante sobrevivente, ou quando o mantenedor pedir uma campanha de mutação.
+---
+
+# Teste de mutação
+
+O mutant altera um método (troca operador, apaga linha, troca valor, troca o
+corpo por `raise`), roda os specs que cobrem o método e conta o **sobrevivente**:
+a mudança de comportamento que nenhum spec percebe. A configuração e os modos de
+seleção estão comentados em `config/mutant.yml`.
+
+Ele automatiza a sabotagem que a `safe-refactor` (passo 4) e a `revisar-pr`
+(passo 5) pedem, e a complementa sem substituí-la. Fica com a sabotagem à mão:
+
+- o que não está no corpo de um `def`: `validates`, `scope`, associação, view,
+  template Liquid, SQL dentro de string, configuração;
+- a versão anterior de verdade — upgrade de gem, reversão de uma parte do PR. O
+  mutant gera mutantes artificiais, nunca o código que existiu;
+- o motivo da falha. O mutant conta como morto o mutante que derrubou qualquer
+  spec, pelo motivo que for.
+
+A porcentagem de mortos não é meta: ela mistura lacuna real com spec que a
+seleção não achou, código morto e estilo, e como meta empurra a escrever spec
+para código que devia sair.
+
+## Nos métodos de um ramo
+
+1. **Rodar.** A partir do checkout, com o ramo em dia com a `main`:
+
+   ```bash
+   bundle exec mutant run --jobs 1 --since main 'Classe*'
+   ```
+
+   `--since` restringe aos métodos que o ramo mudou; `'Classe#metodo'` mira um
+   só. Em SQLite, `--jobs 1`: os workers dividiriam o mesmo arquivo. Em MariaDB
+   local (skill `suite-mariadb`), o `spec/mutant/hooks.rb` dá a cada worker o seu
+   `sapos_testN`, e os bancos precisam existir. Um método leva de segundos a
+   poucos minutos.
+2. **Classificar cada sobrevivente** em uma de quatro classes:
+   - **equivalente**: o diff só tira um `self.` ou troca o nome da classe por
+     `self.` — mesmo comportamento;
+   - **idiomático**: forma mais estrita do mesmo código (`send` →
+     `public_send`, `match` → `match?`, `h[k]` → `h.fetch(k)`) — sugestão de
+     refatoração, não lacuna;
+   - **não exercitado**: sobrevive o mutante que troca o corpo inteiro por
+     `raise` — nenhum spec selecionado chama o método;
+   - **semântico**: o resto.
+
+   Com muitos, o `classificar.py` desta pasta faz a separação a partir de
+   `.mutant/results`.
+3. **Confirmar pela cobertura antes de escrever spec.** A seleção padrão
+   (`expression`) só roda os specs cujo `describe` nomeia a constante ou o
+   método; o spec de request e o de outra classe ficam de fora, e o método que
+   só eles cobrem parece sem teste. Grave o mapa e repita com
+   `--selection context_map` (ver "Mapa de cobertura"). Vale o que sobrevive
+   aqui.
+4. **Resolver cada semântico confirmado:**
+   - lacuna de teste: um spec que o mata, medido pelo mutant antes e depois
+     (`'Classe#metodo'`);
+   - defeito: skill `provar-candidato`, e a reprodução segue o `AGENTS.md`;
+   - código morto ou redundante: issue (Type `Task`), sem spec;
+   - equivalente que o classificador não pegou: a justificativa vai no corpo
+     do commit ou no PR.
+
+**Pronto quando** cada sobrevivente semântico dos métodos alterados está morto
+por um spec ou justificado por escrito.
+
+## Mapa de cobertura
+
+O `--selection context_map` lê o `coverage/coverage.json` com a seção
+`contexts`: que exemplo executou que linha. Grave-o com a suíte sem os feature
+specs, logo antes de rodar o mutant e sem mudar código no meio — o mapa aponta
+linhas, e a linha que mudou de lugar perde os specs dela:
+
+```bash
+COVERAGE_TRACK_TESTS=1 PARALLEL_TESTS_EXECUTABLE='bundle exec rspec' \
+  bundle exec parallel_rspec -n 4 --exclude-pattern '^spec/features/' spec
+bundle exec mutant run --jobs 1 --selection context_map 'Classe#metodo'
+```
+
+Em SQLite, cada worker do `parallel_rspec` usa o seu `db/testN.sqlite3`
+(`bundle exec rake "parallel:load_schema[4]"` uma vez); o
+`PARALLEL_TESTS_EXECUTABLE` é o da `safe-refactor`. O `--exclude-pattern` do
+`parallel_rspec` é expressão regular, não glob.
+
+## Armadilhas
+
+- **Feature spec selecionado dá placar falso.** Sem navegador ele falha com o
+  código intacto, e o mutant conta todo mutante do subject como morto. O
+  `config/mutant.yml` os exclui; quem mexer na integração mantém a exclusão.
+- **O `describe` decide a seleção por expressão.** `describe Classe, "#metodo"`
+  vira a expressão `Classe#metodo`, e o mutant passa a usar só aquele arquivo
+  para o método, ignorando os outros specs da classe. Spec escrito para matar
+  mutante descreve o comportamento em texto, sem começar por `#`.
+- **Controle lento.** Quando o código intacto estoura o tempo por mutante
+  (`mutation.timeout`), os mortos continuam valendo e parte dos vivos vira
+  timeout. Acontece na seleção pela cobertura em método muito usado, que
+  escolhe centenas de specs.
+- **O mutant guarda só as 100 sessões mais recentes** em `.mutant/results` e
+  apaga as antigas a cada rodada. Para juntar mais que isso, copie as sessões
+  depois de cada rodada (o `lote.sh` copia).
+
+## Campanha
+
+Varredura de uma área inteira, numa máquina com folga, a pedido do mantenedor:
+procedimento, scripts e ambiente em [`campanha.md`](campanha.md).

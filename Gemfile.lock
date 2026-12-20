@@ -98,7 +98,7 @@ GEM
       securerandom (>= 0.3)
       tzinfo (~> 2.0, >= 2.0.5)
       uri (>= 0.13.1)
-    addressable (2.9.2)
+    addressable (2.10.0)
       public_suffix (>= 2.0.2, < 8.0)
     afm (1.0.1)
     ast (2.4.3)
@@ -271,6 +271,17 @@ GEM
       drb (~> 2.0)
       prism (>= 1.5, < 3)
     msgpack (1.8.7)
+    mutant (0.17.1)
+      diff-lcs (>= 1.6, < 3)
+      irb (~> 1.15)
+      parser (~> 3.3.10)
+      regexp_parser (~> 2.10)
+      securerandom (>= 0.3)
+      sorbet-runtime (~> 0.6.0)
+      unparser (>= 0.8.2, < 0.10)
+    mutant-rspec (0.17.1)
+      mutant (= 0.17.1)
+      rspec-core (>= 3.8.0, < 5.0.0)
     mysql2 (0.5.7)
       bigdecimal
     net-imap (0.6.8)
@@ -493,6 +504,7 @@ GEM
     simplecov-cobertura (4.0.0)
       rexml
       simplecov (~> 1.0)
+    sorbet-runtime (0.6.13758)
     sprockets (4.4.1)
       concurrent-ruby (~> 1.1)
       logger
@@ -521,6 +533,10 @@ GEM
     unicode-display_width (3.3.0)
       unicode-emoji (~> 4.3)
     unicode-emoji (4.3.0)
+    unparser (0.9.0)
+      diff-lcs (>= 1.6, < 3)
+      parser (>= 3.3.0)
+      prism (>= 1.5.1)
     uri (1.1.2)
     useragent (0.16.11)
     validates_timeliness (8.0.0)
@@ -533,7 +549,7 @@ GEM
       bindex (>= 0.4.0)
       railties (>= 8.0.0)
     websocket (1.2.11)
-    websocket-driver (0.9.1)
+    websocket-driver (0.9.2)
       base64
       websocket-extensions (>= 0.2.0)
     websocket-extensions (0.3.0)
@@ -577,6 +593,7 @@ DEPENDENCIES
   jquery-ui-rails (~> 8.0)
   letter_opener_web
   liquid
+  mutant-rspec
   mysql2
   paper_trail
   parallel_tests

@@ -24,6 +24,130 @@ RSpec.describe CustomVariable, type: :model do
   describe "Validations" do
     it { should be_valid }
     it { should validate_presence_of(:variable) }
+
+    context "max_upload_size_mb" do
+      let(:max) { CustomVariable::MAX_UPLOAD_SIZE_MB }
+
+      it "is invalid when value is zero" do
+        cv = CustomVariable.new(variable: :max_upload_size_mb, value: "0")
+        expect(cv).to have_error(:max_upload_size_mb_invalid).on(:value).with_parameters(max: max)
+      end
+
+      it "is invalid when value is negative" do
+        cv = CustomVariable.new(variable: :max_upload_size_mb, value: "-5")
+        expect(cv).to have_error(:max_upload_size_mb_invalid).on(:value).with_parameters(max: max)
+      end
+
+      it "is invalid when value is not a number" do
+        cv = CustomVariable.new(variable: :max_upload_size_mb, value: "abc")
+        expect(cv).to have_error(:max_upload_size_mb_invalid).on(:value).with_parameters(max: max)
+      end
+
+      it "is invalid when value exceeds the maximum" do
+        cv = CustomVariable.new(variable: :max_upload_size_mb, value: (max + 1).to_s)
+        expect(cv).to have_error(:max_upload_size_mb_invalid).on(:value).with_parameters(max: max)
+      end
+
+      it "is valid when value is the maximum" do
+        cv = CustomVariable.new(variable: :max_upload_size_mb, value: max.to_s)
+        expect(cv).to be_valid
+      end
+
+      it "is valid when value is within range" do
+        cv = CustomVariable.new(variable: :max_upload_size_mb, value: "10")
+        expect(cv).to be_valid
+      end
+
+      it "is valid when value has surrounding whitespace" do
+        cv = CustomVariable.new(variable: :max_upload_size_mb, value: " 10 ")
+        expect(cv).to be_valid
+      end
+    end
+
+    # Toda variavel e lida por find_by_variable, que devolve uma linha so e sem
+    # ordem garantida: com duas, a tela mostra um valor e o sistema usa outro.
+    context "uniqueness" do
+      before(:each) do
+        CustomVariable.create!(variable: :instance_name, value: "Programa A")
+      end
+
+      it "refuses a second row of any variable" do
+        duplicate = CustomVariable.new(variable: :instance_name, value: "Programa B")
+
+        expect(duplicate).to have_error(:check_duplicate).on(:base).with_parameters(variable: "instance_name")
+      end
+
+      it "refuses renaming another row to a variable that exists" do
+        other = CustomVariable.create!(variable: :reply_to, value: "secretaria@example.com")
+        other.variable = "instance_name"
+
+        expect(other).to have_error(:check_duplicate).on(:base).with_parameters(variable: "instance_name")
+      end
+
+      # Controle: a propria linha nao conta como repetida ao ser editada.
+      it "accepts editing the value of the existing row" do
+        existing = CustomVariable.find_by_variable(:instance_name)
+        existing.value = "Programa C"
+
+        expect(existing).to be_valid
+      end
+
+      # Instalacao que ja tinha a variavel repetida antes desta validacao: a
+      # repeticao trava a edicao de qualquer das linhas, com mensagem que diz
+      # como sair dela (excluir a outra). Um exemplo por combinacao de gravacao
+      # (nova ou edicao), nome (trocado ou igual) e outra linha com o mesmo
+      # nome: "instance_name" esta repetida, "reply_to" esta numa linha so e
+      # "quadrennial_period" nao existe.
+      context "when the variable is already duplicated" do
+        before(:each) do
+          CustomVariable.new(variable: :instance_name, value: "Programa B").save!(validate: false)
+          CustomVariable.create!(variable: :reply_to, value: "secretaria@example.com")
+        end
+
+        def duplicated_row
+          CustomVariable.where(variable: :instance_name).order(:id).first
+        end
+
+        def single_row
+          CustomVariable.find_by_variable(:reply_to)
+        end
+
+        [
+          ["linha 1: nova, sem outra linha com o nome, e aceita",
+            -> { CustomVariable.new(variable: :quadrennial_period, value: "2025-2028") }, nil],
+          ["linha 2: nova, com outra linha com o nome, e recusada",
+            -> { CustomVariable.new(variable: :instance_name, value: "Programa D") }, :check_duplicate],
+          ["linha 3: edicao que troca para nome sem outra linha e aceita",
+            -> { duplicated_row.tap { |row| row.variable = "quadrennial_period" } }, nil],
+          ["linha 4: edicao que troca para nome de outra linha e recusada",
+            -> { single_row.tap { |row| row.variable = "instance_name" } }, :check_duplicate],
+          ["linha 5: edicao sem trocar o nome, sem outra linha, e aceita",
+            -> { single_row.tap { |row| row.value = "outra@example.com" } }, nil],
+          ["linha 6: edicao sem trocar o nome da variavel ja repetida e recusada",
+            -> { duplicated_row.tap { |row| row.value = "Programa C" } }, :check_duplicate_existing],
+        ].each do |description, build, error|
+          it description do
+            record = instance_exec(&build)
+
+            if error
+              variable = record.variable.to_s
+              expect(record).to have_error(error).on(:base).with_parameters(variable:)
+            else
+              expect(record).to be_valid
+            end
+          end
+        end
+
+        it "accepts deleting one of the rows, and then editing the other" do
+          expect(duplicated_row.destroy).to be_truthy
+
+          remaining = duplicated_row
+          remaining.value = "Programa C"
+          expect(remaining).to be_valid
+          expect(CustomVariable.where(variable: :instance_name).count).to eq(1)
+        end
+      end
+    end
   end
 
   describe "Methods" do
@@ -395,6 +519,45 @@ RSpec.describe CustomVariable, type: :model do
         @destroy_later << CustomVariable.create!(variable: :enable_advisor_accreditation_validation, value: "no")
 
         expect(CustomVariable.enable_advisor_accreditation_validation).to eq(false)
+      end
+    end
+    context "max upload size mb" do
+      it "should return 15 when there is no variable defined" do
+        expect(CustomVariable.max_upload_size_mb).to eq(15)
+      end
+
+      it "should return 15 when the value is blank" do
+        @destroy_later << CustomVariable.create!(variable: :max_upload_size_mb, value: "")
+
+        expect(CustomVariable.max_upload_size_mb).to eq(15)
+      end
+
+      it "should return 10 when it is defined to 10" do
+        @destroy_later << CustomVariable.create!(variable: :max_upload_size_mb, value: "10")
+
+        expect(CustomVariable.max_upload_size_mb).to eq(10)
+      end
+
+      it "should ignore surrounding whitespace" do
+        @destroy_later << CustomVariable.create!(variable: :max_upload_size_mb, value: " 10 ")
+
+        expect(CustomVariable.max_upload_size_mb).to eq(10)
+      end
+
+      it "should return the maximum allowed when it is defined to it" do
+        max = CustomVariable::MAX_UPLOAD_SIZE_MB
+        @destroy_later << CustomVariable.create!(variable: :max_upload_size_mb, value: max.to_s)
+
+        expect(CustomVariable.max_upload_size_mb).to eq(max)
+      end
+
+      it "should fall back to 15 when a stored value is invalid" do
+        # Linha gravada sem passar pelo validador (console, rake, paper_trail)
+        cv = CustomVariable.new(variable: :max_upload_size_mb, value: "abc")
+        cv.save!(validate: false)
+        @destroy_later << cv
+
+        expect(CustomVariable.max_upload_size_mb).to eq(15)
       end
     end
   end

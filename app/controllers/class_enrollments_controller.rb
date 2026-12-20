@@ -6,6 +6,8 @@
 class ClassEnrollmentsController < ApplicationController
   authorize_resource
 
+  before_action :hide_obs_from_grade_posting_professor
+
   active_scaffold :class_enrollment do |config|
     include EnrollmentSearchConcern
     include EnrollmentRequestSearchConcern
@@ -146,6 +148,15 @@ class ClassEnrollmentsController < ApplicationController
     )
   end
 
+
+  private
+    # A observacao da inscricao e anotacao da secretaria: o professor que
+    # lanca nota nao a altera (o modelo recusa) e nao a ve no formulario (#797).
+    def hide_obs_from_grade_posting_professor
+      return unless cannot?(:update_all_fields, ClassEnrollment)
+
+      active_scaffold_config.update.override_columns { |columns| columns.exclude :obs }
+    end
 
   protected
     def before_update_save(record)
