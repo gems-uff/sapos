@@ -481,10 +481,6 @@ RSpec.describe "CourseClassProfessorEscalation", type: :request do
     before(:each) do
       sign_in @professor1_user
       @professor1_user.update!(actual_role: Role::ROLE_PROFESSOR)
-
-      CustomVariable.create!(
-        variable: "professor_login_can_post_grades", value: "yes_all_semesters"
-      )
     end
 
     it "controle: o formulário de edição não oferece o campo de professores" do
@@ -522,10 +518,6 @@ RSpec.describe "CourseClassProfessorEscalation", type: :request do
     before(:each) do
       sign_in @professor1_user
       @professor1_user.update!(actual_role: Role::ROLE_PROFESSOR)
-
-      CustomVariable.create!(
-        variable: "professor_login_can_post_grades", value: "yes_all_semesters"
-      )
     end
 
     it "não modifica o ano da turma" do
