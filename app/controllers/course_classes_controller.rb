@@ -102,7 +102,7 @@ class CourseClassesController < ApplicationController
     pattern = like_pattern.sub("?", Professor.sanitize_sql_like(value))
     course_class_ids = CourseClassProfessor.joins(:professor)
       .where(
-        "professors.name #{ActiveScaffold::Finder.like_operator} ?",
+        "professors.name LIKE ?",
         pattern
       )
       .select(:course_class_id)
