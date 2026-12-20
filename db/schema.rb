@@ -683,8 +683,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_120000) do
     t.datetime "created_at", precision: nil, null: false
     t.integer "notification_id"
     t.string "reply_to", limit: 255
-    t.text "subject"
-    t.text "to"
+    t.string "subject", limit: 255
+    t.string "to", limit: 255
     t.datetime "updated_at", precision: nil, null: false
     t.index ["notification_id"], name: "index_notification_logs_on_notification_id"
   end
