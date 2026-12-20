@@ -76,6 +76,21 @@ RSpec.describe "StudentEnrollmentController offer check", type: :request do
       expect(ClassEnrollmentRequest.count).to eq(1)
     end
 
+    it "does not reuse a class with additional professors" do
+      combined_class = FactoryBot.create(
+        :course_class, course: @course,
+        professors: [@accredited, @outsider], year: 2026, semester: 2
+      )
+
+      submit(course_ids: { @course => @accredited })
+
+      expect(response).to redirect_to(student_enrollment_path(@enrollment.id))
+      expect(classes_of(@course, @accredited).count).to eq(2)
+      expect(ClassEnrollmentRequest.last.course_class).not_to eq(combined_class)
+      expect(ClassEnrollmentRequest.last.course_class.professors)
+        .to contain_exactly(@accredited)
+    end
+
     it "accepts the professor of a class already open in the semester" do
       FactoryBot.create(
         :course_class, course: @course, professors: [@outsider],

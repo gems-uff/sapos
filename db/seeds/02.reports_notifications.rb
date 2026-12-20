@@ -872,7 +872,9 @@ queries = [
     params: [],
     notifications: [],
     sql: <<~SQL
-      SELECT DISTINCT cc.name AS "nome curso", p.name AS "professor", cc.year, cc.semester
+      SELECT cc.name AS "nome curso",
+             GROUP_CONCAT(DISTINCT p.name) AS "professor",
+             cc.year, cc.semester
       FROM course_classes cc, professors p, class_enrollments ce,
           courses c, course_types ct, course_class_professors ccp
       WHERE ccp.course_class_id = cc.id
@@ -884,7 +886,8 @@ queries = [
       /* Não é Tese nem Dissertação */
       /* mas pode ser Pesquisa de Tese ou de Dissertação */
       AND ct.name <> 'Defesa de Dissertação e Tese'
-      ORDER BY p.name
+      GROUP BY cc.id, cc.name, cc.year, cc.semester
+      ORDER BY cc.name
     SQL
   },
   { name: "CHECK INSCRIÇÃO - Disciplinas sem alunos",
@@ -921,14 +924,17 @@ queries = [
       }
     ],
     sql: <<~SQL
-      SELECT DISTINCT cc.name AS disciplina, p.name AS professor, cc.year, cc.semester
+      SELECT cc.name AS disciplina,
+             GROUP_CONCAT(DISTINCT p.name) AS professor,
+             cc.year, cc.semester
       FROM course_classes cc, professors p, course_class_professors ccp
       WHERE ccp.course_class_id = cc.id
       AND ccp.professor_id = p.id
       AND cc.id NOT IN (SELECT course_class_id FROM class_enrollments)
       AND cc.year = :ano_semestre_atual
       AND cc.semester = :numero_semestre_atual
-      ORDER BY cc.year, cc.semester, p.name
+      GROUP BY cc.id, cc.name, cc.year, cc.semester
+      ORDER BY cc.year, cc.semester, cc.name
     SQL
   },
   { name: "Lista de maiores CR de mestrado",
@@ -2335,8 +2341,7 @@ queries = [
     ],
     notifications: [],
     sql: <<~SQL
-      SELECT cc.id AS "ID da turma",
-             cc.name AS "Disciplina",
+      SELECT cc.name AS "Disciplina",
              GROUP_CONCAT(DISTINCT p.name) AS "Professor",
              COUNT(DISTINCT ce.id) AS "Total de alunos",
              COUNT(DISTINCT CASE WHEN es.name = 'Regular' THEN ce.id END) AS "Alunos regulares",

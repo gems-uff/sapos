@@ -242,9 +242,11 @@ class StudentEnrollmentController < ApplicationController
         course_id: course_id,
         year: @semester.year, semester: @semester.semester
       }
-      course_class = CourseClass.joins(:course_class_professors).find_by(
-        attributes.merge(course_class_professors: { professor_id: professor_id })
-      )
+      professor_ids = professor_id.present? ? [professor_id.to_i] : []
+      candidates = CourseClass.where(attributes).includes(:professors)
+      course_class = candidates.find do |candidate|
+        candidate.professors.map(&:id) == professor_ids
+      end
       return course_class if course_class.present?
 
       course = Course.find(course_id)
