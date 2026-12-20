@@ -3,6 +3,8 @@
 
 # frozen_string_literal: true
 
+# The search filters course classes, not the professors displayed for each one.
+# The control case without a search ensures the complete professor list renders.
 require "rails_helper"
 
 RSpec.describe "Turmas: busca por professor", type: :request do
@@ -19,6 +21,16 @@ RSpec.describe "Turmas: busca por professor", type: :request do
     sign_in create_confirmed_user(
       [FactoryBot.create(:role_administrador)], "admin.turmas@example.com"
     )
+  end
+
+  it "controle: sem busca, a turma mostra os dois professores" do
+    get course_classes_path
+
+    expect(response).to have_http_status(:ok)
+    rows = Nokogiri::HTML(response.body).css("tr.record[data-refresh]")
+    row = rows.find { |item| item["data-refresh"].to_i == @course_class.id }
+    expect(row).to be_present
+    expect(row.text).to include(@professor.name, @colleague.name)
   end
 
   it "filtra as turmas sem ocultar os colegas da turma" do
