@@ -610,6 +610,8 @@ class Admissions::AdmissionApplicationsController < ApplicationController
     # anexado em qualquer dos formularios. Ele volta ao que esta gravado, e
     # quem edita e avisado para escolhe-lo de novo se algum foi descartado.
     def do_update
+      # previne propagacao de parametros no helper params_for
+      %i[city state country].each { |key| params.delete(key) }
       super
       @show_reupload_files_notice = @record.discard_unsaved_uploads if !successful?
     end

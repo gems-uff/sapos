@@ -34,13 +34,13 @@
     </dt>
     <dd id="<%= options[:id] %>" class="city-fields">
       <%= field.hidden_field :value, class: ["hidden", filled_class] %>
-      <%= text_field_tag :country, values[2], placeholder: I18n.t(
+      <%= text_field_tag :country, values[2], name: nil, data: { part: "country" }, placeholder: I18n.t(
         "activerecord.attributes.admissions/form_field.field_types.city_fields.country"
       ), **country_options %>
-      <%= text_field_tag :state, values[1], placeholder: I18n.t(
+      <%= text_field_tag :state, values[1], name: nil, data: { part: "state" }, placeholder: I18n.t(
         "activerecord.attributes.admissions/form_field.field_types.city_fields.state"
       ), **state_options %>
-      <%= text_field_tag :city, values[0], placeholder: I18n.t(
+      <%= text_field_tag :city, values[0], name: nil, data: { part: "city" }, placeholder: I18n.t(
         "activerecord.attributes.admissions/form_field.field_types.city_fields.city"
       ), **city_options %>
     </dd>
@@ -65,27 +65,27 @@ $(document).ready(function() {
   $(`#<%= options[:id] %> .city-field`).on("change input", update_city_value)
   $(`#<%= options[:id] %>`).closest("form").on("submit", update_city_value)
 
-  $(`#<%= options[:id] %> input[name="city"]`).autocomplete({
+  $(`#<%= options[:id] %> input[data-part="city"]`).autocomplete({
     source: autocomplete_search("<%= city_form_autocompletes_path %>", (request) => {
-      request.city = $(`#<%= options[:id] %> input[name="city"]`).val();
-      request.state = $(`#<%= options[:id] %> input[name="state"]`).val();
-      request.country = $(`#<%= options[:id] %> input[name="country"]`).val();
+      request.city = $(`#<%= options[:id] %> input[data-part="city"]`).val();
+      request.state = $(`#<%= options[:id] %> input[data-part="state"]`).val();
+      request.country = $(`#<%= options[:id] %> input[data-part="country"]`).val();
     })
   })
 
-  $(`#<%= options[:id] %> input[name="state"]`).autocomplete({
+  $(`#<%= options[:id] %> input[data-part="state"]`).autocomplete({
     source: autocomplete_search("<%= state_form_autocompletes_path %>", (request) => {
-      request.city = $(`#<%= options[:id] %> input[name="city"]`).val();
-      request.state = $(`#<%= options[:id] %> input[name="state"]`).val();
-      request.country = $(`#<%= options[:id] %> input[name="country"]`).val();
+      request.city = $(`#<%= options[:id] %> input[data-part="city"]`).val();
+      request.state = $(`#<%= options[:id] %> input[data-part="state"]`).val();
+      request.country = $(`#<%= options[:id] %> input[data-part="country"]`).val();
     }),
   })
 
-  $(`#<%= options[:id] %> input[name="country"]`).autocomplete({
+  $(`#<%= options[:id] %> input[data-part="country"]`).autocomplete({
     source: autocomplete_search("<%= country_form_autocompletes_path %>", (request) => {
-      request.city = $(`#<%= options[:id] %> input[name="city"]`).val();
-      request.state = $(`#<%= options[:id] %> input[name="state"]`).val();
-      request.country = $(`#<%= options[:id] %> input[name="country"]`).val();
+      request.city = $(`#<%= options[:id] %> input[data-part="city"]`).val();
+      request.state = $(`#<%= options[:id] %> input[data-part="state"]`).val();
+      request.country = $(`#<%= options[:id] %> input[data-part="country"]`).val();
     }),
   })
 })

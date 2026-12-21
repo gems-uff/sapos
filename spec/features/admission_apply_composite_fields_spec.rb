@@ -46,6 +46,12 @@ RSpec.describe "Admission apply composite fields", type: :feature, js: true do
       .value
   end
 
+  def expect_unnamed_inputs(*parts)
+    parts.each do |part|
+      expect(page).to have_css("input[data-part='#{part}']:not([name])")
+    end
+  end
+
   describe "city field" do
     before(:each) do
       prepare_process(
@@ -53,53 +59,58 @@ RSpec.describe "Admission apply composite fields", type: :feature, js: true do
       )
     end
 
+    it "does not submit the visible inputs" do
+      start_application
+      expect_unnamed_inputs("country", "state", "city")
+    end
+
     it "carries city, state and country when they are typed" do
       start_application
-      find("input[name='country']").set("Brasil")
-      find("input[name='state']").set("RJ")
-      find("input[name='city']").set("Niteroi")
+      find("input[data-part='country']").set("Brasil")
+      find("input[data-part='state']").set("RJ")
+      find("input[data-part='city']").set("Niteroi")
       click_button "Enviar"
 
-      expect(page).to have_no_selector("input[name='city']")
+      expect(page).to have_no_selector("input[data-part='city']")
       expect(submitted_composite_value).to eq "Niteroi <$> RJ <$> Brasil"
     end
 
     it "carries values that were set without firing events, as autofill does" do
       start_application
-      find("input[name='country']").set("Brasil")
+      find("input[data-part='country']").set("Brasil")
       # Tira o foco do país: o change dele já rodou, com cidade e estado vazios,
       # e nada mais dispara evento nos três.
       find("input[name='record[email]']").click
       page.execute_script(<<~JS)
-        document.querySelector("input[name='state']").value = "RJ";
-        document.querySelector("input[name='city']").value = "Niteroi";
+        document.querySelector("input[data-part='state']").value = "RJ";
+        document.querySelector("input[data-part='city']").value = "Niteroi";
       JS
       click_button "Enviar"
 
-      expect(page).to have_no_selector("input[name='city']")
+      expect(page).to have_no_selector("input[data-part='city']")
       expect(submitted_composite_value).to eq "Niteroi <$> RJ <$> Brasil"
     end
 
     it "carries the values when the form is submitted with Enter" do
       start_application
-      find("input[name='country']").set("Brasil")
-      find("input[name='state']").set("RJ")
-      find("input[name='city']").send_keys("Niteroi", :enter)
+      find("input[data-part='country']").set("Brasil")
+      find("input[data-part='state']").set("RJ")
+      find("input[data-part='city']").send_keys("Niteroi", :enter)
 
-      expect(page).to have_no_selector("input[name='city']")
+      expect(page).to have_no_selector("input[data-part='city']")
       expect(submitted_composite_value).to eq "Niteroi <$> RJ <$> Brasil"
     end
 
     it "carries the city chosen from the autocomplete list" do
       start_application
-      find("input[name='country']").set("Brasil")
-      find("input[name='state']").set("RJ")
-      find("input[name='city']").send_keys("Nit")
+      find("input[data-part='country']").set("Brasil")
+      find("input[data-part='state']").set("RJ")
+      find("input[data-part='city']").send_keys("Nit")
       expect(page).to have_selector(".ui-autocomplete li", text: "Niteroi")
       find(".ui-autocomplete li", text: "Niteroi").click
       click_button "Enviar"
 
-      expect(page).to have_no_selector("input[name='city']")
+      expect(page).to have_no_selector("input[data-part='city']")
       expect(submitted_composite_value).to eq "Niteroi <$> RJ <$> Brasil"
     end
   end
@@ -112,26 +123,31 @@ RSpec.describe "Admission apply composite fields", type: :feature, js: true do
       )
     end
 
+    it "does not submit the visible inputs" do
+      start_application
+      expect_unnamed_inputs("street", "number")
+    end
+
     it "carries street and number when they are typed" do
       start_application
-      find("input[name='city']").set("Rua Passo da Pátria")
-      find("input[name='state']").set("156")
+      find("input[data-part='street']").set("Rua Passo da Pátria")
+      find("input[data-part='number']").set("156")
       click_button "Enviar"
 
-      expect(page).to have_no_selector("input[name='city']")
+      expect(page).to have_no_selector("input[data-part='street']")
       expect(submitted_composite_value).to eq "Rua Passo da Pátria <$> 156"
     end
 
     it "carries values that were set without firing events" do
       start_application
-      find("input[name='city']").set("Rua Passo da Pátria")
+      find("input[data-part='street']").set("Rua Passo da Pátria")
       find("input[name='record[email]']").click
       page.execute_script(<<~JS)
-        document.querySelector("input[name='state']").value = "156";
+        document.querySelector("input[data-part='number']").value = "156";
       JS
       click_button "Enviar"
 
-      expect(page).to have_no_selector("input[name='city']")
+      expect(page).to have_no_selector("input[data-part='street']")
       expect(submitted_composite_value).to eq "Rua Passo da Pátria <$> 156"
     end
   end
@@ -151,11 +167,17 @@ RSpec.describe "Admission apply composite fields", type: :feature, js: true do
         .scholarities.first.location
     end
 
+    it "does not submit the visible inputs" do
+      start_application
+      click_link "Adicionar formação"
+      expect_unnamed_inputs("state", "city")
+    end
+
     it "carries city and state when they are typed" do
       start_application
       click_link "Adicionar formação"
-      find(".scholarity-location input[name='state']").set("RJ")
-      find(".scholarity-location input[name='city']").set("Niteroi")
+      find(".scholarity-location input[data-part='state']").set("RJ")
+      find(".scholarity-location input[data-part='city']").set("Niteroi")
       click_button "Enviar"
 
       expect(page).to have_no_selector(".scholarity-location")
@@ -165,10 +187,10 @@ RSpec.describe "Admission apply composite fields", type: :feature, js: true do
     it "carries values that were set without firing events" do
       start_application
       click_link "Adicionar formação"
-      find(".scholarity-location input[name='state']").set("RJ")
+      find(".scholarity-location input[data-part='state']").set("RJ")
       find("input[name='record[email]']").click
       page.execute_script(<<~JS)
-        document.querySelector(".scholarity-location input[name='city']")
+        document.querySelector(".scholarity-location input[data-part='city']")
           .value = "Niteroi";
       JS
       click_button "Enviar"

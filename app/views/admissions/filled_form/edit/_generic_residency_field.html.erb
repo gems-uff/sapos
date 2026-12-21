@@ -30,10 +30,10 @@
     </dt>
     <dd id="<%= options[:id] %>" class="residency-fields">
       <%= field.hidden_field :value, class: ["hidden", filled_class] %>
-      <%= text_field_tag :city, values[0], placeholder: I18n.t(
+      <%= text_field_tag :city, values[0], name: nil, data: { part: "street" }, placeholder: I18n.t(
         "activerecord.attributes.admissions/form_field.field_types.residency_fields.street"
       ), **street_options %>
-      <%= text_field_tag :state, values[1], placeholder: I18n.t(
+      <%= text_field_tag :state, values[1], name: nil, data: { part: "number" }, placeholder: I18n.t(
         "activerecord.attributes.admissions/form_field.field_types.residency_fields.number"
       ), **number_options %>
     </dd>

@@ -72,10 +72,10 @@
                   (2 - values.length).times { values << "" }
                 %>
                 <%= f.hidden_field field[:name], class: ["hidden", filled_class] %>
-                <%= text_field_tag :state, values[1], placeholder: I18n.t(
+                <%= text_field_tag :state, values[1], name: nil, data: { part: "state" }, placeholder: I18n.t(
                   "activerecord.attributes.admissions/form_field.field_types.city_fields.state"
                 ), **state_options %>
-                <%= text_field_tag :city, values[0], placeholder: I18n.t(
+                <%= text_field_tag :city, values[0], name: nil, data: { part: "city" }, placeholder: I18n.t(
                   "activerecord.attributes.admissions/form_field.field_types.city_fields.city"
                 ), **city_options %>
               </div>
@@ -109,13 +109,13 @@ function scholarity_item_activate_js(sid) {
     .on("change input", update_location_value)
   $(`#${sid}`).closest("form").on("submit", update_location_value)
 
-  $(`#${sid} .scholarity-location input[name="city"]`).autocomplete({
+  $(`#${sid} .scholarity-location input[data-part="city"]`).autocomplete({
     source: autocomplete_search("<%= city_form_autocompletes_path %>", (request) => {
-      request.state = $(`#${sid} .scholarity-location input[name="state"]`).val();
+      request.state = $(`#${sid} .scholarity-location input[data-part="state"]`).val();
     })
   })
 
-  $(`#${sid} .scholarity-location input[name="state"]`).autocomplete({
+  $(`#${sid} .scholarity-location input[data-part="state"]`).autocomplete({
     source: autocomplete_search("<%= state_form_autocompletes_path %>", (request) => {})
   })
 
