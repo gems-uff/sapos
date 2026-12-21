@@ -73,6 +73,17 @@ class EmailTemplate < ApplicationRecord
         admission_apply_url: :value,
       }
     },
+    "admissions/apply:draft_email_to_student" => {
+      template_type: "Liquid",
+      path: File.join("admissions", "apply", "mailer", "draft_email_to_student.text.liquid"),
+      subject: I18n.t("notifications.admissions.apply.draft_email_to_student.subject"),
+      to: "{{ record.email }}",
+      variables: {
+        record: Admissions::AdmissionApplicationDrop,
+        admission_process: Admissions::AdmissionProcessDrop,
+        admission_apply_url: :value,
+      }
+    },
     "admissions/apply:edit_email_to_student" => {
       template_type: "Liquid",
       path: File.join("admissions", "apply", "mailer", "edit_email_to_student.text.liquid"),

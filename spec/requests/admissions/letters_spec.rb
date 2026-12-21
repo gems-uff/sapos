@@ -110,7 +110,7 @@ RSpec.describe "Carta de recomendacao pela rota publica", type: :request do
           FileUtils.cp(Rails.root.join("spec", "fixtures", "user.png"), caminho)
           entrada[:file] = Rack::Test::UploadedFile.new(caminho, "image/png")
         end
-        entrada[:file_cache] = cache if cache
+        entrada[:file_ref] = cache if cache
         put carta_path, params: {
           record: {
             name: @carta.name, email: @carta.email,
@@ -127,14 +127,15 @@ RSpec.describe "Carta de recomendacao pela rota publica", type: :request do
 
       def cache_do_anexo
         Nokogiri::HTML(response.body)
-          .at_css("input[type=hidden][name$='[file_cache]']")&.[]("value")
+          .at_css("input[type=hidden][name$='[file_ref]']")&.[]("value")
       end
 
       it "devolve o anexo retido quando a carta e recusada" do
         enviar_com_anexo("", envia: "zz_carta.png")
 
         expect(@carta.reload.filled_form.is_filled).to be(false)
-        expect(cache_do_anexo).to end_with("zz_carta.png")
+        expect(cache_do_anexo).to end_with(".png")
+        expect(response.body).to include("zz_carta.png")
       end
 
       it "grava a carta reenviada so com a referencia ao anexo retido" do

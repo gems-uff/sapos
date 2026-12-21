@@ -13,7 +13,7 @@ class Admissions::FilledForm < ActiveRecord::Base
     fields: :value,
   }
 
-  attr_accessor :enable_submission
+  attr_accessor :enable_submission, :draft
 
   has_one :admission_application, dependent: :restrict_with_exception,
     class_name: "Admissions::AdmissionApplication"
@@ -42,6 +42,25 @@ class Admissions::FilledForm < ActiveRecord::Base
   def self.nested_entries(entries)
     entries = entries.values if entries.is_a?(Hash)
     Array(entries).select { |entry| entry.is_a?(Hash) }
+  end
+
+  def misplaced_file?
+    fields.any?(&:misplaced_file?)
+  end
+
+  # Grava de vez o arquivo recebido que passou nas validações. Devolve
+  # { campo => identificador } para o controller religar depois do descarte.
+  def retain_valid_uploads
+    return {} if misplaced_file?
+    fields.each_with_object({}) do |field, retained|
+      next if field.remove_file? || field.errors.present?
+      if field.unsaved_upload?
+        field.file.store!
+        retained[field] = field.file.identifier
+      elsif (ref = field.file_ref)
+        retained[field] = ref
+      end
+    end
   end
 
   # Os campos de um formulario que chegam nos parametros, e as escolaridades

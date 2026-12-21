@@ -169,7 +169,11 @@ module ApplicationHelper
     # Based on https://github.com/activescaffold/active_scaffold/blob/master/lib/active_scaffold/bridges/carrierwave/form_ui.rb
     record = options[:object]
     carrierwave = record.send(column.name.to_s)
-    content = get_column_value(record, column) if carrierwave.file.present?
+    content = if record.try(:file_ref).present?
+      h(carrierwave.file.filename)
+    elsif carrierwave.file.present?
+      get_column_value(record, column)
+    end
     active_scaffold_file_with_content(column, options, content, "remove_", "carrierwave_controls") do
       cache_field_options = {
       name: options[:name].gsub(/\[#{column.name}\]$/, "[#{column.name}_cache]"),
@@ -178,7 +182,13 @@ module ApplicationHelper
       object: record
         # < Change
       }
-      hidden_field(:record, "#{column.name}_cache", cache_field_options)
+      cache_field = hidden_field(:record, "#{column.name}_cache", cache_field_options)
+      ref = record.try(:file_ref)
+      next cache_field if ref.blank?
+      ref_field = hidden_field(:record, "#{column.name}_ref",
+        name: options[:name].gsub(/\[#{column.name}\]$/, "[#{column.name}_ref]"),
+        id: options[:id] + "_ref", value: ref, object: record)
+      safe_join([cache_field, ref_field])
     end
   end
 

@@ -30,7 +30,10 @@ class Admissions::LettersController < Admissions::ProcessBaseController
       # O arquivo recebido neste envio continua em cache no registro, e a tela
       # o mostraria como anexado. Ele volta ao que esta gravado, e quem
       # recomenda e avisado para escolhe-lo de novo, como na inscricao.
+      retained = @letter_request.filled_form.retain_valid_uploads
+      remember_uploads(retained)
       @show_reupload_files_notice = @letter_request.filled_form.discard_unsaved_uploads
+      retained.each { |field, identifier| field.file_ref = identifier }
       render :show
     end
   end
@@ -82,10 +85,11 @@ class Admissions::LettersController < Admissions::ProcessBaseController
     # parametros -- a mesma regra de AdmissionApplication#assign_form. E a
     # carta e sempre submetida (submitted_form).
     def letter_request_params
+      drop_foreign_file_refs(params[:record])
       permitted = params.require(:record).permit(
         :email, :name, :telephone,
         filled_form_attributes:
-          Admissions::FilledFormsController.filled_form_params_definition,
+          Admissions::FilledFormsController.filled_form_params_definition(file_ref: true),
       )
       attributes = submitted_form(permitted[:filled_form_attributes])
         .except(:form_template_id, :is_filled, :id).to_h.with_indifferent_access

@@ -34,8 +34,9 @@ class Admissions::ApplyController < Admissions::ProcessBaseController
   end
 
   def update(creating: false)
-    prepare_edit_update_application(creating: creating)
     was_filled = @admission_application.filled_form.is_filled
+    draft = params[:save_draft].present? && !was_filled
+    prepare_edit_update_application(creating: creating)
     previous_token = @admission_application.token
     @admission_application.assign_form(
       submitted_params(creating: creating),
@@ -44,12 +45,24 @@ class Admissions::ApplyController < Admissions::ProcessBaseController
       has_rankings: true,
       can_edit_override: false,
       check_candidate_permission: true,
-      committee_permission_user: nil
+      committee_permission_user: nil,
+      draft: draft
     )
-    if !was_filled
+    # So a primeira gravacao pede o desafio, nos dois botoes. Depois do
+    # assign_form, para a tela voltar com o que a pessoa preencheu; o arquivo
+    # recebido nao e gravado para quem nao passou.
+    if creating && Rails.application.config.should_use_recaptcha &&
+        !verify_recaptcha(model: @admission_application,
+          message: I18n.t("errors.admissions.invalid_captcha"))
+      @admission_application.filled_form.is_filled = was_filled
+      prepare_admission_application_fields
+      @show_reupload_files_notice = @admission_application.discard_unsaved_uploads
+      return render :edit
+    end
+    if !was_filled && !draft
       @admission_application.submission_time = Time.current
     end
-    @admission_application.filled_form.is_filled = true
+    @admission_application.filled_form.is_filled = true unless draft
     # O codigo de identificacao so viaja por e-mail, para o endereco da
     # inscricao: quem o apresenta leu a caixa daquele endereco. Quando o
     # candidato muda o endereco -- pelo campo do formulario sincronizado com o
@@ -57,6 +70,7 @@ class Admissions::ApplyController < Admissions::ProcessBaseController
     # email_change_needs_confirmation): o e-mail e o codigo continuam os de
     # antes ate o endereco novo confirmar pelo link que segue abaixo (#752).
     if @admission_application.save
+      return finish_draft(creating:, previous_token:) if draft
       emails = [EmailTemplate.load_template(
         was_filled ?
           "admissions/apply:edit_email_to_student" :
@@ -156,7 +170,10 @@ class Admissions::ApplyController < Admissions::ProcessBaseController
       # O arquivo recebido neste envio continua em cache no registro, e a tela
       # o mostraria como anexado. Ele volta ao que esta gravado, e o candidato
       # e avisado para escolhe-lo de novo se algum foi descartado.
+      retained = @admission_application.retain_valid_uploads
       @show_reupload_files_notice = @admission_application.discard_unsaved_uploads
+      retained.each { |field, identifier| field.file_ref = identifier }
+      remember_uploads(retained)
       render :edit
     end
   end
@@ -173,6 +190,49 @@ class Admissions::ApplyController < Admissions::ProcessBaseController
   end
 
   private
+    # Rascunho salvo: o código sai por e-mail só na criação, e não diz que a
+    # inscrição foi realizada. Na atualização não há e-mail, salvo o de troca de
+    # endereço, que depende do link.
+    def finish_draft(creating:, previous_token:)
+      if creating
+        session[:admission_tokens]&.delete(previous_token)
+        message = EmailTemplate.load_template(
+          "admissions/apply:draft_email_to_student"
+        ).prepare_message({
+          record: @admission_application,
+          admission_process: @admission_process,
+          admission_apply_url: admission_apply_url(
+            admission_id: @admission_process.simple_id,
+            id: @admission_application.token
+          )
+        })
+        undelivered = Notifier.send_emails(notifications: [message])
+        return redirect_to admissions_path, token_delivery_flash(
+          "admissions.apply.update.draft_token_sent",
+          @admission_application.email, [message], undelivered: undelivered,
+          end_date: I18n.l(@admission_process.end_date)
+        )
+      end
+      saved = I18n.t("admissions.apply.update.draft_notice", end_date: I18n.l(@admission_process.end_date))
+      email_change = email_change_message
+      if email_change
+        undelivered = Notifier.send_emails(notifications: [email_change])
+        flash_message = token_delivery_flash(
+          "admissions.apply.update.email_change_requested",
+          @admission_application.pending_email, [email_change],
+          undelivered: undelivered, saved: saved
+        )
+        @admission_application.cancel_email_change if flash_message.key?(:alert)
+      else
+        flash_message = { notice: saved }
+      end
+      add_token_to_session(@admission_application.token) if @admission_process.require_session
+      redirect_to admission_apply_path(
+        admission_id: @admission_process.simple_id,
+        id: @admission_application.token
+      ), flash_message
+    end
+
     # O aviso de que o pedido de carta nao saiu, nomeando o recomendador: a
     # inscricao foi gravada, e o pedido segue no proximo envio do formulario.
     def with_unsent_letters(flash_message, letter_requests)
@@ -318,10 +378,11 @@ class Admissions::ApplyController < Admissions::ProcessBaseController
     end
 
     def admission_application_params
+      drop_foreign_file_refs(params[:record])
       params.require(:record).permit(
         :name, :email,
         filled_form_attributes:
-          Admissions::FilledFormsController.filled_form_params_definition,
+          Admissions::FilledFormsController.filled_form_params_definition(file_ref: true),
         letter_requests_attributes: [
           :id, :email, :name, :telephone,
           :_destroy
@@ -329,7 +390,7 @@ class Admissions::ApplyController < Admissions::ProcessBaseController
         results_attributes: [
           :id, :mode, :admission_phase_id,
           filled_form_attributes:
-            Admissions::FilledFormsController.filled_form_params_definition,
+            Admissions::FilledFormsController.filled_form_params_definition(file_ref: true),
         ]
       )
     end

@@ -95,7 +95,7 @@ RSpec.describe "Admissions required student field", type: :request do
 
   def cache_do_anexo
     Nokogiri::HTML(response.body)
-      .at_css("input[type=hidden][name$='[file_cache]']")&.[]("value")
+      .at_css("input[type=hidden][name$='[file_ref]']")&.[]("value")
   end
 
   it "keeps an already uploaded file when the submission is refused" do
@@ -105,9 +105,9 @@ RSpec.describe "Admissions required student field", type: :request do
       .not_to change { Admissions::AdmissionApplication.count }
 
     expect(cache_do_anexo).to be_present
-    expect(cache_do_anexo).to end_with("zz_comprovante.png")
+    expect(cache_do_anexo).to end_with(".png")
     expect(response.body).not_to include(
-      I18n.t("admissions.apply.edit.refused_files_notice"))
+      I18n.t("admissions.apply.edit.upload_notice"))
   end
 
   it "shows a retained file by name, without a download link" do
@@ -153,7 +153,7 @@ RSpec.describe "Admissions required student field", type: :request do
     expect(cache_do_anexo).to be_nil
     expect(response.body).to include("Comprovante")
     expect(response.body).to include(
-      I18n.t("admissions.apply.edit.refused_files_notice"))
+      I18n.t("admissions.apply.edit.upload_notice"))
   end
 
   def submete(processo, campo, valor, arquivo: nil, envia: nil, cache: nil, extra: "", remover: false)
@@ -165,7 +165,7 @@ RSpec.describe "Admissions required student field", type: :request do
         File.binwrite(caminho, File.binread(Rails.root.join("spec", "fixtures", "user.png")) + extra)
         entrada[:file] = Rack::Test::UploadedFile.new(caminho, "image/png")
       end
-      entrada[:file_cache] = cache if cache
+      entrada[:file_ref] = cache if cache
       entrada[:remove_file] = "true" if remover
       campos["1"] = entrada
     end
@@ -185,7 +185,7 @@ RSpec.describe "Admissions required student field", type: :request do
     "1700000000-123456789012345-0001-0001/nada.png",
     "../../etc/passwd"
   ].each do |falso|
-    it "ignores a file_cache that is not a stored file (#{falso})" do
+    it "ignores a file_ref that is not a stored file (#{falso})" do
       processo, campo, arquivo = processo_com_comprovante
 
       submete(processo, campo, "Rio", arquivo:, cache: falso)
@@ -195,6 +195,26 @@ RSpec.describe "Admissions required student field", type: :request do
         .find { |f| f.form_field_id == arquivo.id }
       expect(anexo.file).to be_blank
     end
+  end
+
+  # Controle da regra "amarrada a sessao": a referencia e de um arquivo que
+  # existe de verdade, mas quem a manda nao e a sessao que o enviou. O controle
+  # positivo (mesma sessao) e "stores the retained file when the corrected form
+  # is sent without it".
+  it "ignores a real file_ref sent from another session" do
+    processo, campo, arquivo = processo_com_comprovante
+    submete(processo, campo, "", arquivo:, envia: "zz_comprovante.png")
+    ref = cache_do_anexo
+    expect(ref).to be_present
+
+    reset! # cookie novo: a sessao nova nao lembra do envio da primeira
+
+    submete(processo, campo, "Rio", arquivo:, cache: ref)
+
+    expect(response).to have_http_status(:found)
+    anexo = Admissions::AdmissionApplication.last.filled_form.fields
+      .find { |f| f.form_field_id == arquivo.id }
+    expect(anexo.file).to be_blank
   end
 
   it "does not keep a photo refused for its extension" do

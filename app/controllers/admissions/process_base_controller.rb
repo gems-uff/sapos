@@ -10,7 +10,30 @@ class Admissions::ProcessBaseController < ApplicationController
   skip_before_action :prepare_background
   before_action :set_show_background
 
+  UPLOADS_IN_SESSION_LIMIT = 50
+
   protected
+    def remember_uploads(retained)
+      pairs = retained.map { |field, ref| [field.form_field_id.to_s, ref] }
+      session[:admission_uploads] =
+        (Array(session[:admission_uploads]) | pairs).last(UPLOADS_IN_SESSION_LIMIT)
+    end
+
+    def drop_foreign_file_refs(node)
+      case node
+      when ActionController::Parameters
+        if node.key?(:file_ref)
+          own = Array(session[:admission_uploads]).include?([node[:form_field_id].to_s, node[:file_ref].to_s]) &&
+            node[:file].blank? &&
+            !ActiveModel::Type::Boolean.new.cast(node[:remove_file])
+          node.delete(:file_ref) unless own
+        end
+        node.keys.each { |key| drop_foreign_file_refs(node[key]) }
+      when Array
+        node.each { |item| drop_foreign_file_refs(item) }
+      end
+    end
+
     def find_admission_process(param_id)
       @admission_process =
         Admissions::AdmissionProcess.open.find_by(simple_url: params[param_id]) ||

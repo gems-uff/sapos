@@ -121,11 +121,20 @@ RSpec.describe "Caixa de erros das telas publicas da selecao", type: :request do
       expect(itens).to include("Dado #{I18n.t("errors.messages.blank")}")
     end
 
-    it "poe o aviso de reenvio por ultimo na lista" do
+    it "nao poe o aviso de reenvio quando o anexo e retido" do
       inscrever("", anexo: arquivo_de(512.kilobytes))
 
-      expect(itens).to eq(["Dado #{I18n.t("errors.messages.blank")}", aviso])
+      expect(itens).to eq(["Dado #{I18n.t("errors.messages.blank")}"])
       expect(titulo).to eq(I18n.t("errors.admissions.invalid_basic", count: 1))
+    end
+
+    it "poe o aviso de reenvio por ultimo na lista quando o anexo e descartado" do
+      inscrever("", anexo: arquivo_de(2.megabytes))
+
+      expect(itens.size).to eq(3)
+      expect(itens.first).to eq("Dado #{I18n.t("errors.messages.blank")}")
+      expect(itens.last).to eq(aviso)
+      expect(titulo).to eq(I18n.t("errors.admissions.invalid_basic", count: 2))
     end
 
     it "nao poe o aviso sem arquivo descartado" do
@@ -331,11 +340,20 @@ RSpec.describe "Caixa de erros das telas publicas da selecao", type: :request do
       expect(itens).to include("Avaliacao #{I18n.t("errors.messages.blank")}")
     end
 
-    it "poe o aviso de reenvio por ultimo na lista" do
+    it "nao poe o aviso de reenvio quando o anexo e retido" do
       enviar("", anexo: arquivo_de(512.kilobytes))
 
-      expect(itens).to eq(["Avaliacao #{I18n.t("errors.messages.blank")}", aviso])
+      expect(itens).to eq(["Avaliacao #{I18n.t("errors.messages.blank")}"])
       expect(titulo).to eq(I18n.t("errors.admissions.invalid_letter_errors", count: 1))
+    end
+
+    it "poe o aviso de reenvio por ultimo na lista quando o anexo e descartado" do
+      enviar("", anexo: arquivo_de(2.megabytes))
+
+      expect(itens.size).to eq(3)
+      expect(itens.first).to eq("Avaliacao #{I18n.t("errors.messages.blank")}")
+      expect(itens.last).to eq(aviso)
+      expect(titulo).to eq(I18n.t("errors.admissions.invalid_letter_errors", count: 2))
     end
 
     it "nao poe o aviso sem arquivo descartado" do

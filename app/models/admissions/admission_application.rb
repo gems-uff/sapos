@@ -427,7 +427,8 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
     has_rankings: false,
     can_edit_override: false,
     check_candidate_permission: false,
-    committee_permission_user: nil
+    committee_permission_user: nil,
+    draft: false
   )
     # Os parametros so alcancam o que a tela oferece a quem submete. Cada
     # formulario de fase vai para o objeto que prepare_application_forms marca
@@ -473,6 +474,7 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
       )
     end
     self.assign_attributes(params)
+    self.filled_form.draft = true if draft
     all_forms = []
     all_phase_forms = []
     if self.filled_form.try(:enable_submission) == "1"
@@ -483,7 +485,7 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
         mode: :main,
         object: self
       }
-      self.filled_form.is_filled = true
+      self.filled_form.is_filled = true unless draft
     end
     # O e-mail e o endereco para onde a recuperacao manda o codigo. Pela tela
     # interna so o troca quem tem a edicao total; o comite que a fase deixa
@@ -514,7 +516,7 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
             mode: :letter,
             object: letter_request
           }
-          letter_request.filled_form.is_filled = true
+          letter_request.filled_form.is_filled = true unless draft
         end
       end
     end
@@ -827,18 +829,14 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
     !END_OF_PHASE_STATUSES.include?(self.status)
   end
 
-  # FilledForm#discard_unsaved_uploads em todos os formularios da candidatura
-  # que estao na memoria: o que nao foi carregado nao recebeu envio. Chama
-  # todos antes de responder; parar no primeiro que descartou deixaria em cache
-  # o arquivo dos seguintes, e a tela o mostraria como anexado.
+  def retain_valid_uploads
+    forms = loaded_filled_forms
+    return {} if forms.any?(&:misplaced_file?)
+    forms.flat_map { |form| form.retain_valid_uploads.to_a }.to_h
+  end
+
   def discard_unsaved_uploads
-    filled_forms = [self.association(:filled_form).target]
-    [:letter_requests, :results, :evaluations, :rankings].each do |name|
-      self.association(name).target.each do |record|
-        filled_forms << record.association(:filled_form).target
-      end
-    end
-    filled_forms.compact.map(&:discard_unsaved_uploads).any?
+    loaded_filled_forms.map(&:discard_unsaved_uploads).any?
   end
 
   def ordered_rankings
@@ -862,6 +860,13 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
   end
 
   private
+    def loaded_filled_forms
+      forms = [association(:filled_form).target]
+      [:letter_requests, :results, :evaluations, :rankings].each do |name|
+        association(name).target.each { |record| forms << record.association(:filled_form).target }
+      end
+      forms.compact
+    end
     def nested_entries(entries)
       Admissions::FilledForm.nested_entries(entries)
     end

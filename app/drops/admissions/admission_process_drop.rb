@@ -5,4 +5,5 @@
 
 class Admissions::AdmissionProcessDrop < ActiveRecordAttributesDrop
   define_drop_accessor :title
+  define_drop_accessor :end_date
 end

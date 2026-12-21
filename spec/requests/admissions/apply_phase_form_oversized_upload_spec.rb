@@ -65,7 +65,7 @@ RSpec.describe "Formulario de fase do candidato com arquivo acima do limite", ty
     expect(response).to have_http_status(:ok)
     expect(response.body).to include("não pode ser maior do que 1MB")
     expect(response.body).not_to include("remove-file-btn")
-    expect(response.body).not_to match(/name="[^"]*\[file_cache\]"[^>]*value="[^"]+"/)
+    expect(response.body).not_to match(/name="[^"]*\[file_(cache|ref)\]"[^>]*value="[^"]+"/)
     expect(response.body).to include(I18n.t("admissions.apply.edit.upload_notice"))
   end
 
@@ -83,8 +83,12 @@ RSpec.describe "Formulario de fase do candidato com arquivo acima do limite", ty
   # que esta gravado), e o aviso de escolher o arquivo de novo aparece uma vez
   # se, e so se, algum arquivo foi descartado. Um exemplo por linha da tabela.
   describe "arquivo recebido e nao gravado, no formulario de fase" do
+    def refs_na_tela
+      Nokogiri::HTML(response.body)
+        .css("input[type=hidden][name$='[file_ref]']").map { |i| i["value"] }.reject(&:blank?)
+    end
     let(:aviso) { I18n.t("admissions.apply.edit.upload_notice") }
-    let(:cache_preenchido) { /name="[^"]*\[file_cache\]"[^>]*value="[^"]+"/ }
+    let(:cache_preenchido) { /name="[^"]*\[file_(cache|ref)\]"[^>]*value="[^"]+"/ }
 
     before(:each) do
       FactoryBot.create(
@@ -137,8 +141,8 @@ RSpec.describe "Formulario de fase do candidato com arquivo acima do limite", ty
       ["linha 1b: remover e aceito", true, :remover, "2222-3333", :grava_sem_arquivo],
       ["linha 2: arquivo acima do limite, sem gravado", false, :acima, "2222-3333", [:vazio, 1]],
       ["linha 3: arquivo acima do limite, com gravado", true, :acima, "2222-3333", [:gravado, 1]],
-      ["linha 4: arquivo dentro, recusado por outro campo, sem gravado", false, :dentro, "", [:vazio, 1]],
-      ["linha 5: arquivo dentro, recusado por outro campo, com gravado", true, :dentro, "", [:gravado, 1]],
+      ["linha 4: arquivo dentro, recusado por outro campo, sem gravado", false, :dentro, "", [:retido, 0]],
+      ["linha 5: arquivo dentro, recusado por outro campo, com gravado", true, :dentro, "", [:retido, 0]],
       ["linha 6: nada, recusado por outro campo", true, :nada, "", [:gravado, 0]],
       ["linha 7: remover, recusado por outro campo", true, :remover, "", [:gravado, 0]],
       ["linha 8: arquivo acima e outro campo, dois erros, um aviso", true, :acima, "", [:gravado, 1]],
@@ -163,14 +167,25 @@ RSpec.describe "Formulario de fase do candidato com arquivo acima do limite", ty
           estado, avisos = esperado
           expect(response).to have_http_status(:ok)
           expect(response.body.scan(aviso).size).to eq(avisos)
-          expect(response.body).not_to match(cache_preenchido)
-          expect(response.body).not_to include("zzrecebido")
-          if estado == :gravado
+          if estado == :retido
+            expect(refs_na_tela.size).to eq(1)
+            expect(response.body).to include("zzrecebido")
             expect(response.body).to include("remove-file-btn")
-            expect(campo.file.identifier).to eq(arquivo_gravado)
+            if gravado
+              expect(campo.file.identifier).to eq(arquivo_gravado)
+            else
+              expect(campo.file).to be_blank
+            end
           else
-            expect(response.body).not_to include("remove-file-btn")
-            expect(campo.file).to be_blank
+            expect(response.body).not_to match(cache_preenchido)
+            expect(response.body).not_to include("zzrecebido")
+            if estado == :gravado
+              expect(response.body).to include("remove-file-btn")
+              expect(campo.file.identifier).to eq(arquivo_gravado)
+            else
+              expect(response.body).not_to include("remove-file-btn")
+              expect(campo.file).to be_blank
+            end
           end
           if linha.start_with?("linha 8")
             expect(Nokogiri::HTML(response.body).css("#errorExplanation li").size).to be >= 3
@@ -181,7 +196,7 @@ RSpec.describe "Formulario de fase do candidato com arquivo acima do limite", ty
 
     # Inscricao e fase editaveis pelo candidato: o arquivo dentro do limite no
     # formulario de fase tambem e descartado quando o da inscricao e recusado.
-    it "linha 10: inscricao acima do limite e fase dentro, os dois voltam vazios" do
+    it "linha 10: inscricao acima do limite e fase dentro, a inscricao e descartada e a fase retida" do
       curriculo = FactoryBot.create(
         :form_field, form_template: @process.form_template, name: "Curriculo", order: 2,
         field_type: Admissions::FormField::FILE, configuration: "{}"
@@ -211,9 +226,10 @@ RSpec.describe "Formulario de fase do candidato com arquivo acima do limite", ty
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("não pode ser maior do que 1MB")
       expect(response.body.scan(aviso).size).to eq(1)
-      expect(response.body).not_to match(cache_preenchido)
-      expect(response.body).not_to include("remove-file-btn")
-      expect(response.body).not_to include("zzfase")
+      expect(refs_na_tela.size).to eq(1)
+      expect(response.body).to include("zzfase")
+      expect(response.body).not_to include("zzprincipal")
+      expect(response.body).to include("remove-file-btn")
       expect([principal.reload.file, campo.file]).to all(be_blank)
     end
 

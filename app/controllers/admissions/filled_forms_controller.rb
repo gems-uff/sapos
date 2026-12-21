@@ -18,20 +18,19 @@ class Admissions::FilledFormsController < ApplicationController
   end
 
   protected
-    def self.filled_form_params_definition
+    def self.filled_form_params_definition(file_ref: false)
+      scalars = [:id, :form_field_id, :value, :remove_file, :file]
+      scalars << :file_ref if file_ref
       [
         :id, :is_filled, :form_template_id, :enable_submission,
-        fields_attributes: [
-          :id, :form_field_id, :value, :remove_file, :file,
+        fields_attributes: scalars + [{
           list: [],
-          file: [
-            :base64_contents, :filename
-          ],
+          file: [:base64_contents, :filename],
           scholarities_attributes: [
             :id, :level, :status, :institution, :course,
             :location, :grade, :grade_interval, :start_date, :end_date, :_destroy
           ],
-        ]
+        }]
       ]
     end
 end

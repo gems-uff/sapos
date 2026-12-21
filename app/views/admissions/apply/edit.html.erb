@@ -51,8 +51,15 @@
           committee_permission_user: nil,
           can_disable_submission: false,
         } %>
+        <% if @submission_method == :post && Rails.application.config.should_use_recaptcha %>
+          <%= recaptcha_tags %>
+        <% end %>
         <p class="form-footer">
           <%= form.submit t("admissions.apply.edit.#{can_edit[0]}", **can_edit[1]), id: "submit" %>
+          <% if can_edit&.first == :new %>
+            <%= form.submit t("admissions.apply.edit.save_draft"),
+                  name: "save_draft", id: "save_draft", formnovalidate: true %>
+          <% end %>
         </p>
       <% end %>
     </div>

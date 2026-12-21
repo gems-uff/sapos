@@ -47,6 +47,40 @@ class Admissions::FilledFormField < ActiveRecord::Base
 
   after_initialize :set_default_values
 
+  DRAFT_SKIPPED_ERRORS = %i[
+    blank city_blank state_blank country_blank street_blank number_blank minselection
+  ].freeze
+
+
+  # Referência a arquivo já gravado na storage (retido na recusa). Quem a
+  # aprova é o controller, pela sessão; aqui só se liga.
+  def file_ref=(identifier)
+    return if identifier.blank?
+    write_uploader(:file, identifier)
+    @_mounters&.delete(:file) # o mounter memoriza o uploader antigo
+  end
+
+  def file_ref
+    return unless will_save_change_to_file? && !file.cached? && !remove_file?
+    file.identifier
+  end
+
+  # O formulario aceita `file` em toda linha de campo; so o campo que guarda
+  # arquivo tem lista de extensoes e destino para ele. Olha so o envio novo:
+  # linha antiga com arquivo em campo de texto continua editavel. O arquivo
+  # fica no campo de proposito: limpa-lo aqui deixaria o registro sem mudanca,
+  # e a validacao do gravar (que o autosave pula nesse caso) passaria.
+  def misplaced_file?
+    return false if form_field.nil? || form_field.is_file_field?
+    # remove_file tambem marca o arquivo como alterado, mas so tira o antigo.
+    return false if remove_file? && file_cache.blank?
+    will_save_change_to_file? || file_cache.present? || file_moved_to_other_field?
+  end
+
+  def that_new_file_goes_to_file_field
+    add_error(:file_not_accepted) if misplaced_file?
+  end
+
   def set_default_values
     return if self.form_field.nil?
     configuration = self.form_field.config_hash
@@ -121,20 +155,6 @@ class Admissions::FilledFormField < ActiveRecord::Base
   # para remover e o campo sem envio nao contam.
   def unsaved_upload?
     self.file.cached?
-  end
-
-  # O formulario aceita `file` em toda linha de campo; so o campo que guarda
-  # arquivo tem lista de extensoes e destino para ele. Olha so o envio novo:
-  # linha antiga com arquivo em campo de texto continua editavel. O arquivo
-  # fica no campo de proposito: limpa-lo aqui deixaria o registro sem mudanca,
-  # e a validacao do gravar (que o autosave pula nesse caso) passaria.
-  def that_new_file_goes_to_file_field
-    return if self.form_field.nil? || self.form_field.is_file_field?
-    # remove_file tambem marca o arquivo como alterado, mas so tira o antigo.
-    return if self.remove_file? && self.file_cache.blank?
-    return unless self.will_save_change_to_file? || self.file_cache.present? ||
-      self.file_moved_to_other_field?
-    add_error(:file_not_accepted)
   end
 
   # A linha que ja guarda arquivo passa para outro campo (form_field_id): o
@@ -366,6 +386,7 @@ class Admissions::FilledFormField < ActiveRecord::Base
 
   def add_error(error, **options)
     return if self.form_field.nil?
+    return if self.filled_form&.draft && DRAFT_SKIPPED_ERRORS.include?(error)
     attribute = :value
     if self.form_field.field_type == Admissions::FormField::FILE
       attribute = :file

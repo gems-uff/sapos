@@ -71,6 +71,7 @@ pt-BR:
           remove: Remover carta
           min_count: "Quantidade mínima: %{count}"
           max_count: "Quantidade máxima: %{count}"
+          sent_on_submit: "Os pedidos de carta são enviados aos recomendadores quando a inscrição for enviada, não ao salvar."
         scholarity:
           add: Adicionar formação
           remove: Remover formação
@@ -78,6 +79,7 @@ pt-BR:
         new: "Enviar inscrição"
         new_phase: "Enviar %{phase}"
         edit_phase: "Modificar %{phase}"
+        save_draft: "Salvar"
         upload_notice: "Atenção! Os arquivos enviados na última submissão não foram gravados: é necessário selecioná-los novamente!"
         email_locked: "O e-mail da candidatura só é alterado por quem tem a edição total da candidatura."
 
@@ -87,6 +89,9 @@ pt-BR:
       update:
         new_notice: "Inscrição realizada com sucesso"
         edit_notice: "Inscrição editada com sucesso"
+        draft_notice: "Rascunho salvo. A inscrição ainda não foi enviada: use \"Enviar inscrição\" até %{end_date}. Depois dessa data o rascunho deixa de valer."
+        draft_token_sent: "Rascunho salvo. A inscrição ainda não foi enviada. O código de identificação e o link para continuar foram enviados para %{email}. Envie a inscrição até %{end_date}; depois dessa data o rascunho deixa de valer."
+        draft_token_sent_without_email: "Rascunho salvo, mas o sistema não está enviando e-mails no momento. Procure a secretaria do programa para receber o código de identificação. Envie a inscrição até %{end_date}; depois dessa data o rascunho deixa de valer."
         new_token_sent: "Inscrição realizada com sucesso. O código de identificação e o link para acompanhar ou alterar a inscrição foram enviados para %{email}."
         new_token_sent_without_email: "Inscrição realizada com sucesso, mas o sistema não está enviando e-mails no momento. Procure a secretaria do programa para receber o código de identificação."
         email_change_requested: "%{saved}. Para trocar o e-mail da inscrição, abra o link de confirmação enviado para %{email}. Até a confirmação continuam valendo o e-mail e o código de identificação atuais."
@@ -136,6 +141,8 @@ pt-BR:
       apply:
         email_to_student:
           subject: Inscrição realizada
+        draft_email_to_student:
+          subject: Rascunho de inscrição salvo
         edit_email_to_student:
           subject: Inscrição em processo seletivo alterada
         confirm_email_change:

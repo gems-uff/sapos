@@ -76,7 +76,7 @@ RSpec.describe "Admissions oversized upload", type: :request do
   # tela volta com o campo como esta gravado e pede o arquivo de novo.
   describe "tela depois da recusa" do
     let(:aviso) { I18n.t("admissions.apply.edit.upload_notice") }
-    let(:cache_preenchido) { /name="[^"]*\[file_cache\]"[^>]*value="[^"]+"/ }
+    let(:cache_preenchido) { /name="[^"]*\[file_(cache|ref)\]"[^>]*value="[^"]+"/ }
 
     before(:each) do
       CustomVariable.create!(variable: :max_upload_size_mb, value: "1")
@@ -125,8 +125,12 @@ RSpec.describe "Admissions oversized upload", type: :request do
   # arquivo foi descartado. Um exemplo por linha da tabela, na inscricao nova
   # (sem arquivo gravado) e na edicao (com arquivo gravado).
   describe "arquivo recebido e nao gravado, na inscricao" do
+    def refs_na_tela
+      Nokogiri::HTML(response.body)
+        .css("input[type=hidden][name$='[file_ref]']").map { |i| i["value"] }.reject(&:blank?)
+    end
     let(:aviso) { I18n.t("admissions.apply.edit.upload_notice") }
-    let(:cache_preenchido) { /name="[^"]*\[file_cache\]"[^>]*value="[^"]+"/ }
+    let(:cache_preenchido) { /name="[^"]*\[file_(cache|ref)\]"[^>]*value="[^"]+"/ }
 
     before(:each) do
       @telefone = FactoryBot.create(
@@ -196,8 +200,8 @@ RSpec.describe "Admissions oversized upload", type: :request do
       ["linha 1b: remover e aceito", true, :remover, "2222-3333", :grava_sem_arquivo],
       ["linha 2: arquivo acima do limite, sem gravado", false, :acima, "2222-3333", [:vazio, 1]],
       ["linha 3: arquivo acima do limite, com gravado", true, :acima, "2222-3333", [:gravado, 1]],
-      ["linha 4: arquivo dentro, recusado por outro campo, sem gravado", false, :dentro, "", [:vazio, 1]],
-      ["linha 5: arquivo dentro, recusado por outro campo, com gravado", true, :dentro, "", [:gravado, 1]],
+      ["linha 4: arquivo dentro, recusado por outro campo, sem gravado", false, :dentro, "", [:retido, 0]],
+      ["linha 5: arquivo dentro, recusado por outro campo, com gravado", true, :dentro, "", [:retido, 0]],
       ["linha 6: nada, recusado por outro campo", true, :nada, "", [:gravado, 0]],
       ["linha 7: remover, recusado por outro campo", true, :remover, "", [:gravado, 0]],
       ["linha 8: arquivo acima e outro campo, dois erros, um aviso", true, :acima, "", [:gravado, 1]],
@@ -223,13 +227,21 @@ RSpec.describe "Admissions oversized upload", type: :request do
           campo, avisos = esperado
           expect(response).to have_http_status(:ok)
           expect(response.body.scan(aviso).size).to eq(avisos)
-          expect(response.body).not_to match(cache_preenchido)
-          expect(response.body).not_to include("zzrecebido")
-          if campo == :gravado
+          if campo == :retido
+            # arquivo valido: gravado de vez e devolvido por referencia
+            expect(refs_na_tela.size).to eq(1)
+            expect(response.body).to include("zzrecebido")
             expect(response.body).to include("remove-file-btn")
-            expect(campo_do_arquivo(application).file.identifier).to eq(arquivo_gravado)
+            expect(campo_do_arquivo(application).file.identifier).to eq(arquivo_gravado) if gravado
           else
-            expect(response.body).not_to include("remove-file-btn")
+            expect(response.body).not_to match(cache_preenchido)
+            expect(response.body).not_to include("zzrecebido")
+            if campo == :gravado
+              expect(response.body).to include("remove-file-btn")
+              expect(campo_do_arquivo(application).file.identifier).to eq(arquivo_gravado)
+            else
+              expect(response.body).not_to include("remove-file-btn")
+            end
           end
           if linha.start_with?("linha 8")
             html = Nokogiri::HTML(response.body)

@@ -1,0 +1,13 @@
+Olá {{ record.name }},
+
+Sua inscrição no edital de seleção {{ admission_process.title }} foi salva como rascunho e ainda NÃO foi enviada.
+
+O código de identificação do seu rascunho é:
+{{ record.token }}
+
+Para continuar e enviar a inscrição, acesse:
+{{ admission_apply_url }}
+
+O rascunho só pode ser concluído até {{ admission_process.end_date | date: "%d/%m/%Y" }}, fim do prazo de inscrição. Depois dessa data ele deixa de valer.
+
+{{ variables.notification_footer }}
