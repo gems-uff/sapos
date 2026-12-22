@@ -21,7 +21,7 @@
   do_not_create_enrollment = [
     :level, :enrollment_status, :admission_date,
     :enrollment_number_field
-  ].all?(&:blank?)
+  ].all? { |attr| process.public_send(attr).blank? }
 %>
 <%=
 options = {:id => form_id,
@@ -73,7 +73,7 @@ end
       <dt><label for="<%= form_id %>-do-not-create-enrollment"> Não criar matrícula </label></dt>
       <dd><input type="checkbox" id="<%= form_id %>-do-not-create-enrollment"
                   name="do_not_create_enrollment"
-                  <%= "checked" if @do_not_create_enrollment %>></dd>
+                  <%= "checked" if @do_not_create_enrollment || do_not_create_enrollment %>></dd>
     </dl></li>
   </ol>
 

@@ -26,7 +26,7 @@ RSpec.describe "Caixa Nao criar matricula no mapeamento", type: :request do
     expect(caixa(processo)["checked"]).to be_nil
   end
 
-  it "edital sem nenhum dado de matricula abre com a caixa marcada", pending: "issue #772" do
+  it "edital sem nenhum dado de matricula abre com a caixa marcada" do
     processo = FactoryBot.create(:admission_process, level: nil, enrollment_status: nil,
       admission_date: nil, enrollment_number_field: nil)
     expect(caixa(processo)["checked"]).to be_present
