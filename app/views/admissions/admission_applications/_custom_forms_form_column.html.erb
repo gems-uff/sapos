@@ -19,6 +19,8 @@
 
   can_edit_override = can?(:override, record) && admission_process.staff_can_edit && @override
   can_edit_main = record.can_edit_main_form?(can_edit_override:)
+  record.adopt_process_template if can_edit_main
+  record.filled_form.prepare_missing_fields
   students = record.students
   student_map = {
     cpf: "CPF",

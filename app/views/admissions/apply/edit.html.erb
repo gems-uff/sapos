@@ -51,9 +51,11 @@
           committee_permission_user: nil,
           can_disable_submission: false,
         } %>
-        <p class="form-footer">
-          <%= form.submit t("admissions.apply.edit.#{can_edit[0]}", **can_edit[1]), id: "submit" %>
-        </p>
+        <% unless @admission_application.main_form_outdated? && no_phase %>
+          <p class="form-footer">
+            <%= form.submit t("admissions.apply.edit.#{can_edit[0]}", **can_edit[1]), id: "submit" %>
+          </p>
+        <% end %>
       <% end %>
     </div>
   </div>

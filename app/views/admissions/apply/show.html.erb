@@ -101,7 +101,7 @@
           <ol>
             <li>
               <%= render partial: "admissions/filled_form/show/filled_form_template", locals: {
-                form_template: @admission_process.form_template,
+                form_template: @admission_application.filled_form.form_template,
                 filled_form: @admission_application.filled_form } %>
             </li>
           </ol>

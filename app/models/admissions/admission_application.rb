@@ -854,11 +854,27 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
   # regra para a tela, que decide o que oferece, e para assign_form, que decide
   # o que aceita.
   def can_edit_main_form?(can_edit_override: false, check_candidate_permission: false)
+    return false if main_form_outdated?
     if check_candidate_permission
       self.admission_phase_id.nil? || self.admission_phase.candidate_can_edit
     else
       can_edit_override || self.admission_phase.try(:can_edit_candidate) || false
     end
+  end
+
+  # Inscrição enviada num template que o processo deixou de usar.
+  def main_form_outdated?
+    self.filled_form.is_filled &&
+      self.filled_form.form_template_id != self.admission_process.form_template_id
+  end
+
+  # O rascunho passa para o template atual do processo. Grava só no save.
+  def adopt_process_template
+    return if self.filled_form.is_filled
+    template = self.admission_process.form_template
+    return if self.filled_form.form_template_id == template.id
+    self.filled_form.form_template = template
+    self.filled_form.fields.each(&:mark_for_destruction)
   end
 
   private

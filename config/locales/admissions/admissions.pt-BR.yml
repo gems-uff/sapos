@@ -80,6 +80,7 @@ pt-BR:
         edit_phase: "Modificar %{phase}"
         upload_notice: "Atenção! Os arquivos enviados na última submissão não foram gravados: é necessário selecioná-los novamente!"
         email_locked: "O e-mail da candidatura só é alterado por quem tem a edição total da candidatura."
+        outdated_form: "O formulário deste processo mudou depois do envio. Esta inscrição não pode mais ser editada."
 
       cancel_email_change:
         notice: "Troca de e-mail cancelada. O link de confirmação enviado deixou de valer, e a inscrição continua com o e-mail e o código de identificação atuais."

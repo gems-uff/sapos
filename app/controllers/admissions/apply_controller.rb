@@ -243,6 +243,7 @@ class Admissions::ApplyController < Admissions::ProcessBaseController
     end
 
     def prepare_edit_update_application(creating: false)
+      @admission_application.adopt_process_template
       if !creating
         @show_name = false
         @show_email = false

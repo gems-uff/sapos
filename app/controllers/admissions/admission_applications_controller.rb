@@ -619,6 +619,7 @@ class Admissions::AdmissionApplicationsController < ApplicationController
       # pode usa-lo e o papel. Sem override o formulario manda o campo vazio.
       can_edit_override = params[:can_edit_override].present? &&
         override_authorized?(record)
+      record.adopt_process_template if record.can_edit_main_form?(can_edit_override:)
       record.assign_form(
         admission_application_params,
         has_letter_forms: true,
