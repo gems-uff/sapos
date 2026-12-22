@@ -477,15 +477,16 @@ RSpec.describe "Registro do valor tentado no login que falha e nos formularios d
       controle_gera_a_linha
     end
 
-    it "caso 3, linha 5a: cookie de lembrar de conta bloqueada, com credencial de outra conta, registra" do
+    it "caso 3, linha 5a: cookie de lembrar de conta bloqueada, com credencial de outra conta, entra e nao registra" do
       create_confirmed_user([@papel], "outra@log.test", "Outra", SENHA_LOG)
       lembrar("existe@log.test")
       bloqueada
 
       entrar("outra@log.test", SENHA_LOG)
 
-      expect(flash[:alert]).to eq(I18n.t("devise.failure.invalid"))
-      expect(linhas).to eq(['Login falhou: login="outra@log.test" conta=existe'])
+      expect(response).to redirect_to("/")
+      expect(linhas).to be_empty
+      controle_gera_a_linha
     end
 
     it "caso 3, linha 5a: cookie de lembrar de conta que deixou de estar confirmada, com credencial de outra conta, registra" do
