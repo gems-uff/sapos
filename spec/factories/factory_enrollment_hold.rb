@@ -5,7 +5,7 @@
 
 FactoryBot.define do
   factory :enrollment_hold do
-    association :enrollment, factory: :enrollment, admission_date: 2.year.ago.to_date
+    enrollment { association :enrollment, admission_date: 2.years.ago.to_date }
     year { YearSemester.current.year }
     semester { YearSemester.current.semester }
     number_of_semesters { 1 }
