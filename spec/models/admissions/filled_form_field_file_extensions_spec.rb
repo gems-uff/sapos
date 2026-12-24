@@ -16,7 +16,7 @@ RSpec.describe Admissions::FilledFormField, "extensao do arquivo enviado", type:
     campo = FactoryBot.create(:form_field, form_template: template,
       field_type: Admissions::FormField::FILE, configuration: configuracao)
     formulario = FactoryBot.create(:filled_form, form_template: template)
-    caminho = Rails.root.join("tmp", "extensao_#{SecureRandom.hex(6)}_#{nome}")
+    caminho = File.join(Dir.tmpdir, "extensao_#{SecureRandom.hex(6)}_#{nome}")
     File.binwrite(caminho, "conteudo")
     preenchido = FactoryBot.build(:filled_form_field, filled_form: formulario, form_field: campo,
       value: nil, file: Rack::Test::UploadedFile.new(caminho, "application/octet-stream", original_filename: nome.dup))

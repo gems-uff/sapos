@@ -17,7 +17,7 @@ RSpec.describe "Download de arquivo enviado", type: :request do
     campo = FactoryBot.create(:form_field, form_template: template,
       field_type: Admissions::FormField::FILE)
     formulario = FactoryBot.create(:filled_form, form_template: template)
-    caminho = Rails.root.join("tmp", "upload_#{SecureRandom.hex(6)}_#{nome}")
+    caminho = File.join(Dir.tmpdir, "upload_#{SecureRandom.hex(6)}_#{nome}")
     File.binwrite(caminho, conteudo)
     preenchido = FactoryBot.build(:filled_form_field, filled_form: formulario,
       form_field: campo, value: nil, file: Rack::Test::UploadedFile.new(caminho, tipo, original_filename: nome.dup))

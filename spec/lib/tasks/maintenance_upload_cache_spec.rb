@@ -22,7 +22,7 @@ RSpec.describe "maintenance:clean_upload_cache", type: :task do
     # id de cache, que o clean_cache! procura no caminho INTEIRO, e entao tudo
     # que estiver abaixo parece vencido desde 1970. O root de producao nao tem
     # numero com hifen.
-    @raiz = Rails.root.join("tmp", "cache_sapos_#{SecureRandom.alphanumeric(12)}").to_s
+    @raiz = File.join(Dir.tmpdir, "cache_sapos_#{SecureRandom.alphanumeric(12)}")
     FileUtils.mkdir_p(@raiz)
     [FormFileUploader, ImageUploader].each do |uploader|
       allow_any_instance_of(uploader).to receive(:root).and_return(@raiz)
