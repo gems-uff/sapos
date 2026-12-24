@@ -9,12 +9,13 @@
 # Rode de um clone, nao de uma worktree: o .git da worktree aponta para um caminho
 # que o conteiner nao enxerga, e o --since do mutant para de funcionar.
 #
-# Variaveis: BANCOS (26; um por worker do mutant, mais folga), CPUS e MEMORIA do
-# conteiner Ruby (28 e 96g), MARIADB e RUBY (versoes das imagens). Confira as duas
-# versoes contra a producao e o .ruby-version antes de subir.
+# Variaveis: BANCOS (um por worker, do mutant ou do gravar_mapa.sh; padrao, as CPUs
+# do Docker mais 2), CPUS e MEMORIA (teto do conteiner Ruby, para deixar folga numa
+# maquina dividida; padrao, sem teto), MARIADB e RUBY (versoes das imagens). Confira
+# as duas versoes contra a producao e o .ruby-version antes de subir.
 set -e
 W=$(cd "$(dirname "$0")/../../.." && pwd)
-BANCOS=${BANCOS:-26}
+BANCOS=${BANCOS:-$(( $(docker info --format "{{.NCPU}}") + 2 ))}
 MARIADB=${MARIADB:-11.8.10}
 RUBY=${RUBY:-$(cat "$W/.ruby-version" 2>/dev/null | sed 's/^ruby-//')}
 
@@ -33,7 +34,7 @@ case "$1" in
     docker run -d --init --name mutant-app --network mutant -v "$W:/app" -w /app \
       -v mutant-bundle:/usr/local/bundle -e BUNDLE_WITHOUT="" -e RAILS_ENV=test -e SKIP_COVERAGE=1 \
       -e SECRET_KEY_BASE=chave_falsa_apenas_para_a_suite \
-      --cpus "${CPUS:-28}" --memory "${MEMORIA:-96g}" "ruby:$RUBY" sleep infinity >/dev/null
+      ${CPUS:+--cpus "$CPUS"} ${MEMORIA:+--memory "$MEMORIA"} "ruby:$RUBY" sleep infinity >/dev/null
     docker exec mutant-app bash -c 'git config --global --add safe.directory /app
       gem install bundler -v "$(tail -1 Gemfile.lock | tr -d " ")" --no-document >/dev/null
       cp -n config/database.yml.example config/database.yml

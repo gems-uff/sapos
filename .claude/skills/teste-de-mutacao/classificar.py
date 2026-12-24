@@ -18,9 +18,11 @@ Uso: python3 -I classificar.py <pasta de sessoes> <saida.tsv> [--desde UUID] [--
 
 A pasta e a .mutant/results ou a sessoes/ que o lote.sh copia. Ao lado da
 saida ficam <saida>_semanticos.txt (os diffs a ler), _controle_falho.txt
-(subject cujo codigo intacto ja falha: o resultado dele nao vale) e
+(subject cujo codigo intacto ja falha: o resultado dele nao vale),
 _controle_lento.txt (controle que estourou o tempo: os mortos valem, parte
-dos vivos e timeout).
+dos vivos e timeout) e _caidos.txt (mutante cujo processo caiu, em geral por
+falta de memoria: o mutant o conta como vivo, mas ele nao tem resultado e pede
+nova rodada).
 """
 import gzip
 import json
@@ -122,6 +124,7 @@ def main():
         detalhes = []
         controles_falhos = []
         controles_lentos = []
+        caidos = []
         for nome, (s, f) in sorted(subjects.items()):
             vivos = []
             controle_falho = False
@@ -138,6 +141,9 @@ def main():
                         controles_lentos.append(nome)
                     continue
                 if cr["test_result"] or cr["timeout"] or cr["process_abort"]:
+                    continue
+                if m["isolation_result"]["value"] is None:
+                    caidos.append(f"### {nome}\n{m['mutation_diff']}")
                     continue
                 vivos.append(m["mutation_diff"])
             if controle_falho:
@@ -159,6 +165,8 @@ def main():
             cf.write("\n".join(controles_falhos) + "\n")
         with open(saida.replace(".tsv", "_controle_lento.txt"), "w") as cf:
             cf.write("\n".join(controles_lentos) + "\n")
+        with open(saida.replace(".tsv", "_caidos.txt"), "w") as cf:
+            cf.write("\n".join(caidos))
     with open(saida.replace(".tsv", "_semanticos.txt"), "w") as out:
         for nome, v in detalhes:
             out.write(f"### {nome}\n{v}\n")

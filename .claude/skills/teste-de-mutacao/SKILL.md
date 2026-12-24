@@ -103,5 +103,6 @@ Em SQLite, cada worker do `parallel_rspec` usa o seu `db/testN.sqlite3`
 
 ## Campanha
 
-Varredura de uma área inteira, numa máquina com folga, a pedido do mantenedor:
-procedimento, scripts e ambiente em [`campanha.md`](campanha.md).
+Varredura de uma área inteira, em contêiner, a pedido do mantenedor:
+procedimento, scripts, ensaio e prova em [`campanha.md`](campanha.md). Leia-o
+também quando o resultado de um mutante mudar de uma rodada para outra.

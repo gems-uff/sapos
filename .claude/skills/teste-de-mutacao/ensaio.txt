@@ -1,0 +1,25 @@
+# Metodos do ensaio (rodada.sh): os que tocam arquivo, relogio ou conexao
+# propria, onde o estado dividido entre mutantes aparece primeiro. Rodam pela
+# selecao por expressao, so com os specs que nomeiam a classe: a selecao pela
+# cobertura traria os specs que percorrem o sistema inteiro, e o ensaio mediria o
+# tempo deles.
+#
+# Morte falsa so aparece em mutante que devia sobreviver: metodo com muitos vivos
+# vale mais aqui que metodo bem coberto. Metodo novo com uma dessas dependencias e
+# spec proprio entra na lista.
+
+# arquivo e cache dos uploaders
+Admissions::FilledForm#discard_unsaved_uploads
+Admissions::FilledFormField#unsaved_upload?
+
+# relogio
+Report.expiry_cutoff
+Report#expired?
+Report#invalidate!
+YearSemester.current
+YearSemester.selectable_years
+ClassSchedule#main_enroll_open?
+Notification#query_date
+
+# conexao propria (cliente do banco aberto fora do ActiveRecord)
+Query.run_read_only_query
