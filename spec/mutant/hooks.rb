@@ -28,3 +28,37 @@ end
 
 hooks.register(:mutation_worker_process_start, &banco_do_worker)
 hooks.register(:test_worker_process_start, &banco_do_worker)
+
+# Uma pasta por mutante, com o nome do processo, sob uma raiz so: o Tempfile, o
+# mktmpdir e o cache dos uploaders de um mutante nao encontram os de outro.
+#
+# O gancho roda no processo do mutante, e o mutant nao oferece gancho no pai
+# para quando ele termina: o morto por tempo nao limpa nada. Quem apaga e o
+# mutante seguinte, que remove as pastas de processo que ja nao existe. As dos
+# ultimos ficam ate o fim da rodada; o lote.sh da skill teste-de-mutacao apaga a
+# raiz.
+#
+# A pasta corrente continua sendo a raiz do checkout, como em producao: trocada,
+# ela mataria o mutante que tira o Rails.root de um caminho, equivalente la.
+raiz_dos_mutantes = ENV["MUTANT_RAIZ"] || File.join(Dir.tmpdir, "sapos_mutant_#{Process.uid}")
+
+processo_vivo = lambda do |pid|
+  Process.kill(0, pid)
+  true
+rescue Errno::ESRCH
+  false
+rescue Errno::EPERM
+  true
+end
+
+hooks.register(:mutation_insert_pre) do |mutation:|
+  pasta = File.join(raiz_dos_mutantes, Process.pid.to_s)
+  FileUtils.mkdir_p(raiz_dos_mutantes)
+  Dir.each_child(raiz_dos_mutantes) do |nome|
+    outra = File.join(raiz_dos_mutantes, nome)
+    FileUtils.rm_rf(outra) if outra == pasta || !processo_vivo.call(nome.to_i)
+  end
+  FileUtils.mkdir_p(pasta)
+  ENV["TMPDIR"] = pasta
+  UploadRoot.usar(File.join(pasta, "envios"))
+end
