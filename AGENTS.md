@@ -489,6 +489,11 @@ cada uma explica o porquê no próprio cabeçalho:
   no cabeçalho do arquivo). E `spec/support/wait_for_ajax_helpers.rb`
   (`prepend` em `Capybara::Node::Base#synchronize`), que repete a espera
   quando o Chrome acusa nó obsoleto do CDP depois de navegar.
+- Ruby, só nos testes: `spec/support/no_network.rb` (`prepend` em `TCPSocket`,
+  `Socket` e no `Socket.tcp`). Conexão TCP para fora da máquina falha na hora
+  com `Errno::ENETUNREACH`. Quem atualizar o Ruby confere
+  `spec/config/suite_no_network_spec.rb`: ele percorre as formas de abrir
+  conexão, inclusive a do `Net::HTTP`.
 
 `schema_plus_alternative.rb` é o que olhar primeiro: reabre
 `ActiveRecord::Migration` e transforma `add_foreign_key` e `remove_foreign_key`
