@@ -54,6 +54,37 @@ module GoldenMaster
       "Se a mudança for intencional: GOLDEN=overwrite bundle exec rspec <arquivo>"
   end
 
+  # O baseline de texto em que cada exemplo responde por parte das linhas: as
+  # de `content` são conferidas contra as de mesma chave no arquivo. A chave é
+  # o que vem antes do primeiro " | ". `order` é a ordem das chaves no arquivo
+  # inteiro: ao gravar (GOLDEN=overwrite, ou chave que o arquivo ainda não
+  # tem), as linhas deste exemplo entram no lugar delas e as dos outros ficam.
+  #
+  # Quem usa responde por duas coisas que este método não vê: que todo exemplo
+  # do arquivo rode, e que o arquivo não guarde linha sem dono (na matriz HTTP,
+  # spec/requests/matriz_http/menus_spec.rb).
+  def expect_matches_golden_lines(name, content, order:)
+    path = GOLDEN_DIR.join("#{name}.txt")
+    actual = golden_lines(content)
+    recorded = path.exist? ? golden_lines(path.read) : {}
+
+    if ENV["GOLDEN"] == "overwrite" || (actual.keys & recorded.keys).empty?
+      merged = recorded.merge(actual)
+      FileUtils.mkdir_p(path.dirname)
+      path.write(order.filter_map { |key| merged[key] }.join)
+      skip "baseline #{name} gravado; rode de novo para comparar" unless ENV["GOLDEN"]
+      return
+    end
+
+    expect(content).to eq(actual.keys.filter_map { |key| recorded[key] }.join),
+      "a saída divergiu do baseline #{path.relative_path_from(Rails.root)}.\n" \
+      "Se a mudança for intencional: GOLDEN=overwrite bundle exec rspec <arquivo>"
+  end
+
+  def golden_lines(text)
+    text.lines.index_by { |line| line.split(" | ", 2).first.chomp }
+  end
+
   def golden_representation(content, format)
     case format
     when :pdf  then pdf_representation(content)
