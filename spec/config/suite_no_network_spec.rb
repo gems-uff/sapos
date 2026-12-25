@@ -30,14 +30,20 @@ RSpec.describe "Rede na suite" do
     expect { TCPSocket.new("exemplo.invalid", 80) }.to raise_error(Errno::ENETUNREACH)
   end
 
-  # O navegador dos feature specs fala com o servidor da suite por aqui.
+  # O navegador dos feature specs fala com o servidor da suite por aqui. Sem
+  # abrir porta para escutar, que nem todo ambiente deixa: a conexao pode ser
+  # recusada pelo sistema (porta fechada), so nao pode ser barrada pela suite.
   it "deixa passar a conexao com a propria maquina" do
-    servidor = TCPServer.new("127.0.0.1", 0)
-    porta = servidor.addr[1]
+    conexoes = [
+      -> { TCPSocket.new("127.0.0.1", 9, connect_timeout: 1).close },
+      -> { Socket.tcp("localhost", 9, connect_timeout: 1).close },
+      -> { Socket.new(:INET, :STREAM).connect(Addrinfo.tcp("127.0.0.1", 9)) },
+    ]
 
-    expect { TCPSocket.new("127.0.0.1", porta).close }.not_to raise_error
-    expect { Socket.tcp("localhost", porta).close }.not_to raise_error
-  ensure
-    servidor&.close
+    conexoes.each do |conecta|
+      conecta.call
+    rescue SystemCallError => e
+      expect(e.message).not_to include("bloqueada na suite")
+    end
   end
 end
