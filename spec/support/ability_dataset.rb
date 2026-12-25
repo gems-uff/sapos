@@ -90,7 +90,13 @@ module AbilityDataset
     CustomVariable.create!(variable: "professor_login_can_post_grades", value: value)
   end
 
+  # Fora do mapa de cobertura do mutant: a montagem não é o que os exemplos
+  # testam (spec/support/coverage_map_pause.rb).
   def build_ability_dataset
+    CoverageMapPause.pause { criar_registros }
+  end
+
+  def criar_registros
     @labels = {}
     roles = {
       administrador: FactoryBot.create(:role_administrador),

@@ -494,6 +494,10 @@ cada uma explica o porquê no próprio cabeçalho:
   com `Errno::ENETUNREACH`. Quem atualizar o Ruby confere
   `spec/config/suite_no_network_spec.rb`: ele percorre as formas de abrir
   conexão, inclusive a do `Net::HTTP`.
+- simplecov, só ao gravar o mapa do mutant: `spec/support/coverage_map_pause.rb`
+  (`include` em `SimpleCov::TestTracker`; usa o `@segment` e o `close_segment`
+  privados). Tira do mapa a montagem do conjunto de dados das matrizes. Quem
+  atualizar o simplecov confere `spec/config/suite_coverage_map_spec.rb`.
 
 `schema_plus_alternative.rb` é o que olhar primeiro: reabre
 `ActiveRecord::Migration` e transforma `add_foreign_key` e `remove_foreign_key`

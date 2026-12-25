@@ -107,6 +107,12 @@ Em SQLite, cada worker do `parallel_rspec` usa o seu `db/testN.sqlite3`
   example recebe `caller: caller` e passa a ter o endereço da linha que o
   inclui, e o exemplo que sozinho passa do tempo é dividido, uma inclusão por
   linha (`spec/support/http_matrix.rb` faz os dois).
+- **A montagem conta como cobertura.** O mapa atribui ao exemplo o que o `before`
+  executa: conjunto de dados que cria quase todo modelo põe na seleção de cada
+  método deles todos os exemplos que o montam. Envolva a montagem em
+  `CoverageMapPause.pause` (`spec/support/coverage_map_pause.rb`), que a tira do
+  mapa. Mutante que só a montagem quebraria passa a aparecer vivo: na triagem,
+  rode um exemplo que a use antes de chamar o sobrevivente de lacuna.
 - **O mutant guarda só as 100 sessões mais recentes** em `.mutant/results` e
   apaga as antigas a cada rodada. Para juntar mais que isso, copie as sessões
   depois de cada rodada (o `lote.sh` copia).
