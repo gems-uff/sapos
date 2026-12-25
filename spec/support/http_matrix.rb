@@ -255,6 +255,10 @@ module HttpMatrix
   end
 end
 
+# O exemplo leva o endereço da linha que o inclui (`caller`), não o deste
+# arquivo. O mapa de cobertura que o mutant lê identifica o exemplo pelo
+# arquivo e pela linha: com o endereço daqui, todas as inclusões seriam um
+# exemplo só, e o mutante de um método tocado por uma tela rodaria todas.
 RSpec.shared_examples "matriz HTTP" do |grupo, menu|
   include GoldenMaster
   include AbilityDataset
@@ -267,7 +271,10 @@ RSpec.shared_examples "matriz HTTP" do |grupo, menu|
   end
   after(:each) { travel_back }
 
-  it "não abre nem muda o que o Ability nega, e mantém o baseline" do
+  it "não abre nem muda o que o Ability nega, e mantém o baseline", caller: caller do |exemplo|
+    expect(exemplo.metadata[:file_path]).to end_with("matriz_http/#{grupo}/#{menu}_spec.rb"),
+      "o exemplo perdeu o endereço do arquivo que o inclui (#{exemplo.metadata[:location]})"
+
     matriz, violacoes = matriz_http(HttpMatrix::GRUPOS.fetch(grupo), HttpMatrix.rotas_do_menu(menu))
 
     expect(violacoes).to be_empty,
