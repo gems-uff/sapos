@@ -85,6 +85,34 @@ module GoldenMaster
     text.lines.index_by { |line| line.split(" | ", 2).first.chomp }
   end
 
+  # O baseline em blocos, um cabeçalho "== <chave> | <nome>" e as linhas dele:
+  # o exemplo responde por todos os blocos de `key`, e `content` vazio diz que
+  # ela não tem nenhum. `order` é a ordem das chaves no arquivo inteiro.
+  #
+  # A chave que falta no arquivo é divergência, e só GOLDEN=overwrite grava:
+  # baseline que perde os blocos de uma chave não volta calado. Fica para quem
+  # usa cobrar que todo exemplo rode e que não haja bloco sem dono (na matriz
+  # de campos, spec/requests/matriz_campos/scaffolds_spec.rb).
+  def expect_matches_golden_blocks(name, content, key:, order:)
+    path = GOLDEN_DIR.join("#{name}.txt")
+    recorded = path.exist? ? golden_blocks(path.read) : {}
+
+    if ENV["GOLDEN"] == "overwrite"
+      merged = recorded.merge(key => content)
+      FileUtils.mkdir_p(path.dirname)
+      path.write(order.filter_map { |k| merged[k] }.join)
+      return
+    end
+
+    expect(content).to eq(recorded.fetch(key, "")),
+      "a saída de #{key} divergiu do baseline #{path.relative_path_from(Rails.root)}.\n" \
+      "Se a mudança for intencional: GOLDEN=overwrite bundle exec rspec <arquivo>"
+  end
+
+  def golden_blocks(text)
+    text.split(/^(?=== )/).group_by { |block| block[/\A== (.*?) \| /, 1] }.transform_values(&:join)
+  end
+
   def golden_representation(content, format)
     case format
     when :pdf  then pdf_representation(content)
