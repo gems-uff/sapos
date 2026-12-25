@@ -51,6 +51,11 @@ module HttpMatrix
   # cada menu num arquivo próprio (spec/requests/matriz_http/<grupo>/<menu>):
   # o arquivo é a unidade que o parallel_rspec distribui, e a matriz inteira
   # num exemplo só passava de dez minutos na CI.
+  #
+  # O arquivo inclui o menu inteiro, num exemplo, ou um controller por linha,
+  # num exemplo cada. O exemplo é a unidade que o mutant roda por mutante
+  # (skill teste-de-mutacao): menu que leva mais que o tempo por mutante
+  # (config/mutant.yml) é dividido. O baseline continua um arquivo por menu.
   GRUPOS = {
     "gestao" => ["administrador", "coordenacao", "secretaria"],
     "professores" => ["professor (sem lançamento de nota)", "professor (nota no semestre corrente)",
@@ -104,8 +109,11 @@ module HttpMatrix
     ],
   }.freeze
 
-  def self.rotas_do_menu(menu)
+  def self.rotas_do_menu(menu, controller = nil)
     controllers = MENUS.fetch(menu)
+    raise ArgumentError, "#{controller} não está no menu #{menu}" if controller && !controllers.include?(controller)
+
+    controllers = [controller] if controller
     RouteProbe.routes.select { |route| controllers.include?(route.controller) }
   end
 
@@ -259,7 +267,7 @@ end
 # arquivo. O mapa de cobertura que o mutant lê identifica o exemplo pelo
 # arquivo e pela linha: com o endereço daqui, todas as inclusões seriam um
 # exemplo só, e o mutante de um método tocado por uma tela rodaria todas.
-RSpec.shared_examples "matriz HTTP" do |grupo, menu|
+RSpec.shared_examples "matriz HTTP" do |grupo, menu, controller = nil|
   include GoldenMaster
   include AbilityDataset
   include RouteProbe
@@ -275,10 +283,16 @@ RSpec.shared_examples "matriz HTTP" do |grupo, menu|
     expect(exemplo.metadata[:file_path]).to end_with("matriz_http/#{grupo}/#{menu}_spec.rb"),
       "o exemplo perdeu o endereço do arquivo que o inclui (#{exemplo.metadata[:location]})"
 
-    matriz, violacoes = matriz_http(HttpMatrix::GRUPOS.fetch(grupo), HttpMatrix.rotas_do_menu(menu))
+    rotas = HttpMatrix.rotas_do_menu(menu, controller)
+    matriz, violacoes = matriz_http(HttpMatrix::GRUPOS.fetch(grupo), rotas)
 
     expect(violacoes).to be_empty,
       "rotas que contrariam o Ability:\n#{violacoes.join("\n")}"
-    expect_matches_golden("matriz_http/#{grupo}/#{menu}", matriz, format: :text)
+    if controller
+      expect_matches_golden_lines("matriz_http/#{grupo}/#{menu}", matriz,
+        order: HttpMatrix.rotas_do_menu(menu).map(&:to_s))
+    else
+      expect_matches_golden("matriz_http/#{grupo}/#{menu}", matriz, format: :text)
+    end
   end
 end
