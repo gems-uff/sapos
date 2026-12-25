@@ -28,6 +28,37 @@
 # parte, para o perfil que não é de gestão. A gestão grava todos os campos do
 # que alcança, e por isso só um registro de cada scaffold lhe é medido.
 module FieldMatrix
+  # Os perfis de AbilityDataset::PERFIS com login, em três grupos, um arquivo
+  # cada (spec/requests/matriz_campos/<grupo>_spec.rb). O arquivo inclui um
+  # scaffold por linha, e cada inclusão é um exemplo: a unidade que o mutant
+  # roda por mutante (skill teste-de-mutacao). O baseline continua um arquivo
+  # por grupo.
+  GRUPOS = {
+    "gestao" => ["administrador", "coordenacao", "secretaria"],
+    "professores" => ["professor (sem lançamento de nota)", "professor (nota no semestre corrente)",
+                      "professor (nota em todo semestre)", "professor sem professor vinculado"],
+    "demais" => ["desconhecido", "professor e coordenador, atuando como coordenação",
+                 "professor e coordenador, atuando como professor", "aluno", "aluno sem aluno vinculado"],
+  }.freeze
+
+  # Os scaffolds de modelo sem registro no conjunto de dados: a matriz não os
+  # mede, por não ter em que perguntar. O scaffold que não está aqui tem de ser
+  # incluído, e o que está tem de continuar sem registro:
+  # spec/requests/matriz_campos/scaffolds_spec.rb cobra os dois.
+  SEM_REGISTRO = %w[
+    accomplishments admissions/admission_committee_members admissions/admission_committees
+    admissions/admission_phase_committees admissions/admission_process_phases
+    admissions/admission_process_rankings admissions/admission_report_columns
+    admissions/admission_report_configs admissions/admission_report_groups admissions/apply
+    admissions/filled_form_field_scholarities admissions/form_conditions admissions/letters
+    admissions/ranking_groups affiliation allocations assertions cities class_schedules countries
+    course_research_areas course_research_lines deferral_types deferrals email_templates enrollment_holds
+    enrollment_request_comments institutions majors notification_logs notifications phase_durations phases
+    professor_research_areas professor_research_lines program_levels queries query_params report_configurations
+    reports research_areas research_lines scholarship_durations scholarship_suspensions scholarship_types
+    scholarships sponsors states student_majors thesis_defense_committee_participations
+  ].freeze
+
   GESTAO = [
     "administrador", "coordenacao", "secretaria", "professor e coordenador, atuando como coordenação",
   ].freeze
@@ -54,25 +85,25 @@ module FieldMatrix
     sign_in_count current_sign_in_at last_sign_in_at current_sign_in_ip last_sign_in_ip
   ].freeze
 
-  def matriz_de_campos(rotulos)
-    celulas = Hash.new { |hash, chave| hash[chave] = {} }
+  def matriz_de_campos(rotulos, controller)
+    scaffold = scaffolds_com_modelo.find { |s| s[:controller] == controller } ||
+      raise(ArgumentError, "#{controller} não é scaffold com modelo")
+    celulas = Hash.new { |hash, nome| hash[nome] = {} }
     violacoes = []
     rotulos.map { |rotulo| perfil(rotulo) }.each do |p|
       user = vestir_perfil(p)
       ability = Ability.new(user)
-      scaffolds_com_modelo.each do |scaffold|
-        alvos_de_campo(scaffold, p.first).each do |record, nome|
-          celula = medir_campos(scaffold, record, user, ability)
-          celulas[[scaffold[:controller], nome]][p.first] = celula[:texto]
-          next if GESTAO.include?(p.first)
+      alvos_de_campo(scaffold, p.first).each do |record, nome|
+        celula = medir_campos(scaffold, record, user, ability)
+        celulas[nome][p.first] = celula[:texto]
+        next if GESTAO.include?(p.first)
 
-          violacoes.concat(
-            contra_a_intencao(scaffold[:controller], celula).map { |v| "#{p.first} | #{scaffold[:controller]} | #{nome} => #{v}" }
-          )
-        end
+        violacoes.concat(
+          contra_a_intencao(controller, celula).map { |v| "#{p.first} | #{controller} | #{nome} => #{v}" }
+        )
       end
     end
-    [render_campos(celulas, rotulos), violacoes]
+    [render_campos(controller, celulas, rotulos), violacoes]
   end
 
   def scaffolds_com_modelo
@@ -362,19 +393,20 @@ module FieldMatrix
     achados
   end
 
-  # Um bloco por scaffold e registro; os perfis de resultado idêntico ficam
+  # Um bloco por registro do scaffold; os perfis de resultado idêntico ficam
   # juntos numa linha.
-  def render_campos(celulas, rotulos)
-    blocos = celulas.sort_by { |(controller, nome), _| [controller, nome] }.map do |(controller, nome), por_perfil|
+  def render_campos(controller, celulas, rotulos)
+    celulas.sort_by(&:first).map do |nome, por_perfil|
       grupos = rotulos.select { |rotulo| por_perfil.key?(rotulo) }.group_by { |rotulo| por_perfil[rotulo] }
       linhas = grupos.map { |texto, perfis| "  #{perfis.join(', ')}: #{texto}" }
-      "== #{controller} | #{nome}\n#{linhas.join("\n")}"
-    end
-    "#{blocos.join("\n")}\n"
+      "== #{controller} | #{nome}\n#{linhas.join("\n")}\n"
+    end.join
   end
 end
 
-RSpec.shared_examples "matriz de campos" do |golden, rotulos|
+# O exemplo leva o endereço da linha que o inclui (`caller`), pelo mesmo motivo
+# da matriz HTTP (spec/support/http_matrix.rb).
+RSpec.shared_examples "matriz de campos" do |grupo, controller|
   include GoldenMaster
   include AbilityDataset
   include RouteProbe
@@ -386,10 +418,14 @@ RSpec.shared_examples "matriz de campos" do |golden, rotulos|
   end
   after(:each) { travel_back }
 
-  it "não grava campo que a intenção nega, e mantém o baseline" do
-    matriz, violacoes = matriz_de_campos(rotulos)
+  it "não grava campo que a intenção nega, e mantém o baseline", caller: caller do |exemplo|
+    expect(exemplo.metadata[:file_path]).to end_with("matriz_campos/#{grupo}_spec.rb"),
+      "o exemplo perdeu o endereço do arquivo que o inclui (#{exemplo.metadata[:location]})"
+
+    matriz, violacoes = matriz_de_campos(FieldMatrix::GRUPOS.fetch(grupo), controller)
 
     expect(violacoes).to be_empty, "campos gravados contra a intenção:\n#{violacoes.join("\n")}"
-    expect_matches_golden(golden, matriz, format: :text)
+    expect_matches_golden_blocks("matriz_campos_#{grupo}", matriz,
+      key: controller, order: scaffolds_com_modelo.map { |scaffold| scaffold[:controller] })
   end
 end
