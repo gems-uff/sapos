@@ -6,6 +6,20 @@
 require "rails_helper"
 
 # Grupos de perfis e menus em spec/support/http_matrix.rb (GRUPOS e MENUS).
+# Um controller por linha: cada inclusão é um exemplo (ver GRUPOS), e
+# spec/requests/matriz_http/menus_spec.rb cobra que nenhum controller falte.
 RSpec.describe "Matriz HTTP: dois papéis e aluno, menu Disciplinas", type: :request do
-  it_behaves_like "matriz HTTP", "demais", "disciplinas"
+  it_behaves_like "matriz HTTP", "demais", "disciplinas", "research_areas"
+  it_behaves_like "matriz HTTP", "demais", "disciplinas", "research_lines"
+  it_behaves_like "matriz HTTP", "demais", "disciplinas", "courses"
+  it_behaves_like "matriz HTTP", "demais", "disciplinas", "course_types"
+  it_behaves_like "matriz HTTP", "demais", "disciplinas", "course_classes"
+  it_behaves_like "matriz HTTP", "demais", "disciplinas", "class_schedules"
+  it_behaves_like "matriz HTTP", "demais", "disciplinas", "class_enrollments"
+  it_behaves_like "matriz HTTP", "demais", "disciplinas", "allocations"
+  it_behaves_like "matriz HTTP", "demais", "disciplinas", "enrollment_requests"
+  it_behaves_like "matriz HTTP", "demais", "disciplinas", "class_enrollment_requests"
+  it_behaves_like "matriz HTTP", "demais", "disciplinas", "course_research_areas"
+  it_behaves_like "matriz HTTP", "demais", "disciplinas", "course_research_lines"
+  it_behaves_like "matriz HTTP", "demais", "disciplinas", "enrollment_request_comments"
 end
