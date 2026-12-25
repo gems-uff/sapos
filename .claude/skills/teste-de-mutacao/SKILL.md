@@ -97,6 +97,16 @@ Em SQLite, cada worker do `parallel_rspec` usa o seu `db/testN.sqlite3`
   (`mutation.timeout`), os mortos continuam valendo e parte dos vivos vira
   timeout. Acontece na seleção pela cobertura em método muito usado, que
   escolhe centenas de specs.
+- **Exemplos do mesmo `it` são um só na seleção pela cobertura.** O mapa
+  identifica o exemplo pelo arquivo e pela linha do `it`, e os exemplos de um
+  shared example ou de um laço dividem esse endereço: o mutante de um método
+  que um deles executa roda todos. Quando a soma passa do tempo por mutante, o
+  controle estoura e o sobrevivente vira timeout, inclusive o equivalente.
+  `mutant environment show --selection context_map 'Classe#metodo'` mostra
+  quantos specs o método seleciona. O conserto é do spec: o `it` do shared
+  example recebe `caller: caller` e passa a ter o endereço da linha que o
+  inclui, e o exemplo que sozinho passa do tempo é dividido, uma inclusão por
+  linha (`spec/support/http_matrix.rb` faz os dois).
 - **O mutant guarda só as 100 sessões mais recentes** em `.mutant/results` e
   apaga as antigas a cada rodada. Para juntar mais que isso, copie as sessões
   depois de cada rodada (o `lote.sh` copia).
