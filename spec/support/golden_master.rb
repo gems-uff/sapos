@@ -57,8 +57,11 @@ module GoldenMaster
   # O baseline de texto em que cada exemplo responde por parte das linhas: as
   # de `content` são conferidas contra as de mesma chave no arquivo. A chave é
   # o que vem antes do primeiro " | ". `order` é a ordem das chaves no arquivo
-  # inteiro: ao gravar (GOLDEN=overwrite, ou chave que o arquivo ainda não
-  # tem), as linhas deste exemplo entram no lugar delas e as dos outros ficam.
+  # inteiro: ao gravar, as linhas deste exemplo entram no lugar delas e as dos
+  # outros ficam.
+  #
+  # A linha que falta no arquivo é divergência, e só GOLDEN=overwrite grava:
+  # baseline que perde as linhas de um exemplo não volta calado.
   #
   # Quem usa responde por duas coisas que este método não vê: que todo exemplo
   # do arquivo rode, e que o arquivo não guarde linha sem dono (na matriz HTTP,
@@ -68,11 +71,10 @@ module GoldenMaster
     actual = golden_lines(content)
     recorded = path.exist? ? golden_lines(path.read) : {}
 
-    if ENV["GOLDEN"] == "overwrite" || (actual.keys & recorded.keys).empty?
+    if ENV["GOLDEN"] == "overwrite"
       merged = recorded.merge(actual)
       FileUtils.mkdir_p(path.dirname)
       path.write(order.filter_map { |key| merged[key] }.join)
-      skip "baseline #{name} gravado; rode de novo para comparar" unless ENV["GOLDEN"]
       return
     end
 

@@ -53,18 +53,34 @@ RSpec.describe "Baseline conferido por linhas" do
       expect(arquivo.read).to eq("a | 1\nb | 2\nc | 3\n")
     end
 
-    it "grava no lugar a parte que o baseline ainda não tem, e pede nova rodada" do
-      # O skip de verdade marcaria este exemplo como pulado.
-      expect(self).to receive(:skip).with(/baseline parte gravado/)
+    it "recusa a parte que o baseline não tem, em vez de gravá-la" do
+      expect { expect_matches_golden_lines("parte", "d | 4\n", order: ordem) }.to recusa
+      expect(arquivo.read).to eq("a | 1\nb | 2\nc | 3\n")
+    end
 
-      expect_matches_golden_lines("parte", "d | 4\n", order: %w[d a b c])
+    it "recusa quando o arquivo não existe, sem criá-lo" do
+      arquivo.delete
 
-      expect(arquivo.read).to eq("d | 4\na | 1\nb | 2\nc | 3\n")
+      expect { expect_matches_golden_lines("parte", "b | 2\n", order: ordem) }.to recusa
+      expect(arquivo).not_to exist
+    end
+
+    it "sem linha a conferir, aceita e não regrava o arquivo" do
+      expect { expect_matches_golden_lines("parte", "", order: %w[a b]) }.not_to raise_error
+      expect(arquivo.read).to eq("a | 1\nb | 2\nc | 3\n")
     end
   end
 
   context "com GOLDEN=overwrite" do
     before(:each) { com_golden("overwrite") }
+
+    it "põe no lugar da ordem a parte que o baseline ainda não tem" do
+      arquivo.write("a | 1\nb | 2\nc | 3\n")
+
+      expect_matches_golden_lines("parte", "d | 4\n", order: %w[d a b c])
+
+      expect(arquivo.read).to eq("d | 4\na | 1\nb | 2\nc | 3\n")
+    end
 
     it "troca as linhas da parte, mantém as dos outros e tira a que saiu da ordem" do
       arquivo.write("a | 1\nb | 2\nc | 3\nz | 0\n")
