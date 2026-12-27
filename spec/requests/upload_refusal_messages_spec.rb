@@ -47,10 +47,34 @@ RSpec.describe "Mensagem de arquivo recusado pelo uploader", type: :request do
     enviar_foto("documento.png", "application/pdf", "%PDF-1.4\n")
 
     expect(erros_da_tela.join("\n")).not_to match(/translation missing/i)
-    # A lista de tipos do ProfileUploader e uma expressao regular, e a gem a
-    # imprime como tal; o exemplo so cobra que ela apareca.
     expect(erros_da_tela).to include(
-      a_string_matching(%r{\AFoto não aceita arquivos do tipo application/pdf; tipos aceitos: .*image})
+      "Foto não aceita arquivos do tipo application/pdf; tipos aceitos: image/jpeg, image/gif, image/png"
+    )
+    expect(@student.reload.photo_before_type_cast).to be_nil
+  end
+
+  # Os menores arquivos que a gem reconhece pelo conteudo como de cada formato.
+  {
+    "JPEG, extensao jpg" => ["retrato.jpg", "image/jpeg", "\xFF\xD8\xFF\xE0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00\xFF\xD9".b],
+    "JPEG, extensao jpeg" => ["retrato.jpeg", "image/jpeg", "\xFF\xD8\xFF\xE0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00\xFF\xD9".b],
+    "GIF" => ["retrato.gif", "image/gif", "GIF89a\x01\x00\x01\x00\x00\x00\x00;".b],
+  }.each do |caso, (nome, tipo, conteudo)|
+    it "grava a foto de cada tipo aceito (controle): #{caso}" do
+      enviar_foto(nome, tipo, conteudo)
+
+      expect(erros_da_tela).to be_empty
+      expect(@student.reload.photo.file&.filename).to eq(nome)
+      expect(@student.photo.read).to eq(conteudo)
+    end
+  end
+
+  it "recusa imagem de outro formato mesmo com extensao aceita" do
+    webp = "RIFF\x1A\x00\x00\x00WEBPVP8L\x0D\x00\x00\x00/\x00\x00\x00".b
+
+    enviar_foto("retrato.png", "image/png", webp)
+
+    expect(erros_da_tela).to include(
+      "Foto não aceita arquivos do tipo image/webp; tipos aceitos: image/jpeg, image/gif, image/png"
     )
     expect(@student.reload.photo_before_type_cast).to be_nil
   end

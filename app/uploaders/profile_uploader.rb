@@ -13,6 +13,6 @@ class ProfileUploader < FormFileUploader
   end
 
   def content_type_allowlist
-    /image\//
+    %w(image/jpeg image/gif image/png)
   end
 end
