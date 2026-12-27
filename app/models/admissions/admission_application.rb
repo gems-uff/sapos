@@ -522,6 +522,12 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
     # a regra do codigo de acesso confere, venha do campo do pedido ou do
     # campo da carta.
     if params[:letter_requests_attributes].present?
+      # Quem abre o link preenche a carta no lugar do recomendador: pela tela
+      # interna, como no e-mail da candidatura, so quem tem a edicao total o
+      # manda para outro endereco. O candidato troca o da propria inscricao.
+      if !check_candidate_permission && !can_edit_override
+        self.letter_requests.each(&:keep_email_while_unanswered)
+      end
       self.letter_requests.each(&:follow_email_change)
     end
     if has_phases

@@ -71,6 +71,7 @@ pt-BR:
           remove: Remover carta
           min_count: "Quantidade mínima: %{count}"
           max_count: "Quantidade máxima: %{count}"
+          email_locked: "O e-mail do pedido de carta ainda não respondido só é alterado por quem tem a edição total da candidatura."
         scholarity:
           add: Adicionar formação
           remove: Remover formação

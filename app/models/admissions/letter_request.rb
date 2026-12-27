@@ -81,6 +81,17 @@ class Admissions::LetterRequest < ActiveRecord::Base
     end
   end
 
+  # O endereco do pedido ainda nao respondido volta ao gravado, com o codigo,
+  # quando quem edita nao pode troca-lo (AdmissionApplication#assign_form). Vale
+  # ate para a caixa das letras, como no e-mail da candidatura. O pedido que
+  # nasce nesta edicao fica com o endereco que recebeu; o ja respondido segue
+  # follow_email_change.
+  def keep_email_while_unanswered
+    return unless persisted? && email_changed? && !answered?
+
+    self.email = email_in_database
+  end
+
   # Se a carta ja esta respondida, pelo que esta gravado: durante a edicao da
   # candidatura a marca em memoria ja pode ser a da submissao em curso.
   def answered?

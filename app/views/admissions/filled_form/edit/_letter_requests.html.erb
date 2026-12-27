@@ -1,10 +1,26 @@
+<%
+  # O e-mail do pedido ainda nao respondido so e trocado, na tela interna, por
+  # quem tem a edicao total (LetterRequest#keep_email_while_unanswered). O do
+  # pedido acrescentado nesta edicao e sempre digitado.
+  locked_email = !local_assigns.fetch(:can_edit_email, true) &&
+    f.object.persisted? && !f.object.answered?
+%>
 <ol class="nested-fields letter_request">
-  <li class="form-element required">
-    <dl>
-      <dt><%= f.label :email %></dt>
-      <dd><%= f.email_field :email %></dd>
-    </dl>
-  </li>
+  <% if locked_email %>
+    <li class="form-element">
+      <dl>
+        <dt><%= f.label :email %></dt>
+        <dd title="<%= t "admissions.apply.edit.letter.email_locked" %>"><%= f.object.email %></dd>
+      </dl>
+    </li>
+  <% else %>
+    <li class="form-element required">
+      <dl>
+        <dt><%= f.label :email %></dt>
+        <dd><%= f.email_field :email %></dd>
+      </dl>
+    </li>
+  <% end %>
   <li class="form-element required">
     <dl>
       <dt><%= f.label :name %></dt>
