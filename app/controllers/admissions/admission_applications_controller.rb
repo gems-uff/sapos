@@ -6,6 +6,7 @@
 class Admissions::AdmissionApplicationsController < ApplicationController
   authorize_resource
   before_action :status_sort_by_user
+  helper_method :edit_form_open?, :edit_form_submittable?
 
   I18N_BASE = "activerecord.attributes.admissions/admission_application"
 
@@ -605,11 +606,31 @@ class Admissions::AdmissionApplicationsController < ApplicationController
       params.delete :override if params.include? :override
     end
 
+    # Se a tela abre esta edicao, comum ou total (_custom_forms).
+    def edit_form_open?
+      Array(@override.present? ? override_authorized?(@record) : update_authorized?(@record)).first
+    end
+
+    # Se a edicao aberta tem o que gravar. A comum pode abrir so para leitura:
+    # fase sem formulario para quem edita e que nao deixa editar o candidato.
+    # Sem o que gravar, a tela nao oferece o botao (_update_form).
+    def edit_form_submittable?
+      edit_form_open? && @record.editable_form?(
+        can_edit_override: @override.present?,
+        committee_permission_user: @override.present? ? nil : current_user
+      )
+    end
+
     # Na recusa a edicao e redesenhada (html, js ou iframe) com o registro em
     # memoria, e o arquivo recebido neste envio, em cache, seria mostrado como
     # anexado em qualquer dos formularios. Ele volta ao que esta gravado, e
     # quem edita e avisado para escolhe-lo de novo se algum foi descartado.
+    #
+    # O envio sem `record` vem da edicao sem campo para preencher, numa pagina
+    # aberta antes, ou de um envio forjado, e quebraria no active_scaffold antes
+    # do before_update_save. Vazio, ele chega la e e recusado com o motivo.
     def do_update
+      params[:record] = {} unless params[:record].is_a?(ActionController::Parameters)
       super
       @show_reupload_files_notice = @record.discard_unsaved_uploads if !successful?
     end
@@ -628,6 +649,10 @@ class Admissions::AdmissionApplicationsController < ApplicationController
       unless can_edit_override || Array(update_authorized?(record)).first
         record.errors.add(:base, :update_not_allowed)
         raise ActiveRecord::RecordNotSaved.new("update not allowed", record)
+      end
+      if params[:record].blank?
+        record.errors.add(:base, :update_without_data)
+        raise ActiveRecord::RecordNotSaved.new("update without data", record)
       end
       record.assign_form(
         admission_application_params,

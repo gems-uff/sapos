@@ -1,10 +1,6 @@
 <%
   @override = false if @override.blank?
-  if @override
-    return "Acesso inválido" if !controller.override_authorized?(record)
-  else
-    return "Acesso inválido" if !controller.update_authorized?(record)
-  end
+  return "Acesso inválido" if !edit_form_open?
   admission_process = record.admission_process
   current_phase = record.admission_phase
   visible = true # current_phase.nil? ? true : current_phase.can_edit_candidate

@@ -34,7 +34,7 @@ RSpec.describe "Edição da candidatura pela comissão: gravação depois de dec
     visit admission_applications_path(
       admission_process_id: @process.id, admission_phase_id: @phase.id, simple_view: "1"
     )
-    within(find("tr", text: "Ana")) { find("a.edit").click }
+    within(find("tr", text: "Ana")) { find("a.edit:has(i.fa-pencil)").click }
   end
 
   def abrir_em_pagina_inteira
@@ -53,6 +53,43 @@ RSpec.describe "Edição da candidatura pela comissão: gravação depois de dec
     @application.evaluations.reload.flat_map { |avaliacao| avaliacao.filled_form.fields.pluck(:value) }
   end
 
+  # A aba aberta antes da decisão ainda mostra o link de edição.
+  it "a edição aberta na lista depois de decidida só oferece a saída" do
+    visit admission_applications_path(
+      admission_process_id: @process.id, admission_phase_id: @phase.id, simple_view: "1"
+    )
+    expect(page).to have_selector("tr.record a.edit")
+    @application.update!(status: Admissions::AdmissionApplication::APPROVED)
+    find("tr.record a.edit").click
+
+    within(find(".as_form.update", text: "Acesso inválido")) do
+      expect(page).to have_no_button("Atualizar")
+      click_link "Cancelar"
+    end
+
+    expect(page).to have_no_selector(".as_form.update")
+    expect(page).to have_selector("tr.record", text: "Ana")
+  end
+
+  # A fase não tem ficha nem parecer e não deixa editar o candidato: a edição
+  # abre só para leitura.
+  it "a edição aberta sem nada para preencher só oferece a saída" do
+    gestor = create_confirmed_user([FactoryBot.create(:role_administrador)], "decidida-gestor@ic.uff.br", "Gestor")
+    @phase = add_phase(@process, 2)
+    add_committee(@phase, [gestor])
+    @application.update!(admission_phase: @phase)
+    login_as(gestor)
+    abrir_na_lista
+
+    within(find(".as_form.update", text: "Fase atual")) do
+      expect(page).to have_no_button("Atualizar")
+      click_link "Cancelar"
+    end
+
+    expect(page).to have_no_selector(".as_form.update")
+    expect(page).to have_selector("tr.record", text: "Ana")
+  end
+
   { "na lista" => :abrir_na_lista, "em página inteira" => :abrir_em_pagina_inteira }.each do |onde, abrir|
     context "com a edição aberta #{onde}" do
       it "diz por que não gravou, e não grava" do
@@ -63,6 +100,19 @@ RSpec.describe "Edição da candidatura pela comissão: gravação depois de dec
           I18n.t("activerecord.errors.models.admissions/admission_application.update_not_allowed")
         )
         expect(notas_gravadas).to be_empty
+      end
+
+      it "a edição recusada não oferece gravar de novo, e fecha pelo Cancelar" do
+        send(abrir)
+        dar_nota_e_atualizar { @application.update!(status: Admissions::AdmissionApplication::APPROVED) }
+
+        within(find(".as_form.update", text: "Acesso inválido")) do
+          expect(page).to have_no_button("Atualizar")
+          click_link "Cancelar"
+        end
+
+        expect(page).to have_no_selector(".as_form.update")
+        expect(page).to have_selector("tr.record", text: "Ana")
       end
 
       it "controle: grava enquanto a candidatura não foi decidida" do

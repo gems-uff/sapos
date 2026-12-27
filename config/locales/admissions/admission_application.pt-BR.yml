@@ -62,6 +62,7 @@ pt-BR:
             one: É permitido indicar no máximo uma pessoa
             other: É permitido indicar no máximo %{count} pessoas
           update_not_allowed: "Nada foi gravado: esta candidatura não está aberta para a sua edição. Ela pode ter mudado de fase ou já ter sido decidida."
+          update_without_data: "Nada foi gravado: o envio chegou sem nenhum campo preenchível."
 
   active_scaffold:
     admissions/admission_application:

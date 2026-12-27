@@ -878,6 +878,24 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
     end
   end
 
+  # Se a edicao interna tem algum formulario que quem edita pode preencher: o
+  # principal, com as cartas, ou o de uma das fases que a tela mostra
+  # (_candidate_forms). Os rankings so se editam na edicao total, que ja abre o
+  # principal.
+  def editable_form?(can_edit_override: false, committee_permission_user: nil)
+    return true if self.can_edit_main_form?(can_edit_override:)
+    return false if self.admission_phase.nil?
+
+    self.admission_process.phases.order(:order).each do |process_phase|
+      app_forms = process_phase.admission_phase.prepare_application_forms(
+        self, can_edit_override:, committee_permission_user:
+      )
+      return true if app_forms[:phase_forms].any? { |phase_form| phase_form[:can_edit_form] }
+      break if app_forms[:latest_available_phase]
+    end
+    false
+  end
+
   private
     def nested_entries(entries)
       Admissions::FilledForm.nested_entries(entries)
