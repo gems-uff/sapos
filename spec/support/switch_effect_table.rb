@@ -3,8 +3,6 @@
 
 # frozen_string_literal: true
 
-require "rails_helper"
-
 # Tabela verdade da troca de turma na secretaria (#781). O aluno pediu a troca
 # (remoção da turma atual e adição da nova); a secretaria leva as duas metades
 # a qualquer par de status, por todo caminho que grava.
@@ -49,57 +47,11 @@ require "rails_helper"
 #   que uma inscrição é criada ou apagada é avisado; o aluno recebe a
 #   alteração do pedido pelo formulário, e pelas ações só quando a metade é
 #   efetivada.
-RSpec.describe "Troca de turma na secretaria: tabela verdade", type: :request do
-  before(:each) do
-    @level = FactoryBot.create(:level, name: "Mestrado")
-    status = FactoryBot.create(:enrollment_status, name: "Regular", user: true)
-    student = FactoryBot.create(:student, name: "Ana", email: "ana@example.com")
-    @enrollment = FactoryBot.create(
-      :enrollment, enrollment_number: "M01", student: student,
-      level: @level, enrollment_status: status
-    )
-    @student_user = create_confirmed_user(
-      [FactoryBot.create(:role_aluno)], "ana.tabela@ic.uff.br", "Ana",
-      "A1b2c3d4!", student: student
-    )
-    @admin = create_confirmed_user(
-      [FactoryBot.create(:role_administrador)], "adm.tabela@ic.uff.br", "Adm"
-    )
-    FactoryBot.create(
-      :class_schedule, year: 2026, semester: 2,
-      enrollment_start: 30.days.ago, enrollment_end: 20.days.ago,
-      period_start: 10.days.ago, enrollment_insert: 3.days.from_now,
-      enrollment_remove: 3.days.from_now
-    )
-    type = FactoryBot.create(
-      :course_type, on_demand: true, allow_multiple_classes: false
-    )
-    @course = FactoryBot.create(:course, course_type: type)
-    @p1 = FactoryBot.create(:professor, name: "Primeiro", email: "primeiro@example.com")
-    @p2 = FactoryBot.create(:professor, name: "Segundo", email: "segundo@example.com")
-    [@p1, @p2].each do |professor|
-      FactoryBot.create(
-        :advisement_authorization, professor: professor, level: @level,
-        start_date: Date.current - 1.day, end_date: nil
-      )
-    end
-    class_p1 = FactoryBot.create(
-      :course_class, course: @course, professor: @p1, year: 2026, semester: 2
-    )
-    @pedido = FactoryBot.create(
-      :enrollment_request, enrollment: @enrollment, year: 2026, semester: 2
-    )
-    FactoryBot.create(
-      :class_enrollment_request, enrollment_request: @pedido,
-      course_class: class_p1, action: ClassEnrollmentRequest::INSERT,
-      status: ClassEnrollmentRequest::EFFECTED
-    )
-  end
-
-  requested = ClassEnrollmentRequest::REQUESTED
-  invalid = ClassEnrollmentRequest::INVALID
-  effected = ClassEnrollmentRequest::EFFECTED
-
+#
+# Cada arquivo de spec/requests/student_enrollment_switch_effect/ inclui uma
+# combinação de partida e ordem das linhas: a suíte em paralelo divide o
+# trabalho por arquivo.
+module SwitchEffectTable
   def student_picks(professor)
     sign_in @student_user
     post "/enrollment/#{@enrollment.id}/enroll/2026-2", params: {
@@ -359,6 +311,60 @@ RSpec.describe "Troca de turma na secretaria: tabela verdade", type: :request do
     save_and_check(path, { other => changes[other] })
     expect_state(target)
   end
+end
+
+RSpec.shared_examples "tabela verdade da troca de turma" do |start_label, order|
+  include SwitchEffectTable
+
+  before(:each) do
+    @level = FactoryBot.create(:level, name: "Mestrado")
+    status = FactoryBot.create(:enrollment_status, name: "Regular", user: true)
+    student = FactoryBot.create(:student, name: "Ana", email: "ana@example.com")
+    @enrollment = FactoryBot.create(
+      :enrollment, enrollment_number: "M01", student: student,
+      level: @level, enrollment_status: status
+    )
+    @student_user = create_confirmed_user(
+      [FactoryBot.create(:role_aluno)], "ana.tabela@ic.uff.br", "Ana",
+      "A1b2c3d4!", student: student
+    )
+    @admin = create_confirmed_user(
+      [FactoryBot.create(:role_administrador)], "adm.tabela@ic.uff.br", "Adm"
+    )
+    FactoryBot.create(
+      :class_schedule, year: 2026, semester: 2,
+      enrollment_start: 30.days.ago, enrollment_end: 20.days.ago,
+      period_start: 10.days.ago, enrollment_insert: 3.days.from_now,
+      enrollment_remove: 3.days.from_now
+    )
+    type = FactoryBot.create(
+      :course_type, on_demand: true, allow_multiple_classes: false
+    )
+    @course = FactoryBot.create(:course, course_type: type)
+    @p1 = FactoryBot.create(:professor, name: "Primeiro", email: "primeiro@example.com")
+    @p2 = FactoryBot.create(:professor, name: "Segundo", email: "segundo@example.com")
+    [@p1, @p2].each do |professor|
+      FactoryBot.create(
+        :advisement_authorization, professor: professor, level: @level,
+        start_date: Date.current - 1.day, end_date: nil
+      )
+    end
+    class_p1 = FactoryBot.create(
+      :course_class, course: @course, professor: @p1, year: 2026, semester: 2
+    )
+    @pedido = FactoryBot.create(
+      :enrollment_request, enrollment: @enrollment, year: 2026, semester: 2
+    )
+    FactoryBot.create(
+      :class_enrollment_request, enrollment_request: @pedido,
+      course_class: class_p1, action: ClassEnrollmentRequest::INSERT,
+      status: ClassEnrollmentRequest::EFFECTED
+    )
+  end
+
+  requested = ClassEnrollmentRequest::REQUESTED
+  invalid = ClassEnrollmentRequest::INVALID
+  effected = ClassEnrollmentRequest::EFFECTED
 
   starts = {
     "troca pedida" => [:requested_switch, { removal: requested, insertion: requested }],
@@ -379,56 +385,55 @@ RSpec.describe "Troca de turma na secretaria: tabela verdade", type: :request do
   halves = { removal: "remoção", insertion: "adição" }
   statuses = [requested, invalid, effected]
 
-  starts.each do |start_label, (setup, start)|
-    context "com a #{start_label}" do
-      orders.each do |order, order_label|
-        context "e a #{order_label}" do
-          before(:each) do
-            send(setup, order)
-            sign_in @admin
-            expect_state(start)
+  setup, start = starts.fetch(start_label)
+  order_label = orders.fetch(order)
+
+  context "com a #{start_label}" do
+    context "e a #{order_label}" do
+      before(:each) do
+        send(setup, order)
+        sign_in @admin
+        expect_state(start)
+      end
+
+      statuses.product(statuses).each do |removal, insertion|
+        target = { removal: removal, insertion: insertion }
+        next if target == start
+
+        changes = target.reject { |half, status| start[half] == status }
+        context "levando a remoção a #{removal} e a adição a #{insertion}" do
+          one_save.each do |path_label, path|
+            it path_label do
+              save_and_check(path, changes)
+              follow_release_first(path, changes) if @returned_page
+            end
           end
 
-          statuses.product(statuses).each do |removal, insertion|
-            target = { removal: removal, insertion: insertion }
-            next if target == start
+          two_saves.each do |path_label, path|
+            [%i[removal insertion], %i[insertion removal]].each do |sequence|
+              it "#{path_label}, #{halves[sequence.first]} primeiro" do
+                sequence.each do |half|
+                  next unless changes.key?(half)
 
-            changes = target.reject { |half, status| start[half] == status }
-            context "levando a remoção a #{removal} e a adição a #{insertion}" do
-              one_save.each do |path_label, path|
-                it path_label do
-                  save_and_check(path, changes)
-                  follow_release_first(path, changes) if @returned_page
-                end
-              end
-
-              two_saves.each do |path_label, path|
-                [%i[removal insertion], %i[insertion removal]].each do |sequence|
-                  it "#{path_label}, #{halves[sequence.first]} primeiro" do
-                    sequence.each do |half|
-                      next unless changes.key?(half)
-
-                      save_and_check(path, { half => changes[half] })
-                    end
-                  end
+                  save_and_check(path, { half => changes[half] })
                 end
               end
             end
           end
+        end
+      end
 
-          next unless setup == :requested_switch
+      next unless setup == :requested_switch
 
-          { "ASC" => "adição", "DESC" => "remoção" }.each do |direction, first|
-            it "lote, #{first} primeiro na lista: troca" do
-              ActionMailer::Base.deliveries.clear
+      { "ASC" => "adição", "DESC" => "remoção" }.each do |direction, first|
+        it "lote, #{first} primeiro na lista: troca" do
+          ActionMailer::Base.deliveries.clear
 
-              expect(batch_effect(direction)).to eq([])
-              expect_state(removal: effected, insertion: effected)
-              expect(delivered_to).to match_array(
-                ["ana@example.com", @from.email, @to.email]
-              )
-            end
-          end
+          expect(batch_effect(direction)).to eq([])
+          expect_state(removal: effected, insertion: effected)
+          expect(delivered_to).to match_array(
+            ["ana@example.com", @from.email, @to.email]
+          )
         end
       end
     end

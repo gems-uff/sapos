@@ -1,0 +1,13 @@
+# Copyright (c) Universidade Federal Fluminense (UFF).
+# This file is part of SAPOS. Please, consult the license terms in the LICENSE file.
+
+# frozen_string_literal: true
+
+require "rails_helper"
+
+# Tabela verdade da troca de turma (spec/support/switch_effect_table.rb): a
+# troca pedida e a remoção mais antiga.
+RSpec.describe "Troca de turma na secretaria: tabela verdade", type: :request do
+  include_examples "tabela verdade da troca de turma",
+    "troca pedida", :removal_older
+end
