@@ -1,0 +1,23 @@
+# Copyright (c) Universidade Federal Fluminense (UFF).
+# This file is part of SAPOS. Please, consult the license terms in the LICENSE file.
+
+# Erros de arquivo do CarrierWave, que so traz o ingles. As chaves sao as do
+# lib/carrierwave/locale/en.yml da gem; a mensagem sai depois do nome do campo.
+
+pt-BR:
+  errors:
+    messages:
+      carrierwave_processing_error: "tem um arquivo que não pôde ser processado"
+      carrierwave_integrity_error: "não aceita esse tipo de arquivo"
+      carrierwave_download_error: "tem um arquivo que não pôde ser baixado"
+      extension_allowlist_error: "não aceita arquivos com a extensão %{extension}; extensões aceitas: %{allowed_types}"
+      extension_denylist_error: "não aceita arquivos com a extensão %{extension}; extensões proibidas: %{prohibited_types}"
+      content_type_allowlist_error: "não aceita arquivos do tipo %{content_type}; tipos aceitos: %{allowed_types}"
+      content_type_denylist_error: "não aceita arquivos do tipo %{content_type}"
+      processing_error: "tem um arquivo que não pôde ser processado; talvez não seja uma imagem"
+      min_size_error: "exige um arquivo maior que %{min_size}"
+      max_size_error: "exige um arquivo menor que %{max_size}"
+      min_width_error: "exige uma imagem com largura maior que %{min_width}px"
+      max_width_error: "exige uma imagem com largura menor que %{max_width}px"
+      min_height_error: "exige uma imagem com altura maior que %{min_height}px"
+      max_height_error: "exige uma imagem com altura menor que %{max_height}px"
