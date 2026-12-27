@@ -54,6 +54,27 @@ RSpec.describe Dismissal, type: :model do
           expect(dismissal.errors[:enrollment]).to include I18n.translate("activerecord.errors.models.dismissal.enrollment_has_scholarship")
         end
       end
+      context "with a scholarship active today" do
+        before(:each) do
+          start_date = 3.months.ago.to_date.beginning_of_month
+          enrollment = FactoryBot.create(:enrollment, admission_date: start_date)
+          scholarship = FactoryBot.create(:scholarship, level: enrollment.level, start_date: start_date, end_date: nil)
+          FactoryBot.create(:scholarship_duration, scholarship: scholarship, enrollment: enrollment,
+                            start_date: start_date, end_date: start_date + 11.months, cancel_date: nil)
+          dismissal.enrollment = Enrollment.find(enrollment.id)
+        end
+
+        it "has error when the dismissal is today" do
+          dismissal.date = Date.current
+          expect(dismissal).to have_error(:enrollment_has_scholarship).on(:enrollment)
+        end
+
+        it "only complains about the date when it is blank" do
+          dismissal.date = nil
+          expect(dismissal).to have_error(:blank).on(:date)
+          expect(dismissal.errors[:enrollment]).to be_empty
+        end
+      end
       # A regra de credenciamento da matrícula desligada depende da data do
       # desligamento, e gravá-lo pela tela de Desligamentos não passa pela
       # validação da matrícula: sem esta, ela ficava inválida e só acusava na
@@ -62,9 +83,9 @@ RSpec.describe Dismissal, type: :model do
       # controle é o mesmo desligamento num mês credenciado.
       context "with the advisor accreditation rule" do
         let(:level) { FactoryBot.create(:level) }
+        let(:professor) { FactoryBot.create(:professor) }
 
         before(:each) do
-          professor = FactoryBot.create(:professor)
           FactoryBot.create(:advisement_authorization, professor: professor, level: level,
                             start_date: Date.new(2019, 1, 1), end_date: Date.new(2020, 12, 31))
           FactoryBot.create(:advisement_authorization, professor: professor, level: level,
@@ -90,6 +111,41 @@ RSpec.describe Dismissal, type: :model do
           CustomVariable.create!(variable: :enable_advisor_accreditation_validation, value: "no")
           dismissal.date = Date.new(2021, 6, 1)
           expect(dismissal).to be_valid
+        end
+
+        # O desligamento só guarda mês e ano, e a tela o grava no dia 1.
+        it "is valid when the accreditation starts in the middle of the dismissal month" do
+          AdvisementAuthorization.find_by!(start_date: Date.new(2022, 1, 1)).update!(start_date: Date.new(2022, 1, 15))
+          dismissal.date = Date.new(2022, 1, 1)
+          expect(dismissal).to be_valid
+        end
+
+        # O formulário da matrícula valida o desligamento com a orientação que
+        # o subformulário marcou para remover ainda na associação.
+        it "is not valid when the only accredited advisor is marked for removal" do
+          FactoryBot.create(:advisement, enrollment: Enrollment.find(dismissal.enrollment.id),
+                            professor: FactoryBot.create(:professor), main_advisor: false)
+          dismissal.date = Date.new(2020, 6, 1)
+          expect(dismissal).to be_valid
+          dismissal.enrollment.advisements.find { |a| a.professor == professor }.mark_for_destruction
+          expect(dismissal).to have_error(:no_advisor_with_level).on(:enrollment)
+        end
+
+        # Falta a data ou o nível, e é isso que o usuário tem de saber: sem
+        # eles não há mês nem nível em que cobrar o credenciamento.
+        it "only complains about the date when it is blank and no advisor is accredited today" do
+          AdvisementAuthorization.find_by!(start_date: Date.new(2022, 1, 1)).update!(end_date: Date.new(2022, 12, 31))
+          dismissal.date = Date.current
+          expect(dismissal).to have_error(:no_advisor_with_level).on(:enrollment)
+          dismissal.date = nil
+          expect(dismissal).to have_error(:blank).on(:date)
+          expect(dismissal.errors[:enrollment]).to be_empty
+        end
+
+        it "does not complain about the accreditation when the enrollment has no level" do
+          dismissal.enrollment.level = nil
+          dismissal.date = Date.new(2020, 6, 1)
+          expect(dismissal).to have(0).errors_on(:enrollment)
         end
       end
     end
