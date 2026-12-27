@@ -324,6 +324,26 @@ tela, ou replique o caminho dela por inteiro.
 
 Ao mexer nesses pontos, valide em homologação — verde local não basta.
 
+## Migrations
+
+**Migration nova não usa model da aplicação.** Ela roda com o código do
+checkout em que a atualização acontece, não com o da época em que foi escrita:
+o model que ela citar pode ter perdido a coluna, ganhado validação ou callback,
+ou depender de tabela que uma migration posterior da mesma versão ainda vai
+criar.
+
+- O dado de que a mudança de estrutura depende (mover de coluna, normalizar
+  valor, preparar para restrição) vai na migration em SQL, que tem de valer em
+  SQLite e em MariaDB.
+- Quando o Ruby ajudar, a classe é declarada na própria migration, herda direto
+  de `ActiveRecord::Base` e só aponta a tabela, como em
+  `db/migrate/20261025120000_change_affiliation_dates_to_date.rb`.
+- O que a migration grava não passa por validação, callback nem PaperTrail. O
+  que precisa de regra do model não é assunto de migration: roda depois de
+  todas elas, como tarefa de dados.
+
+Dezenas de migrations antigas usam model; não as tome por modelo.
+
 ## Monkey-patches
 
 `config/initializers/` mistura configuração comum com correções que dependem de
