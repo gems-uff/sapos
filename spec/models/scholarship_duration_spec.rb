@@ -112,6 +112,29 @@ RSpec.describe ScholarshipDuration, type: :model do
         end
       end
     end
+    describe "boundaries of the scholarship" do
+      it "refuses a cancel date after the scholarship end date even when it is before the end date" do
+        scholarship_duration.end_date = end_date + 3.months
+        scholarship_duration.cancel_date = end_date + 2.months
+        expect(scholarship_duration).to have_error(:cancel_date_after_scholarship_end_date).on :cancel_date
+      end
+      it "accepts any end date when the scholarship has no end date" do
+        scholarship.end_date = nil
+        scholarship_duration.end_date = end_date + 10.years
+        expect(scholarship_duration).to be_valid
+      end
+      it "accepts any cancel date up to the end date when the scholarship has no end date" do
+        scholarship.end_date = nil
+        scholarship_duration.end_date = end_date + 10.years
+        scholarship_duration.cancel_date = end_date + 9.years
+        expect(scholarship_duration).to be_valid
+      end
+      # O formulário da bolsa valida as alocações junto com ela.
+      it "does not complain about the start date when the scholarship start date is blank" do
+        scholarship.start_date = nil
+        expect(scholarship_duration).to have(0).errors_on :start_date
+      end
+    end
     describe "if_scholarship_is_not_with_another_student" do
       context "should return the expected error when" do
         it "has an old scholarship that ends after the new scholarship starts" do
@@ -224,6 +247,16 @@ RSpec.describe ScholarshipDuration, type: :model do
         expect(scholarship_duration.to_label).to eql("#{I18n.localize(start_date, format: :monthyear)} - "\
                                                      "#{I18n.localize(end_date, format: :monthyear)}")
       end
+      it "shows only the start when there is no end date" do
+        scholarship_duration.start_date = start_date
+        scholarship_duration.end_date = nil
+        expect(scholarship_duration.to_label).to eq(I18n.localize(start_date, format: :monthyear))
+      end
+      it "is empty when there are no dates" do
+        scholarship_duration.start_date = nil
+        scholarship_duration.end_date = nil
+        expect(scholarship_duration.to_label).to eq("")
+      end
     end
     describe "warning_message" do
       it "should return nil when everything is alright" do
@@ -251,6 +284,40 @@ RSpec.describe ScholarshipDuration, type: :model do
         expect(scholarship_duration.warning_message).to eq(
           I18n.t("activerecord.errors.models.scholarship_duration.unfinished_scholarship")
         )
+      end
+    end
+    describe "warning about an unfinished allocation" do
+      let(:warning) { I18n.t("activerecord.errors.models.scholarship_duration.unfinished_scholarship") }
+
+      # Alocação sem data de encerramento, de outro aluno, na bolsa dada.
+      def open_allocation(of:, from:, to:)
+        FactoryBot.create(
+          :scholarship_duration, enrollment: FactoryBot.create(:enrollment, level: of.level),
+                                 scholarship: of, start_date: from, end_date: to
+        )
+      end
+
+      it "ignores the allocation that starts later" do
+        open_allocation(of: scholarship, from: end_date - 1.month, to: end_date)
+        scholarship_duration.end_date = end_date - 3.months
+        expect(scholarship_duration.warning_message).to be_nil
+      end
+      it "ignores the allocation of another scholarship" do
+        scholarship.save!
+        other_scholarship = FactoryBot.create(:scholarship, start_date: start_date, end_date: end_date, level: level)
+        open_allocation(of: other_scholarship, from: start_date, to: end_date)
+        scholarship_duration.start_date = start_date + 1.month
+        expect(scholarship_duration.warning_message).to be_nil
+      end
+      it "ignores the allocation itself once it is saved" do
+        scholarship_duration.save!
+        expect(scholarship_duration.warning_message).to be_nil
+      end
+      it "warns about the previous allocation once the new one is saved" do
+        open_allocation(of: scholarship, from: start_date, to: start_date + 1.month)
+        scholarship_duration.start_date = start_date + 3.months
+        scholarship_duration.save!
+        expect(scholarship_duration.warning_message).to eq(warning)
       end
     end
     describe "last_date" do
@@ -317,6 +384,64 @@ RSpec.describe ScholarshipDuration, type: :model do
         expected = (Date.new(2020, 1, 1) + 47.months).end_of_month
         expect(scholarship_duration.end_date).to eq(expected)
       end
+
+      context "with the student admitted in January 2020 and the scholarship until December 2030" do
+        before(:each) do
+          enrollment.admission_date = Date.new(2020, 1, 1)
+          scholarship.end_date = Date.new(2030, 12, 31)
+          scholarship_duration.end_date = nil
+        end
+
+        it "uses the scholarship end date when it comes before the end of the course" do
+          scholarship.end_date = Date.new(2021, 6, 30)
+          scholarship_duration.update_end_date
+          expect(scholarship_duration.end_date).to eq(Date.new(2021, 6, 30))
+        end
+        it "uses the end of the course when the scholarship has no end date" do
+          scholarship.end_date = nil
+          scholarship_duration.update_end_date
+          expect(scholarship_duration.end_date).to eq(Date.new(2023, 12, 31))
+        end
+        it "uses the scholarship end date when the enrollment has no level yet" do
+          enrollment.level = nil
+          scholarship_duration.update_end_date
+          expect(scholarship_duration.end_date).to eq(Date.new(2030, 12, 31))
+        end
+        it "uses the scholarship end date when the level has no default duration" do
+          level.default_duration = 0
+          scholarship_duration.update_end_date
+          expect(scholarship_duration.end_date).to eq(Date.new(2030, 12, 31))
+        end
+        it "counts the admission month in a course of two months" do
+          level.default_duration = 2
+          scholarship_duration.update_end_date
+          expect(scholarship_duration.end_date).to eq(Date.new(2020, 2, 29))
+        end
+      end
+    end
+
+    # O formulário de alocação nova abre com estas datas.
+    describe "initial dates of the form" do
+      include ActiveSupport::Testing::TimeHelpers
+
+      it "suggests the first day of next month when there is no start date" do
+        travel_to(Time.zone.local(2024, 12, 17, 10)) do
+          scholarship_duration.start_date = nil
+          scholarship_duration.init
+          expect(scholarship_duration.start_date).to eq(Date.new(2025, 1, 1))
+        end
+      end
+      it "keeps the given start date" do
+        scholarship_duration.start_date = Date.new(2024, 3, 1)
+        scholarship_duration.init
+        expect(scholarship_duration.start_date).to eq(Date.new(2024, 3, 1))
+      end
+      it "suggests the end date" do
+        enrollment.admission_date = Date.new(2020, 1, 1)
+        scholarship.end_date = Date.new(2021, 6, 30)
+        scholarship_duration.init
+        expect(scholarship_duration.end_date).to eq(Date.new(2021, 6, 30))
+      end
     end
 
     describe "scholarship_level_equals_enrollment_level" do
@@ -359,6 +484,15 @@ RSpec.describe ScholarshipDuration, type: :model do
         scholarship_duration.end_date = end_date + 2.months
         scholarship_duration.cancel_date = end_date + 1.month
         expect(scholarship_duration.active?(date: end_date.end_of_month)).to eq(true)
+      end
+      it "is active until the last day of the end month" do
+        scholarship_duration.cancel_date = nil
+        expect(scholarship_duration.active?(date: end_date.end_of_month)).to eq(true)
+        expect(scholarship_duration.active?(date: end_date.end_of_month + 1.day)).to eq(false)
+      end
+      it "is active during the whole last day, when asked with a time" do
+        scholarship_duration.cancel_date = nil
+        expect(scholarship_duration.active?(date: end_date.end_of_month.in_time_zone + 10.hours)).to eq(true)
       end
     end
   end
