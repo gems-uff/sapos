@@ -15,6 +15,18 @@ RSpec.describe Admissions::AdmissionApplication, "cópia para o aluno e envio de
     Rack::Test::UploadedFile.new(Rails.root.join("spec/fixtures/user.png"), "image/png")
   end
 
+  def pdf
+    { base64_contents: Base64.strict_encode64("%PDF-1.4\n"), filename: "documento.pdf" }
+  end
+
+  # De um arquivo em disco, como o navegador manda: o de zero byte vindo de um
+  # StringIO nem é guardado na candidatura.
+  def zero_byte(name, content_type)
+    Tempfile.create("envio") do |source|
+      Rack::Test::UploadedFile.new(source.path, content_type, true, original_filename: name.dup)
+    end
+  end
+
   describe "#update_student" do
     before(:each) do
       @template = create_admission_template("Inscrição", {
@@ -155,6 +167,99 @@ RSpec.describe Admissions::AdmissionApplication, "cópia para o aluno e envio de
       application.update_student(student, only_photo: true)
       expect(student.photo.file).to be_present
       expect(student.obs).to be_nil
+    end
+
+    # O campo do formulário aceita PDF; a foto do aluno, não (ProfileUploader).
+    context "com arquivo que a foto do aluno não aceita" do
+      before(:each) do
+        @application = create_application(@process, fields: { "nome" => "Ana Maria", "foto" => { file: pdf } })
+        @com_foto = create_application(@process, fields: { "foto" => { file: png } })
+        @student = FactoryBot.create(:student)
+      end
+
+      it "não o copia, anota o motivo e copia os outros campos" do
+        @application.update_student(@student)
+        @student.save!
+
+        @student.reload
+        expect(@student.photo_before_type_cast).to be_nil
+        expect(@student.name).to eq("Ana Maria")
+        expect(@student.obs).to include(
+          "foto/Foto da candidatura não copiada: Foto não aceita arquivos com a extensão \"pdf\""
+        )
+      end
+
+      it "mantém a foto que o aluno já tem, sem anotar troca" do
+        @com_foto.update_student(@student, only_photo: true)
+        @student.save!
+        photo = @student.reload.photo_before_type_cast
+        expect(photo).to be_present
+
+        @application.update_student(@student)
+        @student.save!
+
+        expect(@student.reload.photo_before_type_cast).to eq(photo)
+        expect(@student.obs).to include("Foto da candidatura não copiada")
+        expect(@student.obs).not_to include("Foto alterada")
+      end
+
+      it "mantém a foto que o aluno já tem também quando o arquivo tem zero byte" do
+        @com_foto.update_student(@student, only_photo: true)
+        @student.save!
+        photo = @student.reload.photo_before_type_cast
+        empty = create_application(@process, fields: { "foto" => { file: zero_byte("vazio.pdf", "application/pdf") } })
+        expect(empty.fields_hash["foto"].file.identifier).to end_with(".pdf")
+
+        empty.update_student(@student)
+        @student.save!
+
+        expect(@student.reload.photo_before_type_cast).to eq(photo)
+        expect(@student.obs).to include(
+          "foto/Foto da candidatura não copiada: Foto não aceita arquivos com a extensão \"pdf\""
+        )
+        expect(@student.obs).not_to include("Foto alterada")
+      end
+
+      it "recusa, sem derrubar a cópia, o arquivo guardado sem nome" do
+        CarrierWave::Storage::ActiveRecord::ActiveRecordFile
+          .find_by!(medium_hash: @com_foto.fields_hash["foto"].file.identifier)
+          .update_column(:original_filename, nil)
+
+        @com_foto.reload.update_student(@student)
+        @student.save!
+
+        expect(@student.reload.photo_before_type_cast).to be_nil
+        expect(@student.obs).to include("foto/Foto da candidatura não copiada: Foto não aceita arquivos com a extensão")
+      end
+
+      it "com only_photo também não o copia" do
+        @application.update_student(@student, only_photo: true)
+        @student.save!
+        expect(@student.reload.photo_before_type_cast).to be_nil
+      end
+    end
+
+    # A conferência copia o arquivo para uma pasta temporária e para o cache do
+    # CarrierWave; a pasta raiz do cache é de todos os envios e fica.
+    it "não deixa rastro da foto conferida, aceita ou recusada" do
+      stored = CarrierWave::Storage::ActiveRecord::ActiveRecordFile
+      applications = [png, pdf, zero_byte("vazio.pdf", "application/pdf"), zero_byte("vazio.png", "image/png")].map do |file|
+        create_application(@process, fields: { "foto" => { file: } })
+      end
+
+      Dir.mktmpdir do |directory|
+        cache = FileUtils.mkdir(File.join(directory, "cache")).first
+        temporary = FileUtils.mkdir(File.join(directory, "tmp")).first
+        allow_any_instance_of(ProfileUploader).to receive(:cache_dir).and_return(cache)
+        allow(Dir).to receive(:tmpdir).and_return(temporary)
+
+        applications.each do |application|
+          expect { application.update_student(Student.new) }.not_to change(stored, :count)
+          expect(Dir.exist?(cache)).to be(true)
+          expect(Dir.children(cache)).to be_empty
+          expect(Dir.children(temporary)).to be_empty
+        end
+      end
     end
 
     it "com only_photo ignora todo o resto" do

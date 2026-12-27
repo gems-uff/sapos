@@ -608,6 +608,13 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
       sync_email = false if student_field == "email"
       if student_field == "photo"
         if filled_field.file.present? && filled_field.file.file.present?
+          # O campo do formulario aceita mais formatos que a foto do aluno.
+          refusal = student.photo.refusal_reason(filled_field.file.file)
+          if refusal
+            update_log << "#{form_field.name}/Foto da candidatura não copiada: " \
+              "#{Student.record_i18n_attr("photo")} #{refusal}"
+            next
+          end
           if student.photo.file.present? && filled_field.file.identifier != student.photo.identifier
             old_url = Rails.application.routes.url_helpers.download_path(
               student.photo.medium_hash,
