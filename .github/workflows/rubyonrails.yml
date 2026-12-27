@@ -282,11 +282,11 @@ jobs:
 
       # O mapa de cobertura por exemplo (secao `contexts` do coverage.json) que o
       # mutant le com `--selection context_map`; o `test-summary` o junta e
-      # publica. Para gravar so na main, troque o `if` por
-      # `github.ref == 'refs/heads/main'`. Vai pelo GITHUB_ENV porque o
-      # spec/rails_helper.rb liga a gravacao pela presenca da variavel, ate vazia.
+      # publica. So na main: e o unico mapa que se baixa, e a gravacao custa
+      # tempo de suite. Vai pelo GITHUB_ENV porque o spec/rails_helper.rb liga a
+      # gravacao pela presenca da variavel, ate vazia.
       - name: Ligar o mapa de cobertura
-        if: ${{ true }}
+        if: github.ref == 'refs/heads/main'
         run: echo "COVERAGE_TRACK_TESTS=1" >> "$GITHUB_ENV"
 
       # Audit e Lint moram no job `checks`, acima: aqui só a suíte, para que um
