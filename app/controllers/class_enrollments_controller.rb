@@ -160,7 +160,6 @@ class ClassEnrollmentsController < ApplicationController
 
   protected
     def before_update_save(record)
-      return if record.grade.nil?
       return if !record.valid?
       return if !record.should_send_email_to_professor?
       emails = [

@@ -5,11 +5,9 @@
 
 require "rails_helper"
 
-# Mudar a situação de uma inscrição avisa o professor da turma. A edição da
-# inscrição sai antes quando a nota é nula
-# (ClassEnrollmentsController#before_update_save), e a disciplina sem nota nunca
-# tem nota: por essa tela a aprovação não avisa. A edição da turma e a da
-# matrícula avisam.
+# Mudar a situação de uma inscrição avisa o professor da turma, pela tela da
+# inscrição, da turma ou da matrícula, com nota ou sem ela: a disciplina sem
+# nota nunca tem nota, e a aprovação nela também avisa.
 RSpec.describe "Aviso ao professor na aprovação em disciplina sem nota", type: :request do
   before(:each) do
     sign_in create_confirmed_user([FactoryBot.create(:role_administrador)], "adm.sem.nota@ic.uff.br", "Adm")
@@ -37,8 +35,17 @@ RSpec.describe "Aviso ao professor na aprovação em disciplina sem nota", type:
     { record: { class_enrollments: { @inscricao.id.to_s => campos.merge(id: @inscricao.id) } } }
   end
 
+  def ao_professor
+    @enviados.select { |mensagem| mensagem[:to] == "prof.sem.nota@ic.uff.br" }
+  end
+
   def avisos_ao_professor
-    @enviados.count { |mensagem| mensagem[:to] == "prof.sem.nota@ic.uff.br" }
+    ao_professor.size
+  end
+
+  # As linhas do aviso com o que mudou, sem o espaço que sobra depois do rótulo.
+  def linhas_do_aviso
+    ao_professor.sole[:body].lines.map(&:strip).select { |linha| linha.start_with?("-") }
   end
 
   describe "disciplina sem nota" do
@@ -62,10 +69,15 @@ RSpec.describe "Aviso ao professor na aprovação em disciplina sem nota", type:
       expect(avisos_ao_professor).to eq(0)
     end
 
-    it "avisa quando a aprovação vem da tela da inscrição", pending: "issue #828" do
+    it "avisa quando a aprovação vem da tela da inscrição" do
       pela_inscricao(situation: ClassEnrollment::APPROVED)
       expect(@inscricao.reload.situation).to eq(ClassEnrollment::APPROVED)
       expect(avisos_ao_professor).to eq(1)
+    end
+
+    it "deixa a nota em branco no texto do aviso" do
+      pela_inscricao(situation: ClassEnrollment::APPROVED)
+      expect(linhas_do_aviso).to eq(["-Situação: Aprovado*", "-Nota:", "-Reprovado por falta: Não"])
     end
   end
 
@@ -74,5 +86,21 @@ RSpec.describe "Aviso ao professor na aprovação em disciplina sem nota", type:
     pela_inscricao(situation: ClassEnrollment::APPROVED, grade: "9.0")
     expect(@inscricao.reload.grade).to eq(90)
     expect(avisos_ao_professor).to eq(1)
+  end
+
+  it "a tela da inscrição avisa quando a nota lançada é apagada" do
+    inscrever(com_nota: true)
+    pela_inscricao(situation: ClassEnrollment::APPROVED, grade: "9.0")
+    @enviados.clear
+    pela_inscricao(situation: ClassEnrollment::REGISTERED, grade: "")
+    expect(@inscricao.reload).to have_attributes(situation: ClassEnrollment::REGISTERED, grade: nil)
+    expect(linhas_do_aviso).to eq(["-Situação: Incompleto*", "-Nota: *", "-Reprovado por falta: Não"])
+  end
+
+  it "a tela da inscrição não avisa quando a gravação é recusada" do
+    inscrever(com_nota: true)
+    pela_inscricao(situation: ClassEnrollment::APPROVED, grade: "")
+    expect(@inscricao.reload.situation).to eq(ClassEnrollment::REGISTERED)
+    expect(avisos_ao_professor).to eq(0)
   end
 end
