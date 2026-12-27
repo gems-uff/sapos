@@ -12,11 +12,22 @@ class ActiveRecordAttributesDrop < Liquid::Drop
     self.class.define_attribute_methods(record)
   end
 
+  # Colunas que o modelo de e-mail não alcança: rendem vazio, como um nome que
+  # não existe. O modelo é editado na tela e escolhe o próprio destinatário, e
+  # o corpo enviado fica no NotificationLog: segredo não pode chegar a ele.
+  def self.hide_attributes(*attr_names)
+    @hidden_attributes = attr_names.map(&:to_s).freeze
+  end
+
+  def self.hidden_attributes
+    @hidden_attributes || []
+  end
+
   def self.define_attribute_methods(record)
     klass = record.class
     return if @@defined_attributes[klass]
     @@defined_attributes[klass] = []
-    record.attributes.keys.each do |attr_name|
+    (record.attributes.keys - hidden_attributes).each do |attr_name|
       @@defined_attributes[klass].push(attr_name)
       define_method(attr_name) do
         @record.public_send(attr_name)
