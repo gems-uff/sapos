@@ -395,5 +395,47 @@ module AbilityDataset
       FactoryBot.create(:enrollment_hold, enrollment: @enr_a_aberta, year: current.year + 1, semester: 1),
       "trancamento"
     )
+
+    # Informativos. A consulta é executada ao validar, e em MariaDB por um
+    # cliente próprio, que não enxerga o que este conjunto ainda não commitou:
+    # o SQL devolve uma linha fixa, igual nos dois bancos, para a declaração
+    # ter o que imprimir. A notificação é manual, que a rotina de envio ignora.
+    # O documento tem arquivo, para as rotas de download terem o que entregar.
+    consulta = label(
+      Query.create!(name: "consulta", sql: "SELECT 1 AS id, 'nome' AS name"), "consulta"
+    )
+    label(
+      QueryParam.create!(query: consulta, name: "parametro", value_type: "String", default_value: "parametro"),
+      "parametro"
+    )
+    label(
+      Assertion.create!(
+        name: "declaracao", query: consulta, assertion_template: "declaracao", student_can_generate: false
+      ),
+      "declaracao"
+    )
+    notificacao = label(
+      Notification.create!(
+        title: "notificacao", query: consulta, frequency: Notification::MANUAL,
+        to_template: "destinatario@matriz.test", subject_template: "assunto", body_template: "corpo"
+      ),
+      "notificacao"
+    )
+    label(
+      NotificationLog.create!(
+        notification: notificacao, to: "destinatario@matriz.test", subject: "assunto", body: "corpo"
+      ),
+      "log"
+    )
+    arquivo = CarrierWave::Storage::ActiveRecord::ActiveRecordFile.create!(
+      original_filename: "documento.pdf", content_type: "application/pdf",
+      binary: "documento", medium_hash: Digest::MD5.hexdigest("documento")
+    )
+    label(
+      FactoryBot.create(
+        :report, user: @users[:administrador], file_name: "documento.pdf", carrierwave_file: arquivo
+      ),
+      "documento"
+    )
   end
 end

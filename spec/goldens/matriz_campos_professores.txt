@@ -96,6 +96,8 @@
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: end_date institution professor show start_date | não edita
 == allocations | alocacao
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: course_class day end_time room show start_time | não edita
+== assertions | declaracao
+  professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: não lê
 == class_enrollment_requests | cer_a_efetivada
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: (não abre) | não edita
 == class_enrollment_requests | cer_a_solicitada
@@ -182,6 +184,10 @@
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: advisement_authorizations course_name default_duration name short_name_showed_in_list_header show show_advisements_points_in_list | não edita
 == majors | curso_formacao
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: institution level name show students | não edita
+== notification_logs | log
+  professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: não lê
+== notifications | notificacao
+  professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: não lê
 == paper_professors | pp_a
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre): ficha: paper professor show | formulário edita: paper professor | grava: professor | recusa: created_at id paper paper_id professor_id | em linha grava: (nada) | em linha recusa: created_at id paper paper_id professor professor_id | sem teste: updated_at versions
   professor sem professor vinculado: ficha: paper professor show | não edita
@@ -211,6 +217,12 @@
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: academic_title_country academic_title_date academic_title_institution academic_title_level address advisement_authorizations advisements_with_points birthdate civil_status cpf email enrollment_number identity_expedition_date identity_issuing_body identity_number institutions name neighborhood obs research_areas research_lines scholarships sex show siape telephone1 telephone2 zip_code | não edita
 == professors | prof_c
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: academic_title_country academic_title_date academic_title_institution academic_title_level address advisement_authorizations advisements_with_points birthdate civil_status cpf email enrollment_number identity_expedition_date identity_issuing_body identity_number institutions name neighborhood obs research_areas research_lines scholarships sex show siape telephone1 telephone2 zip_code | não edita
+== queries | consulta
+  professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: não lê
+== query_params | parametro
+  professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: não lê
+== reports | documento
+  professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: não lê
 == research_areas | area
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: available code name professor_research_areas research_lines show | não edita
 == research_lines | linha
