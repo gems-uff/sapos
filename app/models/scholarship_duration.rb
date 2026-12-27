@@ -204,11 +204,18 @@ class ScholarshipDuration < ApplicationRecord
     self.end_date != self.cancel_date
   end
 
+  # Datas de mês e ano valem pelo mês inteiro: o início como o dia 1, o fim como
+  # o último dia. O mês do encerramento ainda é mês de bolsa.
   def active?(options = {})
     date = options[:date].nil? ? Date.current : options[:date].to_date
-    return false if date < self.start_date
-    return self.end_date.end_of_month >= date if self.cancel_date.nil?
-    (self.cancel_date - 1.month).end_of_month >= date
+    date >= start_date.beginning_of_month && date <= last_date
+  end
+
+  # Já começou no mês de +date+ e ainda não termina nele. A alocação que termina
+  # nesse mês, ou que só começa depois, não conta.
+  def continues_after_month_of?(date)
+    end_of_month = date.end_of_month
+    start_date <= end_of_month && last_date > end_of_month
   end
 
   def update_end_and_cancel_dates

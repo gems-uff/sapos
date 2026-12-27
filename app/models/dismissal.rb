@@ -35,10 +35,12 @@ class Dismissal < ApplicationRecord
   def if_enrollment_has_not_scholarship
     return if enrollment.blank?
     return if date.blank?
-    any_active_scholarship = enrollment.scholarship_durations.any? do |sd|
-      sd.active?(date: date)
+    # A bolsa que termina no mês do desligamento não impede, com ou sem Data de
+    # Encerramento: só a que vai além dele.
+    any_continuing_scholarship = enrollment.scholarship_durations.any? do |sd|
+      sd.continues_after_month_of?(date)
     end
-    if any_active_scholarship
+    if any_continuing_scholarship
       errors.add(:enrollment, :enrollment_has_scholarship)
     end
   end

@@ -92,7 +92,7 @@ RSpec.describe "Desligamento pela edição da matrícula", type: :feature, js: t
       expect(enrollment.reload.dismissal.date).to eq(Date.current.beginning_of_month)
     end
 
-    it "recusa com o motivo quando a matrícula tem bolsa ativa na data" do
+    it "recusa com o motivo quando a bolsa da matrícula continua depois do mês" do
       create_active_scholarship
       open_enrollment_edit
       fill_dismissal_subform(date: Date.current, reason: dismissal_reason.name)
@@ -100,7 +100,7 @@ RSpec.describe "Desligamento pela edição da matrícula", type: :feature, js: t
 
       expect(page).to have_css(
         ".as_form .errorExplanation",
-        text: "possui uma bolsa ativa na data de desligamento"
+        text: "possui uma bolsa que continua depois do mês do desligamento"
       )
       expect(Dismissal.where(enrollment: enrollment)).to be_empty
     end
@@ -156,7 +156,7 @@ RSpec.describe "Desligamento pela edição da matrícula", type: :feature, js: t
       expect(Dismissal.where(enrollment: enrollment)).to be_empty
     end
 
-    it "recusa com o motivo quando a matrícula tem bolsa ativa na data" do
+    it "recusa com o motivo quando a bolsa da matrícula continua depois do mês" do
       create_active_scholarship
       open_dismissal_create
       within("#as_dismissals-create--form") do
@@ -167,7 +167,7 @@ RSpec.describe "Desligamento pela edição da matrícula", type: :feature, js: t
 
       expect(page).to have_css(
         ".as_form .errorExplanation",
-        text: "possui uma bolsa ativa na data de desligamento"
+        text: "possui uma bolsa que continua depois do mês do desligamento"
       )
       expect(Dismissal.where(enrollment: enrollment)).to be_empty
     end

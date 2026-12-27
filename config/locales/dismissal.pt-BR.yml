@@ -15,7 +15,7 @@ pt-BR:
       models:
         dismissal:
           date_before_enrollment_admission_date: "anterior a Data de Admissão"
-          enrollment_has_scholarship: "possui uma bolsa ativa na data de desligamento"
+          enrollment_has_scholarship: "possui uma bolsa que continua depois do mês do desligamento"
           no_advisor_with_level: "não tem orientador com credenciamento vigente no nível no mês do desligamento"
           attributes:
             date:

@@ -7,14 +7,14 @@ require "rails_helper"
 
 # Datas de mês e ano valem pelo mês inteiro: a bolsa está ativa do dia 1 do mês
 # de início ao último dia do mês do seu fim, que é o encerramento, se houver, ou
-# a data limite. As duas validações de sobreposição
+# a data limite. No mês do fim, ScholarshipDuration#active?, e com ele a marca
+# de bolsista na lista da turma, concorda com as duas validações de sobreposição
 # (scholarship_duration_overlap_spec.rb), a busca por bolsa disponível e os
-# filtros de bolsa ativa já tratam assim; ScholarshipDuration#active? para no mês
-# anterior ao encerramento, e com ele a marca de bolsista na lista da turma.
+# filtros de bolsa ativa.
 #
-# O desligamento só é recusado quando a bolsa vai além do mês dele. O controle
-# do mês do encerramento protege o que já é aceito: a validação consulta
-# active? no dia 1 do mês, e corrigir só active? passaria a recusá-lo.
+# O desligamento só é recusado quando a bolsa vai além do mês dele. A bolsa que
+# termina no mês do desligamento está ativa nesse mês e não o impede: por isso a
+# validação não pergunta a active?.
 RSpec.describe "Mês do fim da bolsa", type: :request do
   include ActiveSupport::Testing::TimeHelpers
 
@@ -59,7 +59,7 @@ RSpec.describe "Mês do fim da bolsa", type: :request do
     end
 
     [1, 15, 31].each do |dia|
-      it "está ativa em #{dia} de maio", pending: "issue #831" do
+      it "está ativa em #{dia} de maio" do
         expect(@alocacao.active?(date: Date.new(2026, 5, dia))).to be(true)
       end
     end
@@ -68,7 +68,7 @@ RSpec.describe "Mês do fim da bolsa", type: :request do
   describe "a alocação encerrada no próprio mês do fim" do
     before(:each) { alocar(encerramento: Date.new(2026, 6, 1)) }
 
-    it "está ativa no último mês", pending: "issue #831" do
+    it "está ativa no último mês" do
       expect(@alocacao.active?(date: Date.new(2026, 6, 15))).to be(true)
     end
   end
@@ -95,7 +95,7 @@ RSpec.describe "Mês do fim da bolsa", type: :request do
       expect(texto.include?("Aluna Bolsista *")).to be(false)
     end
 
-    it "marca o aluno da alocação encerrada em maio", pending: "issue #831" do
+    it "marca o aluno da alocação encerrada em maio" do
       alocar(encerramento: Date.new(2026, 5, 1))
       expect(resumo_da_turma.include?("Aluna Bolsista *")).to be(true)
     end
@@ -115,8 +115,7 @@ RSpec.describe "Mês do fim da bolsa", type: :request do
       response.body.include?(recusa) ? :recusado_pela_bolsa : :outro_desfecho
     end
 
-    it "é aceito no mês em que a bolsa termina no prazo, sem encerramento",
-      pending: "issue #831" do
+    it "é aceito no mês em que a bolsa termina no prazo, sem encerramento" do
       alocar
       expect(desligar(6)).to eq(:aceito)
     end

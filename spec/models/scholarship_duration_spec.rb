@@ -469,10 +469,13 @@ RSpec.describe ScholarshipDuration, type: :model do
         scholarship_duration.cancel_date = nil
         expect(scholarship_duration.active?(date: end_date + 4.months)).to eq(false)
       end
-      it "should return false if date is in the month of cancel_date" do
+      it "should return true if date is in the month of cancel_date" do
         scholarship_duration.end_date = end_date + 2.months
-        scholarship_duration.cancel_date = end_date + 2.months
-        expect(scholarship_duration.active?(date: scholarship_duration.cancel_date - 1.day)).to eq(false)
+        scholarship_duration.cancel_date = end_date + 1.month
+        cancel_month = scholarship_duration.cancel_date.all_month
+        expect(scholarship_duration.active?(date: cancel_month.first)).to eq(true)
+        expect(scholarship_duration.active?(date: cancel_month.last)).to eq(true)
+        expect(scholarship_duration.active?(date: cancel_month.last + 1.day)).to eq(false)
       end
       it "should return false if date < start_date" do
         scholarship_duration.start_date = end_date
@@ -493,6 +496,46 @@ RSpec.describe ScholarshipDuration, type: :model do
       it "is active during the whole last day, when asked with a time" do
         scholarship_duration.cancel_date = nil
         expect(scholarship_duration.active?(date: end_date.end_of_month.in_time_zone + 10.hours)).to eq(true)
+      end
+      it "is active since the first day of the start month" do
+        first_day = start_date.beginning_of_month
+        expect(scholarship_duration.active?(date: first_day)).to eq(true)
+        expect(scholarship_duration.active?(date: first_day - 1.day)).to eq(false)
+      end
+      it "asks about today when no date is given" do
+        expect(scholarship_duration.active?).to eq(true)
+        scholarship_duration.end_date = 1.month.ago.to_date
+        expect(scholarship_duration.active?).to eq(false)
+      end
+    end
+    # O início é gravado no dia 1 e o fim no último dia do mês; aqui as datas
+    # caem no meio do mês, e o resultado é o mesmo em qualquer dia dele.
+    describe "continues_after_month_of?" do
+      def answers(month)
+        [month.beginning_of_month, month.end_of_month].map do |day|
+          scholarship_duration.continues_after_month_of?(day)
+        end
+      end
+
+      it "is false before the start month" do
+        expect(answers(start_date - 1.month)).to eq([false, false])
+      end
+      it "is true from the start month to the month before the end" do
+        expect(answers(start_date)).to eq([true, true])
+        expect(answers(end_date - 1.month)).to eq([true, true])
+      end
+      it "counts the start month even when the start is its last day" do
+        scholarship_duration.start_date = start_date.end_of_month
+        expect(answers(start_date)).to eq([true, true])
+      end
+      it "is false in the end month and after it" do
+        expect(answers(end_date)).to eq([false, false])
+        expect(answers(end_date + 1.month)).to eq([false, false])
+      end
+      it "takes the cancel month as the end, when there is one" do
+        scholarship_duration.cancel_date = end_date - 2.months
+        expect(answers(end_date - 3.months)).to eq([true, true])
+        expect(answers(end_date - 2.months)).to eq([false, false])
       end
     end
   end
