@@ -45,14 +45,19 @@
             <%= render partial: 'admissions/filled_form/edit/letter_requests', locals: { f: letter, can_edit_email: } %>
           <% end %>
         </div>
-        <div class="links">
-          <%= link_to_add_association (t "admissions.apply.edit.letter.add"),
-              form, :letter_requests, partial: 'admissions/filled_form/edit/letter_requests',
-              render_options: { locals: { } },
-              'data-association-insertion-method' => 'append',
-              'data-association-insertion-node' => '#letters',
-              class: 'add-letter' %>
-        </div>
+        <%# Quem nao troca o e-mail do pedido tambem nao acrescenta outro. %>
+        <% if can_edit_email %>
+          <div class="links">
+            <%= link_to_add_association (t "admissions.apply.edit.letter.add"),
+                form, :letter_requests, partial: 'admissions/filled_form/edit/letter_requests',
+                render_options: { locals: { } },
+                'data-association-insertion-method' => 'append',
+                'data-association-insertion-node' => '#letters',
+                class: 'add-letter' %>
+          </div>
+        <% else %>
+          <p class="letter-list-locked"><%= t("admissions.apply.edit.letter.list_locked") %></p>
+        <% end %>
       <% end %>
     </li>
   <% end %>

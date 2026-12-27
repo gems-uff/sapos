@@ -33,9 +33,12 @@
       <dd><%= f.text_field :telephone %></dd>
     </dl>
   </li>
-  <li class="form-element remove-letter">
-    <%= link_to_remove_association (t "admissions.apply.edit.letter.remove"), f %>
-  </li>
+  <%# Quem nao troca o e-mail tambem nao remove o pedido (AdmissionApplication#assign_form). %>
+  <% if !locked_email %>
+    <li class="form-element remove-letter">
+      <%= link_to_remove_association (t "admissions.apply.edit.letter.remove"), f %>
+    </li>
+  <% end %>
   <li class="form-element">
     <br/>
   </li>

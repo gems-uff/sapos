@@ -10,7 +10,6 @@
   visible = true # current_phase.nil? ? true : current_phase.can_edit_candidate
   subid = "as_admissions__admission_applications-#{record.id}-edit-div"
   record.filled_form.prepare_missing_fields
-  record.prepare_missing_letters
   record.filled_form.sync_fields_before(record)
   show_name = admission_process.form_template.fields
     .where(sync: Admissions::FormField::SYNC_NAME).first.blank?
@@ -18,6 +17,9 @@
     .where(sync: Admissions::FormField::SYNC_EMAIL).first.blank?
 
   can_edit_override = can?(:override, record) && admission_process.staff_can_edit && @override
+  # A linha em branco da carta que falta e so de quem pode acrescentar pedido
+  # (AdmissionApplication#assign_form descarta a dos demais).
+  record.prepare_missing_letters if can_edit_override
   can_edit_main = record.can_edit_main_form?(can_edit_override:)
   students = record.students
   student_map = {

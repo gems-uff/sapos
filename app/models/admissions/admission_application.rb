@@ -460,6 +460,10 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
         params[:letter_requests_attributes] = sanitize_nested_filled_forms(
           params[:letter_requests_attributes], self.letter_requests, always_submitted:
         ) { |letter_request| can_edit_override || letter_request&.answered? }
+        if !check_candidate_permission && !can_edit_override
+          params[:letter_requests_attributes] =
+            keep_unanswered_letter_requests(params[:letter_requests_attributes])
+        end
       end
     else
       params.delete(:filled_form_attributes)
@@ -877,6 +881,18 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
   private
     def nested_entries(entries)
       Admissions::FilledForm.nested_entries(entries)
+    end
+
+    # Remover o pedido de carta e acrescentar outro da no mesmo que trocar o
+    # e-mail dele: o pedido novo recebe o link quando o candidato envia a
+    # inscricao de novo. Pela tela interna, sem a edicao total, o pedido ainda
+    # nao respondido nao sai e pedido novo nao entra; o resto do envio vale. A
+    # entrada sem id e a que o Rails le como pedido novo.
+    def keep_unanswered_letter_requests(entries)
+      entries.reject { |entry| entry[:id].blank? }.map do |entry|
+        letter_request = self.letter_requests.find { |letter| letter.id.to_s == entry[:id].to_s }
+        letter_request&.answered? ? entry : entry.except(:_destroy)
+      end
     end
 
     # A entrada dos parametros que corresponde ao objeto do formulario de fase:
