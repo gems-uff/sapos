@@ -43,6 +43,20 @@ RSpec.describe PhaseDuration, type: :model do
           phase_duration.deadline_semesters = nil
           expect(phase_duration).to have_error(:blank_deadline).on :base
         end
+
+        it "equals 0 in semesters, months and days" do
+          phase_duration.deadline_semesters = 0
+          phase_duration.deadline_months = 0
+          phase_duration.deadline_days = 0
+          expect(phase_duration).to have_error(:blank_deadline).on :base
+        end
+
+        it "is empty in semesters, months and days" do
+          phase_duration.deadline_semesters = nil
+          phase_duration.deadline_months = nil
+          phase_duration.deadline_days = nil
+          expect(phase_duration).to have_error(:blank_deadline).on :base
+        end
       end
     end
 

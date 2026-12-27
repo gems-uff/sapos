@@ -48,6 +48,64 @@ RSpec.describe PhaseDuration, "exclusao com a etapa em uso no nivel", type: :mod
     expect(@duration.send(:validate_destroy)).to be false
   end
 
+  # O uso da etapa fora do nivel, ou de outra etapa no nivel, nao e impedimento:
+  # a exclusao segue e nao acusa nada, nem na duracao nem na etapa.
+  def expect_exclusao_sem_impedimento
+    @duration.destroy
+
+    expect(@duration).to be_destroyed
+    expect(@duration.errors[:base]).to be_empty
+    expect(@phase.errors[:base]).to be_empty
+  end
+
+  it "nao acusa impedimento pela prorrogacao da etapa em outro nivel" do
+    outra_duracao = FactoryBot.create(:phase_duration, phase: @phase)
+    prorrogacao = FactoryBot.build(
+      :deferral,
+      enrollment: FactoryBot.create(:enrollment, level: outra_duracao.level),
+      deferral_type: FactoryBot.create(:deferral_type, phase: @phase)
+    )
+    # A factory poe a matricula no primeiro nivel da etapa, que aqui e o @level.
+    prorrogacao.enrollment.level = outra_duracao.level
+    prorrogacao.save!
+
+    expect_exclusao_sem_impedimento
+  end
+
+  it "nao acusa impedimento pelo tipo de prorrogacao que ninguem usou" do
+    FactoryBot.create(:deferral_type, phase: @phase)
+
+    expect_exclusao_sem_impedimento
+  end
+
+  it "nao acusa impedimento pela conclusao de outra etapa no nivel" do
+    outra_etapa = FactoryBot.create(:phase_duration, level: @level).phase
+    FactoryBot.create(:accomplishment, enrollment: @enrollment, phase: outra_etapa)
+    expect(@enrollment.reload.level).to eq(@level)
+
+    expect_exclusao_sem_impedimento
+  end
+
+  it "nao acusa impedimento pela matricula do nivel que nada concluiu" do
+    expect(@enrollment.accomplishments).to be_empty
+
+    expect_exclusao_sem_impedimento
+  end
+
+  # O banco carregado do schema nao tem chave estrangeira, e a linha pode
+  # apontar para etapa ou nivel que ja nao existe.
+  it "apaga a duracao que ficou sem a etapa" do
+    @duration.update_columns(phase_id: nil)
+
+    expect(PhaseDuration.find(@duration.id).destroy).to be_destroyed
+  end
+
+  it "apaga a duracao que ficou sem o nivel" do
+    @duration.update_columns(level_id: nil)
+
+    expect(PhaseDuration.find(@duration.id).destroy).to be_destroyed
+  end
+
   it "nao apaga quando uma matricula do nivel ja concluiu a etapa", pending: "issue #725" do
     com_conclusao
 
