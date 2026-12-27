@@ -437,5 +437,19 @@ module AbilityDataset
       ),
       "documento"
     )
+
+    # Localidades e configurações. O modelo de e-mail tem nome que nenhum envio
+    # carrega, para não virar o texto das mensagens que os specs disparam.
+    pais = label(FactoryBot.create(:country, name: "pais"), "pais")
+    estado = label(FactoryBot.create(:state, name: "estado", code: "UF", country: pais), "estado")
+    label(FactoryBot.create(:city, name: "cidade", state: estado), "cidade")
+    label(FactoryBot.create(:program_level, level: "3", start_date: 5.years.ago), "nivel_programa")
+    label(
+      EmailTemplate.create!(
+        name: "modelo_email", template_type: EmailTemplate::LIQUID,
+        to: "destinatario@matriz.test", subject: "assunto", body: "corpo"
+      ),
+      "modelo_email"
+    )
   end
 end

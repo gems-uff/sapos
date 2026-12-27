@@ -98,6 +98,8 @@
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: course_class day end_time room show start_time | não edita
 == assertions | declaracao
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: não lê
+== cities | cidade
+  professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: não lê
 == class_enrollment_requests | cer_a_efetivada
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: (não abre) | não edita
 == class_enrollment_requests | cer_a_solicitada
@@ -118,6 +120,8 @@
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: course_class created_at disapproved_by_absence enrollment grade_label grade_not_count_in_gpr justification_grade_not_count_in_gpr obs show situation | não edita
 == class_schedules | calendario
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: enrollment_end enrollment_insert enrollment_remove enrollment_start grades_deadline period_end period_start semester show year | não edita
+== countries | pais
+  professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: não lê
 == course_classes | cc_a_antiga
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor sem professor vinculado: ficha: allocations class_enrollments class_enrollments_count course enrollments name professor semester show year | não edita
   professor (nota em todo semestre): ficha: allocations class_enrollments class_enrollments_count course enrollments name professor semester show year | formulário edita: (nada) | formulário trava: course name not_schedulable obs_schedule professor semester year | grava: (nada) | recusa: course course_id created_at id name not_schedulable obs_schedule professor professor_id semester year | em linha grava: (nada) | em linha recusa: course course_id created_at id name not_schedulable obs_schedule professor professor_id semester year | class_enrollments[edita: disapproved_by_absence grade situation; trava: enrollment; grava: (nada); recusa: disapproved_by_absence enrollment grade situation] | sem teste: allocations class_enrollment_requests class_enrollments enrollment_requests enrollments updated_at versions
@@ -150,6 +154,8 @@
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: dismissal_reason enrollment level obs show | não edita
 == dismissals | dis_b_reprovada
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: dismissal_reason enrollment level obs show | não edita
+== email_templates | modelo_email
+  professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: não lê
 == enrollment_holds | trancamento
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: enrollment number_of_semesters semester show year | não edita
 == enrollment_request_comments | comentario
@@ -217,6 +223,8 @@
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: academic_title_country academic_title_date academic_title_institution academic_title_level address advisement_authorizations advisements_with_points birthdate civil_status cpf email enrollment_number identity_expedition_date identity_issuing_body identity_number institutions name neighborhood obs research_areas research_lines scholarships sex show siape telephone1 telephone2 zip_code | não edita
 == professors | prof_c
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: academic_title_country academic_title_date academic_title_institution academic_title_level address advisement_authorizations advisements_with_points birthdate civil_status cpf email enrollment_number identity_expedition_date identity_issuing_body identity_number institutions name neighborhood obs research_areas research_lines scholarships sex show siape telephone1 telephone2 zip_code | não edita
+== program_levels | nivel_programa
+  professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: não lê
 == queries | consulta
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: não lê
 == query_params | parametro
@@ -239,6 +247,8 @@
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: end_date level obs professor scholarship_durations scholarship_number scholarship_type show sponsor start_date timeline | não edita
 == sponsors | sponsor
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: name show | não edita
+== states | estado
+  professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: não lê
 == student_majors | formacao_st_a
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: major show student | não edita
 == students | st_a

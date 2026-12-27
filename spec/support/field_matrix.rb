@@ -51,10 +51,8 @@ module FieldMatrix
     admissions/admission_process_rankings admissions/admission_report_columns
     admissions/admission_report_configs admissions/admission_report_groups admissions/apply
     admissions/filled_form_field_scholarities admissions/form_conditions admissions/letters
-    admissions/ranking_groups cities countries
-    email_templates
-    program_levels report_configurations
-    states
+    admissions/ranking_groups
+    report_configurations
   ].freeze
 
   GESTAO = [
