@@ -20,7 +20,8 @@ landing: can? academic_transcript_pdf browse builtin cities class_schedule_pdf g
 student_enrollment: can? (nada)
 -- Accomplishment
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  cumprimento: = classe
+  accessible_by: {todas} => [] 0/1
 -- ActiveScaffoldWorkaround
   classe: (tudo)
   accessible_by: {todas} => [] 0/0
@@ -207,10 +208,12 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/0
 -- Deferral
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  prorrogacao: = classe
+  accessible_by: {todas} => [] 0/1
 -- DeferralType
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  tipo_prorrogacao: = classe
+  accessible_by: {todas} => [] 0/1
 -- Dismissal
   classe: (nada)
   dis_a_aprovada: = classe
@@ -289,13 +292,15 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/2
 -- Phase
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  fase_etapa: = classe
+  accessible_by: {todas} => [] 0/1
 -- PhaseCompletion
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  accessible_by: {todas} => [] 0/4
 -- PhaseDuration
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  prazo: = classe
+  accessible_by: {todas} => [] 0/1
 -- Professor
   classe: (nada)
   prof_a: = classe
@@ -374,7 +379,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/148
+  accessible_by: {todas} => [] 0/153
 
 == desconhecido
 pendency: can? (nada)
@@ -382,7 +387,8 @@ landing: can? academic_transcript_pdf browse builtin cities class_schedule_pdf g
 student_enrollment: can? (nada)
 -- Accomplishment
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  cumprimento: = classe
+  accessible_by: {todas} => [] 0/1
 -- ActiveScaffoldWorkaround
   classe: (tudo)
   accessible_by: {todas} => [] 0/0
@@ -569,10 +575,12 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/0
 -- Deferral
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  prorrogacao: = classe
+  accessible_by: {todas} => [] 0/1
 -- DeferralType
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  tipo_prorrogacao: = classe
+  accessible_by: {todas} => [] 0/1
 -- Dismissal
   classe: (nada)
   dis_a_aprovada: = classe
@@ -651,13 +659,15 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/2
 -- Phase
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  fase_etapa: = classe
+  accessible_by: {todas} => [] 0/1
 -- PhaseCompletion
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  accessible_by: {todas} => [] 0/4
 -- PhaseDuration
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  prazo: = classe
+  accessible_by: {todas} => [] 0/1
 -- Professor
   classe: (nada)
   prof_a: = classe
@@ -736,7 +746,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/148
+  accessible_by: {todas} => [] 0/153
 
 == administrador
 pendency: can? (tudo)
@@ -744,7 +754,8 @@ landing: can? (tudo)
 student_enrollment: can? tudo menos: enroll save_enroll show
 -- Accomplishment
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  cumprimento: = classe
+  accessible_by: {todas} => [cumprimento] 1/1
 -- ActiveScaffoldWorkaround
   classe: (tudo)
   accessible_by: {todas} => [] 0/0
@@ -931,10 +942,12 @@ student_enrollment: can? tudo menos: enroll save_enroll show
   accessible_by: {todas} => [] 0/0
 -- Deferral
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  prorrogacao: = classe
+  accessible_by: {todas} => [prorrogacao] 1/1
 -- DeferralType
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  tipo_prorrogacao: = classe
+  accessible_by: {todas} => [tipo_prorrogacao] 1/1
 -- Dismissal
   classe: (tudo)
   dis_a_aprovada: = classe
@@ -1013,13 +1026,15 @@ student_enrollment: can? tudo menos: enroll save_enroll show
   accessible_by: {todas} => [ps_a ps_b] 2/2
 -- Phase
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  fase_etapa: = classe
+  accessible_by: {todas} => [fase_etapa] 1/1
 -- PhaseCompletion
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  accessible_by: {todas} => [+4 sem rótulo] 4/4
 -- PhaseDuration
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  prazo: = classe
+  accessible_by: {todas} => [prazo] 1/1
 -- Professor
   classe: (tudo)
   prof_a: = classe
@@ -1098,7 +1113,7 @@ student_enrollment: can? tudo menos: enroll save_enroll show
   accessible_by: {todas} => [+10 sem rótulo] 10/10
 -- Version
   classe: tudo menos: add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column
-  accessible_by: {demais} => [+148 sem rótulo] 148/148; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/148
+  accessible_by: {demais} => [+153 sem rótulo] 153/153; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/153
 
 == coordenacao
 pendency: can? academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
@@ -1106,7 +1121,8 @@ landing: can? academic_transcript_pdf browse builtin cities class_schedule_pdf g
 student_enrollment: can? (nada)
 -- Accomplishment
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  cumprimento: = classe
+  accessible_by: {todas} => [cumprimento] 1/1
 -- ActiveScaffoldWorkaround
   classe: (tudo)
   accessible_by: {todas} => [] 0/0
@@ -1293,10 +1309,12 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/0
 -- Deferral
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  prorrogacao: = classe
+  accessible_by: {todas} => [prorrogacao] 1/1
 -- DeferralType
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  tipo_prorrogacao: = classe
+  accessible_by: {todas} => [tipo_prorrogacao] 1/1
 -- Dismissal
   classe: (tudo)
   dis_a_aprovada: = classe
@@ -1375,13 +1393,15 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [ps_a ps_b] 2/2
 -- Phase
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  fase_etapa: = classe
+  accessible_by: {todas} => [fase_etapa] 1/1
 -- PhaseCompletion
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  accessible_by: {todas} => [+4 sem rótulo] 4/4
 -- PhaseDuration
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  prazo: = classe
+  accessible_by: {todas} => [prazo] 1/1
 -- Professor
   classe: (tudo)
   prof_a: = classe
@@ -1460,7 +1480,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [+10 sem rótulo] 10/10
 -- Version
   classe: tudo menos: add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column
-  accessible_by: {demais} => [+148 sem rótulo] 148/148; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/148
+  accessible_by: {demais} => [+153 sem rótulo] 153/153; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/153
 
 == secretaria
 pendency: can? academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
@@ -1468,7 +1488,8 @@ landing: can? academic_transcript_pdf browse builtin cities class_schedule_pdf g
 student_enrollment: can? (nada)
 -- Accomplishment
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  cumprimento: = classe
+  accessible_by: {todas} => [cumprimento] 1/1
 -- ActiveScaffoldWorkaround
   classe: (tudo)
   accessible_by: {todas} => [] 0/0
@@ -1655,10 +1676,12 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/0
 -- Deferral
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  prorrogacao: = classe
+  accessible_by: {todas} => [prorrogacao] 1/1
 -- DeferralType
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  tipo_prorrogacao: = classe
+  accessible_by: {todas} => [tipo_prorrogacao] 1/1
 -- Dismissal
   classe: (tudo)
   dis_a_aprovada: = classe
@@ -1737,13 +1760,15 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [ps_a ps_b] 2/2
 -- Phase
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  fase_etapa: = classe
+  accessible_by: {todas} => [fase_etapa] 1/1
 -- PhaseCompletion
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  accessible_by: {todas} => [+4 sem rótulo] 4/4
 -- PhaseDuration
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  prazo: = classe
+  accessible_by: {todas} => [prazo] 1/1
 -- Professor
   classe: (tudo)
   prof_a: = classe
@@ -1822,7 +1847,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [+148 sem rótulo] 148/148; {demais} => [] 0/148
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [+153 sem rótulo] 153/153; {demais} => [] 0/153
 
 == professor (sem lançamento de nota)
 pendency: can? academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
@@ -1830,7 +1855,8 @@ landing: can? academic_transcript_pdf browse builtin cities class_schedule_pdf g
 student_enrollment: can? (nada)
 -- Accomplishment
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  cumprimento: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [cumprimento] 1/1; {demais} => [] 0/1
 -- ActiveScaffoldWorkaround
   classe: (tudo)
   accessible_by: {todas} => [] 0/0
@@ -2017,10 +2043,12 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/0
 -- Deferral
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  prorrogacao: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [prorrogacao] 1/1; {demais} => [] 0/1
 -- DeferralType
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  tipo_prorrogacao: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [tipo_prorrogacao] 1/1; {demais} => [] 0/1
 -- Dismissal
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   dis_a_aprovada: = classe
@@ -2099,13 +2127,15 @@ student_enrollment: can? (nada)
   accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf create grades_report_pdf help index list new preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [ps_a ps_b] 2/2; {add_existing delete destroy destroy_existing duplicate edit edit_associated execute_now new_existing notify set_invalid set_requested set_valid update update_column} => [ps_a] 1/2; {demais} => [] 0/2
 -- Phase
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  fase_etapa: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [fase_etapa] 1/1; {demais} => [] 0/1
 -- PhaseCompletion
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [+4 sem rótulo] 4/4; {demais} => [] 0/4
 -- PhaseDuration
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  prazo: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [prazo] 1/1; {demais} => [] 0/1
 -- Professor
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   prof_a: = classe
@@ -2184,7 +2214,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/148
+  accessible_by: {todas} => [] 0/153
 
 == professor (nota no semestre corrente)
 pendency: can? academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
@@ -2192,7 +2222,8 @@ landing: can? academic_transcript_pdf browse builtin cities class_schedule_pdf g
 student_enrollment: can? (nada)
 -- Accomplishment
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  cumprimento: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [cumprimento] 1/1; {demais} => [] 0/1
 -- ActiveScaffoldWorkaround
   classe: (tudo)
   accessible_by: {todas} => [] 0/0
@@ -2379,10 +2410,12 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/0
 -- Deferral
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  prorrogacao: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [prorrogacao] 1/1; {demais} => [] 0/1
 -- DeferralType
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  tipo_prorrogacao: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [tipo_prorrogacao] 1/1; {demais} => [] 0/1
 -- Dismissal
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   dis_a_aprovada: = classe
@@ -2461,13 +2494,15 @@ student_enrollment: can? (nada)
   accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf create grades_report_pdf help index list new preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [ps_a ps_b] 2/2; {add_existing delete destroy destroy_existing duplicate edit edit_associated execute_now new_existing notify set_invalid set_requested set_valid update update_column} => [ps_a] 1/2; {demais} => [] 0/2
 -- Phase
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  fase_etapa: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [fase_etapa] 1/1; {demais} => [] 0/1
 -- PhaseCompletion
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [+4 sem rótulo] 4/4; {demais} => [] 0/4
 -- PhaseDuration
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  prazo: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [prazo] 1/1; {demais} => [] 0/1
 -- Professor
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   prof_a: = classe
@@ -2546,7 +2581,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/148
+  accessible_by: {todas} => [] 0/153
 
 == professor (nota em todo semestre)
 pendency: can? academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
@@ -2554,7 +2589,8 @@ landing: can? academic_transcript_pdf browse builtin cities class_schedule_pdf g
 student_enrollment: can? (nada)
 -- Accomplishment
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  cumprimento: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [cumprimento] 1/1; {demais} => [] 0/1
 -- ActiveScaffoldWorkaround
   classe: (tudo)
   accessible_by: {todas} => [] 0/0
@@ -2741,10 +2777,12 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/0
 -- Deferral
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  prorrogacao: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [prorrogacao] 1/1; {demais} => [] 0/1
 -- DeferralType
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  tipo_prorrogacao: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [tipo_prorrogacao] 1/1; {demais} => [] 0/1
 -- Dismissal
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   dis_a_aprovada: = classe
@@ -2823,13 +2861,15 @@ student_enrollment: can? (nada)
   accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf create grades_report_pdf help index list new preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [ps_a ps_b] 2/2; {add_existing delete destroy destroy_existing duplicate edit edit_associated execute_now new_existing notify set_invalid set_requested set_valid update update_column} => [ps_a] 1/2; {demais} => [] 0/2
 -- Phase
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  fase_etapa: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [fase_etapa] 1/1; {demais} => [] 0/1
 -- PhaseCompletion
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [+4 sem rótulo] 4/4; {demais} => [] 0/4
 -- PhaseDuration
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  prazo: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [prazo] 1/1; {demais} => [] 0/1
 -- Professor
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   prof_a: = classe
@@ -2908,7 +2948,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/148
+  accessible_by: {todas} => [] 0/153
 
 == professor sem professor vinculado
 pendency: can? academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
@@ -2916,7 +2956,8 @@ landing: can? academic_transcript_pdf browse builtin cities class_schedule_pdf g
 student_enrollment: can? (nada)
 -- Accomplishment
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  cumprimento: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [cumprimento] 1/1; {demais} => [] 0/1
 -- ActiveScaffoldWorkaround
   classe: (tudo)
   accessible_by: {todas} => [] 0/0
@@ -3103,10 +3144,12 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/0
 -- Deferral
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  prorrogacao: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [prorrogacao] 1/1; {demais} => [] 0/1
 -- DeferralType
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  tipo_prorrogacao: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [tipo_prorrogacao] 1/1; {demais} => [] 0/1
 -- Dismissal
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   dis_a_aprovada: = classe
@@ -3185,13 +3228,15 @@ student_enrollment: can? (nada)
   accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf create grades_report_pdf help index list new preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [ps_a ps_b] 2/2; {demais} => [] 0/2
 -- Phase
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  fase_etapa: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [fase_etapa] 1/1; {demais} => [] 0/1
 -- PhaseCompletion
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [+4 sem rótulo] 4/4; {demais} => [] 0/4
 -- PhaseDuration
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  prazo: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [prazo] 1/1; {demais} => [] 0/1
 -- Professor
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   prof_a: = classe
@@ -3270,7 +3315,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/148
+  accessible_by: {todas} => [] 0/153
 
 == professor e coordenador, atuando como coordenação
 pendency: can? academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
@@ -3278,7 +3323,8 @@ landing: can? academic_transcript_pdf browse builtin cities class_schedule_pdf g
 student_enrollment: can? (nada)
 -- Accomplishment
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  cumprimento: = classe
+  accessible_by: {todas} => [cumprimento] 1/1
 -- ActiveScaffoldWorkaround
   classe: (tudo)
   accessible_by: {todas} => [] 0/0
@@ -3465,10 +3511,12 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/0
 -- Deferral
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  prorrogacao: = classe
+  accessible_by: {todas} => [prorrogacao] 1/1
 -- DeferralType
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  tipo_prorrogacao: = classe
+  accessible_by: {todas} => [tipo_prorrogacao] 1/1
 -- Dismissal
   classe: (tudo)
   dis_a_aprovada: = classe
@@ -3547,13 +3595,15 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [ps_a ps_b] 2/2
 -- Phase
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  fase_etapa: = classe
+  accessible_by: {todas} => [fase_etapa] 1/1
 -- PhaseCompletion
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  accessible_by: {todas} => [+4 sem rótulo] 4/4
 -- PhaseDuration
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  prazo: = classe
+  accessible_by: {todas} => [prazo] 1/1
 -- Professor
   classe: (tudo)
   prof_a: = classe
@@ -3632,7 +3682,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [+10 sem rótulo] 10/10
 -- Version
   classe: tudo menos: add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column
-  accessible_by: {demais} => [+148 sem rótulo] 148/148; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/148
+  accessible_by: {demais} => [+153 sem rótulo] 153/153; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/153
 
 == professor e coordenador, atuando como professor
 pendency: can? academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
@@ -3640,7 +3690,8 @@ landing: can? academic_transcript_pdf browse builtin cities class_schedule_pdf g
 student_enrollment: can? (nada)
 -- Accomplishment
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  cumprimento: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [cumprimento] 1/1; {demais} => [] 0/1
 -- ActiveScaffoldWorkaround
   classe: (tudo)
   accessible_by: {todas} => [] 0/0
@@ -3827,10 +3878,12 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/0
 -- Deferral
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  prorrogacao: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [prorrogacao] 1/1; {demais} => [] 0/1
 -- DeferralType
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  tipo_prorrogacao: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [tipo_prorrogacao] 1/1; {demais} => [] 0/1
 -- Dismissal
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   dis_a_aprovada: = classe
@@ -3909,13 +3962,15 @@ student_enrollment: can? (nada)
   accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf create grades_report_pdf help index list new preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [ps_a ps_b] 2/2; {demais} => [] 0/2
 -- Phase
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  fase_etapa: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [fase_etapa] 1/1; {demais} => [] 0/1
 -- PhaseCompletion
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [+4 sem rótulo] 4/4; {demais} => [] 0/4
 -- PhaseDuration
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  prazo: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [prazo] 1/1; {demais} => [] 0/1
 -- Professor
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   prof_a: = classe
@@ -3994,7 +4049,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/148
+  accessible_by: {todas} => [] 0/153
 
 == aluno
 pendency: can? (nada)
@@ -4002,7 +4057,8 @@ landing: can? academic_transcript_pdf browse builtin cities class_schedule_pdf g
 student_enrollment: can? enroll save_enroll show
 -- Accomplishment
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  cumprimento: = classe
+  accessible_by: {todas} => [] 0/1
 -- ActiveScaffoldWorkaround
   classe: (tudo)
   accessible_by: {todas} => [] 0/0
@@ -4189,10 +4245,12 @@ student_enrollment: can? enroll save_enroll show
   accessible_by: {todas} => [] 0/0
 -- Deferral
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  prorrogacao: = classe
+  accessible_by: {todas} => [] 0/1
 -- DeferralType
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  tipo_prorrogacao: = classe
+  accessible_by: {todas} => [] 0/1
 -- Dismissal
   classe: (nada)
   dis_a_aprovada: = classe
@@ -4271,13 +4329,15 @@ student_enrollment: can? enroll save_enroll show
   accessible_by: {todas} => [] 0/2
 -- Phase
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  fase_etapa: = classe
+  accessible_by: {todas} => [] 0/1
 -- PhaseCompletion
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  accessible_by: {todas} => [] 0/4
 -- PhaseDuration
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  prazo: = classe
+  accessible_by: {todas} => [] 0/1
 -- Professor
   classe: (nada)
   prof_a: = classe
@@ -4356,7 +4416,7 @@ student_enrollment: can? enroll save_enroll show
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/148
+  accessible_by: {todas} => [] 0/153
 
 == aluno sem aluno vinculado
 pendency: can? (nada)
@@ -4364,7 +4424,8 @@ landing: can? academic_transcript_pdf browse builtin cities class_schedule_pdf g
 student_enrollment: can? (nada)
 -- Accomplishment
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  cumprimento: = classe
+  accessible_by: {todas} => [] 0/1
 -- ActiveScaffoldWorkaround
   classe: (tudo)
   accessible_by: {todas} => [] 0/0
@@ -4551,10 +4612,12 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/0
 -- Deferral
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  prorrogacao: = classe
+  accessible_by: {todas} => [] 0/1
 -- DeferralType
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  tipo_prorrogacao: = classe
+  accessible_by: {todas} => [] 0/1
 -- Dismissal
   classe: (nada)
   dis_a_aprovada: = classe
@@ -4633,13 +4696,15 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/2
 -- Phase
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  fase_etapa: = classe
+  accessible_by: {todas} => [] 0/1
 -- PhaseCompletion
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  accessible_by: {todas} => [] 0/4
 -- PhaseDuration
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  prazo: = classe
+  accessible_by: {todas} => [] 0/1
 -- Professor
   classe: (nada)
   prof_a: = classe
@@ -4718,7 +4783,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/148
+  accessible_by: {todas} => [] 0/153
 
 == ações em String que divergem do Symbol (#905), por usuário
 visitante: nenhuma

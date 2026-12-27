@@ -10,6 +10,7 @@ require "rails_helper"
 # Um scaffold por linha: cada inclusão é um exemplo (ver GRUPOS), e
 # spec/requests/matriz_campos/scaffolds_spec.rb cobra que nenhum falte.
 RSpec.describe "Matriz de campos: professores", type: :request do
+  it_behaves_like "matriz de campos", "professores", "accomplishments"
   it_behaves_like "matriz de campos", "professores", "admissions/admission_applications"
   it_behaves_like "matriz de campos", "professores", "admissions/admission_pendencies"
   it_behaves_like "matriz de campos", "professores", "admissions/admission_phase_evaluations"
@@ -36,6 +37,8 @@ RSpec.describe "Matriz de campos: professores", type: :request do
   it_behaves_like "matriz de campos", "professores", "course_types"
   it_behaves_like "matriz de campos", "professores", "courses"
   it_behaves_like "matriz de campos", "professores", "custom_variables"
+  it_behaves_like "matriz de campos", "professores", "deferral_types"
+  it_behaves_like "matriz de campos", "professores", "deferrals"
   it_behaves_like "matriz de campos", "professores", "dismissal_reasons"
   it_behaves_like "matriz de campos", "professores", "dismissals"
   it_behaves_like "matriz de campos", "professores", "enrollment_requests"
@@ -46,6 +49,8 @@ RSpec.describe "Matriz de campos: professores", type: :request do
   it_behaves_like "matriz de campos", "professores", "paper_professors"
   it_behaves_like "matriz de campos", "professores", "paper_students"
   it_behaves_like "matriz de campos", "professores", "papers"
+  it_behaves_like "matriz de campos", "professores", "phase_durations"
+  it_behaves_like "matriz de campos", "professores", "phases"
   it_behaves_like "matriz de campos", "professores", "professors"
   it_behaves_like "matriz de campos", "professores", "roles"
   it_behaves_like "matriz de campos", "professores", "scholarship_durations"

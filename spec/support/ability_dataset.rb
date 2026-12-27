@@ -329,5 +329,25 @@ module AbilityDataset
       FactoryBot.create(:scholarship_suspension, scholarship_duration: sd_a, start_date: 1.day.from_now),
       "suspensao"
     )
+
+    # Etapas. O prazo vem antes de prorrogação e cumprimento: sem ele, a factory
+    # deles cria nível e prazo de carona e troca o nível da matrícula. O prazo é
+    # de semestres para que a etapa não nasça vencida.
+    fase_etapa = label(FactoryBot.create(:phase, name: "fase_etapa"), "fase_etapa")
+    label(
+      FactoryBot.create(:phase_duration, phase: fase_etapa, level: level, deadline_semesters: 4, deadline_days: 0),
+      "prazo"
+    )
+    fase_etapa.reload
+    tipo_prorrogacao = label(
+      FactoryBot.create(:deferral_type, phase: fase_etapa, name: "tipo_prorrogacao"), "tipo_prorrogacao"
+    )
+    label(
+      FactoryBot.create(
+        :deferral, enrollment: @enr_a_aberta, deferral_type: tipo_prorrogacao, approval_date: Date.current
+      ),
+      "prorrogacao"
+    )
+    label(FactoryBot.create(:accomplishment, enrollment: @enr_a_aberta, phase: fase_etapa), "cumprimento")
   end
 end

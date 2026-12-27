@@ -10,6 +10,7 @@ require "rails_helper"
 # Um scaffold por linha: cada inclusão é um exemplo (ver GRUPOS), e
 # spec/requests/matriz_campos/scaffolds_spec.rb cobra que nenhum falte.
 RSpec.describe "Matriz de campos: demais perfis", type: :request do
+  it_behaves_like "matriz de campos", "demais", "accomplishments"
   it_behaves_like "matriz de campos", "demais", "admissions/admission_applications"
   it_behaves_like "matriz de campos", "demais", "admissions/admission_pendencies"
   it_behaves_like "matriz de campos", "demais", "admissions/admission_phase_evaluations"
@@ -36,6 +37,8 @@ RSpec.describe "Matriz de campos: demais perfis", type: :request do
   it_behaves_like "matriz de campos", "demais", "course_types"
   it_behaves_like "matriz de campos", "demais", "courses"
   it_behaves_like "matriz de campos", "demais", "custom_variables"
+  it_behaves_like "matriz de campos", "demais", "deferral_types"
+  it_behaves_like "matriz de campos", "demais", "deferrals"
   it_behaves_like "matriz de campos", "demais", "dismissal_reasons"
   it_behaves_like "matriz de campos", "demais", "dismissals"
   it_behaves_like "matriz de campos", "demais", "enrollment_requests"
@@ -46,6 +49,8 @@ RSpec.describe "Matriz de campos: demais perfis", type: :request do
   it_behaves_like "matriz de campos", "demais", "paper_professors"
   it_behaves_like "matriz de campos", "demais", "paper_students"
   it_behaves_like "matriz de campos", "demais", "papers"
+  it_behaves_like "matriz de campos", "demais", "phase_durations"
+  it_behaves_like "matriz de campos", "demais", "phases"
   it_behaves_like "matriz de campos", "demais", "professors"
   it_behaves_like "matriz de campos", "demais", "roles"
   it_behaves_like "matriz de campos", "demais", "scholarship_durations"

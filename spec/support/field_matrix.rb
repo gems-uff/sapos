@@ -46,14 +46,14 @@ module FieldMatrix
   # incluído, e o que está tem de continuar sem registro:
   # spec/requests/matriz_campos/scaffolds_spec.rb cobra os dois.
   SEM_REGISTRO = %w[
-    accomplishments admissions/admission_committee_members admissions/admission_committees
+    admissions/admission_committee_members admissions/admission_committees
     admissions/admission_phase_committees admissions/admission_process_phases
     admissions/admission_process_rankings admissions/admission_report_columns
     admissions/admission_report_configs admissions/admission_report_groups admissions/apply
     admissions/filled_form_field_scholarities admissions/form_conditions admissions/letters
     admissions/ranking_groups affiliation allocations assertions cities class_schedules countries
-    course_research_areas course_research_lines deferral_types deferrals email_templates enrollment_holds
-    enrollment_request_comments institutions majors notification_logs notifications phase_durations phases
+    course_research_areas course_research_lines email_templates enrollment_holds
+    enrollment_request_comments institutions majors notification_logs notifications
     professor_research_areas professor_research_lines program_levels queries query_params report_configurations
     reports research_areas research_lines states student_majors thesis_defense_committee_participations
   ].freeze

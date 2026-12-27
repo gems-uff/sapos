@@ -1,3 +1,5 @@
+== accomplishments | cumprimento
+  professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: conclusion_date enrollment obs phase show | não edita
 == admissions/admission_applications | app_compartilhada
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: não lê
 == admissions/admission_applications | app_outro
@@ -122,6 +124,10 @@
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: available code content course_research_areas course_research_lines course_type credits name show workload | não edita
 == custom_variables | (primeiro CustomVariable)
   professor (nota no semestre corrente), professor (nota em todo semestre): não lê
+== deferral_types | tipo_prorrogacao
+  professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: description duration_days duration_months duration_semesters name phase show | não edita
+== deferrals | prorrogacao
+  professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: approval_date deferral_type enrollment obs show | não edita
 == dismissal_reasons | dr_aprovado
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: description name show show_advisor_name thesis_judgement | não edita
 == dismissal_reasons | dr_reprovado
@@ -173,6 +179,10 @@
   professor sem professor vinculado: ficha: doi_issn_event kind order other other_authors owner paper_professors paper_students period reason_citations reason_impact_factor reason_innovation_contribution reason_international_interest reason_international_list reason_justify reason_national_interest reason_national_representativeness reason_other reason_scientific_contribution reason_social_contribution reason_tech_contribution reference show | não edita
 == papers | paper_b
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: doi_issn_event kind order other other_authors owner paper_professors paper_students period reason_citations reason_impact_factor reason_innovation_contribution reason_international_interest reason_international_list reason_justify reason_national_interest reason_national_representativeness reason_other reason_scientific_contribution reason_social_contribution reason_tech_contribution reference show | não edita
+== phase_durations | prazo
+  professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: deadline_days deadline_months deadline_semesters level show | não edita
+== phases | fase_etapa
+  professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: active description enrollments extend_on_hold is_language name phase_durations show | não edita
 == professors | prof_a
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: academic_title_country academic_title_date academic_title_institution academic_title_level address advisement_authorizations advisements_with_points birthdate civil_status cpf email enrollment_number identity_expedition_date identity_issuing_body identity_number institutions name neighborhood obs research_areas research_lines scholarships sex show siape telephone1 telephone2 zip_code | não edita
 == professors | prof_b
