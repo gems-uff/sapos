@@ -61,6 +61,7 @@ pt-BR:
           max_letters:
             one: É permitido indicar no máximo uma pessoa
             other: É permitido indicar no máximo %{count} pessoas
+          update_not_allowed: "Nada foi gravado: esta candidatura não está aberta para a sua edição. Ela pode ter mudado de fase ou já ter sido decidida."
 
   active_scaffold:
     admissions/admission_application:

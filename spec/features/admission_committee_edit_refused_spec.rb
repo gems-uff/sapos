@@ -1,0 +1,77 @@
+# Copyright (c) Universidade Federal Fluminense (UFF).
+# This file is part of SAPOS. Please, consult the license terms in the LICENSE file.
+
+# frozen_string_literal: true
+
+require "rails_helper"
+
+# O membro da comissão está com a edição aberta quando a candidatura é
+# decidida. O servidor recusa o que ele grava em seguida, e a recusa tem de
+# aparecer: a lista grava por um iframe oculto, onde uma resposta sem corpo não
+# se vê, e em página inteira ela deixaria o navegador em branco. O que o
+# servidor recusa, e de quem, está em
+# spec/requests/admissions/admission_application_update_authorization_spec.rb.
+RSpec.describe "Edição da candidatura pela comissão: gravação depois de decidida", type: :feature, js: true do
+  include AdmissionsScenarioHelpers
+
+  before(:each) do
+    template = create_admission_template("Inscricao", { "Apelido" => Admissions::FormField::STRING })
+    parecer = create_admission_template("Parecer", { "Nota" => Admissions::FormField::STRING })
+    @process = create_closed_admission_process(template, simple_url: "decidida-#{SecureRandom.hex(4)}")
+    @phase = add_phase(@process, 1, member_form: parecer)
+    membro = professor_user("decidida-membro@ic.uff.br")
+    add_committee(@phase, [membro])
+    @application = create_application(@process, name: "Ana", admission_phase: @phase)
+    @phase.create_pendencies_for_candidate(@application)
+    login_as(membro)
+  end
+
+  def edit_div
+    "#as_admissions__admission_applications-#{@application.id}-edit-div"
+  end
+
+  def abrir_na_lista
+    visit admission_applications_path(
+      admission_process_id: @process.id, admission_phase_id: @phase.id, simple_view: "1"
+    )
+    within(find("tr", text: "Ana")) { find("a.edit").click }
+  end
+
+  def abrir_em_pagina_inteira
+    visit edit_admission_application_path(@application)
+  end
+
+  def dar_nota_e_atualizar
+    within(edit_div) { fill_in "Nota", with: "9" }
+    yield if block_given?
+    within(find(edit_div).find(:xpath, "./ancestor::form")) do
+      find("input[type='submit'][value='Atualizar']", visible: :all).click
+    end
+  end
+
+  def notas_gravadas
+    @application.evaluations.reload.flat_map { |avaliacao| avaliacao.filled_form.fields.pluck(:value) }
+  end
+
+  { "na lista" => :abrir_na_lista, "em página inteira" => :abrir_em_pagina_inteira }.each do |onde, abrir|
+    context "com a edição aberta #{onde}" do
+      it "diz por que não gravou, e não grava" do
+        send(abrir)
+        dar_nota_e_atualizar { @application.update!(status: Admissions::AdmissionApplication::APPROVED) }
+
+        expect(page).to have_content(
+          I18n.t("activerecord.errors.models.admissions/admission_application.update_not_allowed")
+        )
+        expect(notas_gravadas).to be_empty
+      end
+
+      it "controle: grava enquanto a candidatura não foi decidida" do
+        send(abrir)
+        dar_nota_e_atualizar
+
+        expect(page).to have_no_selector(edit_div)
+        expect(notas_gravadas).to eq(["9"])
+      end
+    end
+  end
+end

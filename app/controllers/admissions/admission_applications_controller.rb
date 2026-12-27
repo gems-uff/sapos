@@ -619,6 +619,16 @@ class Admissions::AdmissionApplicationsController < ApplicationController
       # pode usa-lo e o papel. Sem override o formulario manda o campo vazio.
       can_edit_override = params[:can_edit_override].present? &&
         override_authorized?(record)
+      # A mesma regra com que a tela abre o formulario (_custom_forms). O
+      # Ability, que ja foi conferido, e mais largo: para o professor basta uma
+      # pendencia na candidatura, de qualquer fase e ja resolvida. A recusa vem
+      # antes de qualquer atribuicao e segue o caminho do active_scaffold para o
+      # registro que nao foi gravado: a edicao volta com o motivo. O 403 sem
+      # corpo nao aparece para quem edita, porque a lista grava por um iframe.
+      unless can_edit_override || Array(update_authorized?(record)).first
+        record.errors.add(:base, :update_not_allowed)
+        raise ActiveRecord::RecordNotSaved.new("update not allowed", record)
+      end
       record.assign_form(
         admission_application_params,
         has_letter_forms: true,
