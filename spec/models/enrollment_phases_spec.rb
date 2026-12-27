@@ -95,6 +95,23 @@ RSpec.describe Enrollment, type: :model do
       accomplish(second_phase, enrollment, Date.new(2020, 6, 1))
       expect(Enrollment.with_all_phases_accomplished_on(date)).to eq([enrollment.id])
     end
+
+    it "does not require the inactive phases" do
+      accomplish(first_phase, enrollment, Date.new(2020, 2, 1))
+      second_phase.update!(active: false)
+      expect(Enrollment.with_all_phases_accomplished_on(date)).to eq([enrollment.id])
+    end
+
+    it "still requires the active phases when an inactive one was accomplished" do
+      accomplish(second_phase, enrollment, Date.new(2020, 2, 1))
+      second_phase.reload.update!(active: false)
+      expect(Enrollment.with_all_phases_accomplished_on(date)).to eq([])
+    end
+
+    it "returns the enrollment of a level whose phases are all inactive" do
+      [first_phase, second_phase].each { |phase| phase.update!(active: false) }
+      expect(Enrollment.with_all_phases_accomplished_on(date)).to eq([enrollment.id])
+    end
   end
 
   describe "phases shown to the student" do

@@ -147,10 +147,9 @@ class Enrollment < ApplicationRecord
         enrollment_id: enrollment.id,
         conclusion_date: date
       ).map { |ac| ac.phase }
-      phases_duration = PhaseDuration.where(
-        "level_id = :level_id",
-        level_id: enrollment.level_id
-      )
+      phases_duration = PhaseDuration.joins(:phase)
+        .where("phases.active" => true)
+        .where(level_id: enrollment.level_id)
       phases_duration = phases_duration.where(
         "phase_id not in (:accomplished_phases)",
         accomplished_phases: accomplished_phases

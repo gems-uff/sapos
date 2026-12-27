@@ -5,10 +5,10 @@
 
 require "rails_helper"
 
-# "Todas", na busca de matrículas por etapa realizada, percorre as etapas do
-# nível sem olhar se estão ativas (Enrollment.with_all_phases_accomplished_on).
-# A desativada não é oferecida em Realizações de Etapas, então a matrícula que
-# concluiu as demais não tem como entrar na busca.
+# "Todas", na busca de matrículas por etapa realizada, quer dizer todas as etapas
+# ativas do nível (Enrollment.with_all_phases_accomplished_on). A desativada não
+# é oferecida em Realizações de Etapas: se a busca a exigisse, a matrícula que
+# concluiu as demais não teria como aparecer.
 RSpec.describe "Busca por todas as etapas realizadas com etapa desativada", type: :request do
   before(:each) do
     sign_in create_confirmed_user([FactoryBot.create(:role_administrador)], "adm-todas-etapas@ic.uff.br", "Adm")
@@ -58,7 +58,7 @@ RSpec.describe "Busca por todas as etapas realizadas com etapa desativada", type
     expect(com_todas_as_etapas).not_to include("M-NAO")
   end
 
-  it "traz a que concluiu as ativas, sem exigir a desativada", pending: "issue #827" do
+  it "traz a que concluiu as ativas, sem exigir a desativada" do
     @desativada.update!(active: false)
     expect(com_todas_as_etapas).to eq(["M-CONCLUIU"])
   end
