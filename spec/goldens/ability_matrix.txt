@@ -334,19 +334,24 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/6
 -- Scholarship
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  scholarship: = classe
+  accessible_by: {todas} => [] 0/1
 -- ScholarshipDuration
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  sd_a: = classe
+  accessible_by: {todas} => [] 0/1
 -- ScholarshipSuspension
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  suspensao: = classe
+  accessible_by: {todas} => [] 0/1
 -- ScholarshipType
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  scholarship_type: = classe
+  accessible_by: {todas} => [] 0/1
 -- Sponsor
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  sponsor: = classe
+  accessible_by: {todas} => [] 0/1
 -- State
   classe: (nada)
   accessible_by: {todas} => [] 0/0
@@ -369,7 +374,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/143
+  accessible_by: {todas} => [] 0/148
 
 == desconhecido
 pendency: can? (nada)
@@ -691,19 +696,24 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/6
 -- Scholarship
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  scholarship: = classe
+  accessible_by: {todas} => [] 0/1
 -- ScholarshipDuration
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  sd_a: = classe
+  accessible_by: {todas} => [] 0/1
 -- ScholarshipSuspension
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  suspensao: = classe
+  accessible_by: {todas} => [] 0/1
 -- ScholarshipType
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  scholarship_type: = classe
+  accessible_by: {todas} => [] 0/1
 -- Sponsor
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  sponsor: = classe
+  accessible_by: {todas} => [] 0/1
 -- State
   classe: (nada)
   accessible_by: {todas} => [] 0/0
@@ -726,7 +736,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/143
+  accessible_by: {todas} => [] 0/148
 
 == administrador
 pendency: can? (tudo)
@@ -1048,19 +1058,24 @@ student_enrollment: can? tudo menos: enroll save_enroll show
   accessible_by: {demais} => [+6 sem rótulo] 6/6; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/6
 -- Scholarship
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  scholarship: = classe
+  accessible_by: {todas} => [scholarship] 1/1
 -- ScholarshipDuration
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  sd_a: = classe
+  accessible_by: {todas} => [sd_a] 1/1
 -- ScholarshipSuspension
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  suspensao: = classe
+  accessible_by: {todas} => [suspensao] 1/1
 -- ScholarshipType
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  scholarship_type: = classe
+  accessible_by: {todas} => [scholarship_type] 1/1
 -- Sponsor
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  sponsor: = classe
+  accessible_by: {todas} => [sponsor] 1/1
 -- State
   classe: (tudo)
   accessible_by: {todas} => [] 0/0
@@ -1083,7 +1098,7 @@ student_enrollment: can? tudo menos: enroll save_enroll show
   accessible_by: {todas} => [+10 sem rótulo] 10/10
 -- Version
   classe: tudo menos: add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column
-  accessible_by: {demais} => [+143 sem rótulo] 143/143; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/143
+  accessible_by: {demais} => [+148 sem rótulo] 148/148; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/148
 
 == coordenacao
 pendency: can? academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
@@ -1405,19 +1420,24 @@ student_enrollment: can? (nada)
   accessible_by: {demais} => [+6 sem rótulo] 6/6; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/6
 -- Scholarship
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  scholarship: = classe
+  accessible_by: {todas} => [scholarship] 1/1
 -- ScholarshipDuration
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  sd_a: = classe
+  accessible_by: {todas} => [sd_a] 1/1
 -- ScholarshipSuspension
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  suspensao: = classe
+  accessible_by: {todas} => [suspensao] 1/1
 -- ScholarshipType
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  scholarship_type: = classe
+  accessible_by: {todas} => [scholarship_type] 1/1
 -- Sponsor
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  sponsor: = classe
+  accessible_by: {todas} => [sponsor] 1/1
 -- State
   classe: (tudo)
   accessible_by: {todas} => [] 0/0
@@ -1440,7 +1460,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [+10 sem rótulo] 10/10
 -- Version
   classe: tudo menos: add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column
-  accessible_by: {demais} => [+143 sem rótulo] 143/143; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/143
+  accessible_by: {demais} => [+148 sem rótulo] 148/148; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/148
 
 == secretaria
 pendency: can? academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
@@ -1762,19 +1782,24 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/6
 -- Scholarship
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  scholarship: = classe
+  accessible_by: {todas} => [scholarship] 1/1
 -- ScholarshipDuration
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  sd_a: = classe
+  accessible_by: {todas} => [sd_a] 1/1
 -- ScholarshipSuspension
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  suspensao: = classe
+  accessible_by: {todas} => [suspensao] 1/1
 -- ScholarshipType
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  scholarship_type: = classe
+  accessible_by: {todas} => [scholarship_type] 1/1
 -- Sponsor
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  sponsor: = classe
+  accessible_by: {todas} => [sponsor] 1/1
 -- State
   classe: (tudo)
   accessible_by: {todas} => [] 0/0
@@ -1797,7 +1822,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [+143 sem rótulo] 143/143; {demais} => [] 0/143
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [+148 sem rótulo] 148/148; {demais} => [] 0/148
 
 == professor (sem lançamento de nota)
 pendency: can? academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
@@ -2119,19 +2144,24 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/6
 -- Scholarship
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  scholarship: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [scholarship] 1/1; {demais} => [] 0/1
 -- ScholarshipDuration
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  sd_a: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [sd_a] 1/1; {demais} => [] 0/1
 -- ScholarshipSuspension
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  suspensao: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [suspensao] 1/1; {demais} => [] 0/1
 -- ScholarshipType
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  scholarship_type: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [scholarship_type] 1/1; {demais} => [] 0/1
 -- Sponsor
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  sponsor: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [sponsor] 1/1; {demais} => [] 0/1
 -- State
   classe: (nada)
   accessible_by: {todas} => [] 0/0
@@ -2154,7 +2184,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/143
+  accessible_by: {todas} => [] 0/148
 
 == professor (nota no semestre corrente)
 pendency: can? academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
@@ -2476,19 +2506,24 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/6
 -- Scholarship
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  scholarship: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [scholarship] 1/1; {demais} => [] 0/1
 -- ScholarshipDuration
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  sd_a: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [sd_a] 1/1; {demais} => [] 0/1
 -- ScholarshipSuspension
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  suspensao: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [suspensao] 1/1; {demais} => [] 0/1
 -- ScholarshipType
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  scholarship_type: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [scholarship_type] 1/1; {demais} => [] 0/1
 -- Sponsor
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  sponsor: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [sponsor] 1/1; {demais} => [] 0/1
 -- State
   classe: (nada)
   accessible_by: {todas} => [] 0/0
@@ -2511,7 +2546,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/143
+  accessible_by: {todas} => [] 0/148
 
 == professor (nota em todo semestre)
 pendency: can? academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
@@ -2833,19 +2868,24 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/6
 -- Scholarship
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  scholarship: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [scholarship] 1/1; {demais} => [] 0/1
 -- ScholarshipDuration
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  sd_a: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [sd_a] 1/1; {demais} => [] 0/1
 -- ScholarshipSuspension
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  suspensao: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [suspensao] 1/1; {demais} => [] 0/1
 -- ScholarshipType
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  scholarship_type: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [scholarship_type] 1/1; {demais} => [] 0/1
 -- Sponsor
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  sponsor: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [sponsor] 1/1; {demais} => [] 0/1
 -- State
   classe: (nada)
   accessible_by: {todas} => [] 0/0
@@ -2868,7 +2908,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/143
+  accessible_by: {todas} => [] 0/148
 
 == professor sem professor vinculado
 pendency: can? academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
@@ -3190,19 +3230,24 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/6
 -- Scholarship
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  scholarship: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [scholarship] 1/1; {demais} => [] 0/1
 -- ScholarshipDuration
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  sd_a: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [sd_a] 1/1; {demais} => [] 0/1
 -- ScholarshipSuspension
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  suspensao: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [suspensao] 1/1; {demais} => [] 0/1
 -- ScholarshipType
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  scholarship_type: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [scholarship_type] 1/1; {demais} => [] 0/1
 -- Sponsor
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  sponsor: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [sponsor] 1/1; {demais} => [] 0/1
 -- State
   classe: (nada)
   accessible_by: {todas} => [] 0/0
@@ -3225,7 +3270,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/143
+  accessible_by: {todas} => [] 0/148
 
 == professor e coordenador, atuando como coordenação
 pendency: can? academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
@@ -3547,19 +3592,24 @@ student_enrollment: can? (nada)
   accessible_by: {demais} => [+6 sem rótulo] 6/6; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/6
 -- Scholarship
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  scholarship: = classe
+  accessible_by: {todas} => [scholarship] 1/1
 -- ScholarshipDuration
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  sd_a: = classe
+  accessible_by: {todas} => [sd_a] 1/1
 -- ScholarshipSuspension
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  suspensao: = classe
+  accessible_by: {todas} => [suspensao] 1/1
 -- ScholarshipType
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  scholarship_type: = classe
+  accessible_by: {todas} => [scholarship_type] 1/1
 -- Sponsor
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  sponsor: = classe
+  accessible_by: {todas} => [sponsor] 1/1
 -- State
   classe: (tudo)
   accessible_by: {todas} => [] 0/0
@@ -3582,7 +3632,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [+10 sem rótulo] 10/10
 -- Version
   classe: tudo menos: add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column
-  accessible_by: {demais} => [+143 sem rótulo] 143/143; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/143
+  accessible_by: {demais} => [+148 sem rótulo] 148/148; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/148
 
 == professor e coordenador, atuando como professor
 pendency: can? academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
@@ -3904,19 +3954,24 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/6
 -- Scholarship
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  scholarship: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [scholarship] 1/1; {demais} => [] 0/1
 -- ScholarshipDuration
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  sd_a: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [sd_a] 1/1; {demais} => [] 0/1
 -- ScholarshipSuspension
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  suspensao: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [suspensao] 1/1; {demais} => [] 0/1
 -- ScholarshipType
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  scholarship_type: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [scholarship_type] 1/1; {demais} => [] 0/1
 -- Sponsor
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  sponsor: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [sponsor] 1/1; {demais} => [] 0/1
 -- State
   classe: (nada)
   accessible_by: {todas} => [] 0/0
@@ -3939,7 +3994,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/143
+  accessible_by: {todas} => [] 0/148
 
 == aluno
 pendency: can? (nada)
@@ -4261,19 +4316,24 @@ student_enrollment: can? enroll save_enroll show
   accessible_by: {todas} => [] 0/6
 -- Scholarship
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  scholarship: = classe
+  accessible_by: {todas} => [] 0/1
 -- ScholarshipDuration
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  sd_a: = classe
+  accessible_by: {todas} => [] 0/1
 -- ScholarshipSuspension
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  suspensao: = classe
+  accessible_by: {todas} => [] 0/1
 -- ScholarshipType
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  scholarship_type: = classe
+  accessible_by: {todas} => [] 0/1
 -- Sponsor
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  sponsor: = classe
+  accessible_by: {todas} => [] 0/1
 -- State
   classe: (nada)
   accessible_by: {todas} => [] 0/0
@@ -4296,7 +4356,7 @@ student_enrollment: can? enroll save_enroll show
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/143
+  accessible_by: {todas} => [] 0/148
 
 == aluno sem aluno vinculado
 pendency: can? (nada)
@@ -4618,19 +4678,24 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/6
 -- Scholarship
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  scholarship: = classe
+  accessible_by: {todas} => [] 0/1
 -- ScholarshipDuration
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  sd_a: = classe
+  accessible_by: {todas} => [] 0/1
 -- ScholarshipSuspension
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  suspensao: = classe
+  accessible_by: {todas} => [] 0/1
 -- ScholarshipType
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  scholarship_type: = classe
+  accessible_by: {todas} => [] 0/1
 -- Sponsor
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  sponsor: = classe
+  accessible_by: {todas} => [] 0/1
 -- State
   classe: (nada)
   accessible_by: {todas} => [] 0/0
@@ -4653,7 +4718,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/143
+  accessible_by: {todas} => [] 0/148
 
 == ações em String que divergem do Symbol (#905), por usuário
 visitante: nenhuma

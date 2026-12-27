@@ -55,8 +55,7 @@ module FieldMatrix
     course_research_areas course_research_lines deferral_types deferrals email_templates enrollment_holds
     enrollment_request_comments institutions majors notification_logs notifications phase_durations phases
     professor_research_areas professor_research_lines program_levels queries query_params report_configurations
-    reports research_areas research_lines scholarship_durations scholarship_suspensions scholarship_types
-    scholarships sponsors states student_majors thesis_defense_committee_participations
+    reports research_areas research_lines states student_majors thesis_defense_committee_participations
   ].freeze
 
   GESTAO = [

@@ -181,6 +181,16 @@
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: academic_title_country academic_title_date academic_title_institution academic_title_level address advisement_authorizations advisements_with_points birthdate civil_status cpf email enrollment_number identity_expedition_date identity_issuing_body identity_number institutions name neighborhood obs research_areas research_lines scholarships sex show siape telephone1 telephone2 zip_code | não edita
 == roles | (primeiro Role)
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: não lê
+== scholarship_durations | sd_a
+  professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: cancel_date end_date enrollment obs scholarship scholarship_suspensions show start_date | não edita
+== scholarship_suspensions | suspensao
+  professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: active end_date scholarship_duration show start_date | não edita
+== scholarship_types | scholarship_type
+  professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: name show | não edita
+== scholarships | scholarship
+  professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: end_date level obs professor scholarship_durations scholarship_number scholarship_type show sponsor start_date timeline | não edita
+== sponsors | sponsor
+  professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: name show | não edita
 == students | st_a
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: address birth_city birth_country birth_state birthdate city civil_status cpf email employer father_name gender humanitarian_policy identity_expedition_date identity_issuing_body identity_issuing_place identity_number job_position mother_name name neighborhood obs obs_gender obs_pcd pcd photo sex show skin_color student_majors telephone1 telephone2 zip_code | não edita
 == students | st_b

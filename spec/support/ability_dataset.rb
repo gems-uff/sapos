@@ -303,5 +303,31 @@ module AbilityDataset
       FactoryBot.create(:filled_form_field, filled_form: apps["app_pendente"].filled_form),
       "campo_app_pendente"
     )
+
+    # Bolsas. A alocação é na matrícula aberta, que não tem desligamento, e a
+    # suspensão é da alocação. As duas começam amanhã: com bolsa ativa hoje, a
+    # matrícula aberta deixaria de receber o desligamento que a matriz de campos
+    # troca para ela. Os nomes são fixos: a sequência da factory mudaria o
+    # baseline conforme a ordem dos exemplos.
+    sponsor = label(FactoryBot.create(:sponsor, name: "sponsor"), "sponsor")
+    scholarship_type = label(FactoryBot.create(:scholarship_type, name: "scholarship_type"), "scholarship_type")
+    scholarship = label(
+      FactoryBot.create(
+        :scholarship, sponsor: sponsor, level: level, scholarship_type: scholarship_type,
+        scholarship_number: "scholarship"
+      ),
+      "scholarship"
+    )
+    sd_a = label(
+      FactoryBot.create(
+        :scholarship_duration, enrollment: @enr_a_aberta, scholarship: scholarship,
+        start_date: 1.day.from_now
+      ),
+      "sd_a"
+    )
+    label(
+      FactoryBot.create(:scholarship_suspension, scholarship_duration: sd_a, start_date: 1.day.from_now),
+      "suspensao"
+    )
   end
 end
