@@ -369,5 +369,31 @@ module AbilityDataset
     label(FactoryBot.create(:course_research_area, course: cc_a_atual.course, research_area: area), "disciplina_area")
     cc_a_atual.course.reload
     label(FactoryBot.create(:course_research_line, course: cc_a_atual.course, research_line: linha), "disciplina_linha")
+
+    # Professores, alunos e formação. O trancamento é de um semestre futuro, na
+    # matrícula aberta: trancamento em curso faria a inscrição e o pedido
+    # recusarem a troca para essa matrícula na matriz de campos.
+    instituicao = label(FactoryBot.create(:institution, name: "instituicao"), "instituicao")
+    curso_formacao = label(
+      FactoryBot.create(:major, name: "curso_formacao", institution: instituicao, level: level), "curso_formacao"
+    )
+    label(FactoryBot.create(:student_major, student: @st_a, major: curso_formacao), "formacao_st_a")
+    label(
+      FactoryBot.create(
+        :affiliation, professor: @prof_a, institution: instituicao, start_date: 2.years.ago, end_date: nil
+      ),
+      "afiliacao_a"
+    )
+    label(FactoryBot.create(:professor_research_area, professor: @prof_a, research_area: area), "prof_area_a")
+    @prof_a.reload
+    label(FactoryBot.create(:professor_research_line, professor: @prof_a, research_line: linha), "prof_linha_a")
+    label(
+      FactoryBot.create(:thesis_defense_committee_participation, professor: @prof_b, enrollment: @enr_a_aprovada),
+      "banca_b"
+    )
+    label(
+      FactoryBot.create(:enrollment_hold, enrollment: @enr_a_aberta, year: current.year + 1, semester: 1),
+      "trancamento"
+    )
   end
 end

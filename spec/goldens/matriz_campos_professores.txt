@@ -92,6 +92,8 @@
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: co_advisor_list enrollment main_advisor professor show | não edita
 == advisements | adv_b
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: co_advisor_list enrollment main_advisor professor show | não edita
+== affiliation | afiliacao_a
+  professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: end_date institution professor show start_date | não edita
 == allocations | alocacao
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: course_class day end_time room show start_time | não edita
 == class_enrollment_requests | cer_a_efetivada
@@ -146,6 +148,8 @@
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: dismissal_reason enrollment level obs show | não edita
 == dismissals | dis_b_reprovada
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: dismissal_reason enrollment level obs show | não edita
+== enrollment_holds | trancamento
+  professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: enrollment number_of_semesters semester show year | não edita
 == enrollment_request_comments | comentario
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: enrollment_request message show updated_at user | não edita
 == enrollment_requests | er_a
@@ -172,8 +176,12 @@
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: amount end_year funder kind professor show start_year title | não edita
 == grants | grant_c
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: amount end_year funder kind professor show start_year title | não edita
+== institutions | instituicao
+  professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: code majors name show | não edita
 == levels | level
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: advisement_authorizations course_name default_duration name short_name_showed_in_list_header show show_advisements_points_in_list | não edita
+== majors | curso_formacao
+  professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: institution level name show students | não edita
 == paper_professors | pp_a
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre): ficha: paper professor show | formulário edita: paper professor | grava: professor | recusa: created_at id paper paper_id professor_id | em linha grava: (nada) | em linha recusa: created_at id paper paper_id professor professor_id | sem teste: updated_at versions
   professor sem professor vinculado: ficha: paper professor show | não edita
@@ -193,6 +201,10 @@
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: deadline_days deadline_months deadline_semesters level show | não edita
 == phases | fase_etapa
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: active description enrollments extend_on_hold is_language name phase_durations show | não edita
+== professor_research_areas | prof_area_a
+  professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: professor research_area show | não edita
+== professor_research_lines | prof_linha_a
+  professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: professor research_line show | não edita
 == professors | prof_a
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: academic_title_country academic_title_date academic_title_institution academic_title_level address advisement_authorizations advisements_with_points birthdate civil_status cpf email enrollment_number identity_expedition_date identity_issuing_body identity_number institutions name neighborhood obs research_areas research_lines scholarships sex show siape telephone1 telephone2 zip_code | não edita
 == professors | prof_b
@@ -215,10 +227,14 @@
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: end_date level obs professor scholarship_durations scholarship_number scholarship_type show sponsor start_date timeline | não edita
 == sponsors | sponsor
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: name show | não edita
+== student_majors | formacao_st_a
+  professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: major show student | não edita
 == students | st_a
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: address birth_city birth_country birth_state birthdate city civil_status cpf email employer father_name gender humanitarian_policy identity_expedition_date identity_issuing_body identity_issuing_place identity_number job_position mother_name name neighborhood obs obs_gender obs_pcd pcd photo sex show skin_color student_majors telephone1 telephone2 zip_code | não edita
 == students | st_b
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: address birth_city birth_country birth_state birthdate city civil_status cpf email employer father_name gender humanitarian_policy identity_expedition_date identity_issuing_body identity_issuing_place identity_number job_position mother_name name neighborhood obs obs_gender obs_pcd pcd photo sex show skin_color student_majors telephone1 telephone2 zip_code | não edita
+== thesis_defense_committee_participations | banca_b
+  professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: enrollment professor show | não edita
 == user_roles | (primeiro UserRole)
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: não lê
 == users | (primeiro User)
