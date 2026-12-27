@@ -52,7 +52,7 @@ para código que devia sair.
 3. **Confirmar pela cobertura antes de escrever spec.** A seleção padrão
    (`expression`) só roda os specs cujo `describe` nomeia a constante ou o
    método; o spec de request e o de outra classe ficam de fora, e o método que
-   só eles cobrem parece sem teste. Grave o mapa e repita com
+   só eles cobrem parece sem teste. Tenha um mapa e repita com
    `--selection context_map` (ver "Mapa de cobertura"). Vale o que sobrevive
    aqui.
 4. **Resolver cada semântico confirmado:**
@@ -69,9 +69,39 @@ por um spec ou justificado por escrito.
 ## Mapa de cobertura
 
 O `--selection context_map` lê o `coverage/coverage.json` com a seção
-`contexts`: que exemplo executou que linha. Grave-o com a suíte sem os feature
-specs, logo antes de rodar o mutant e sem mudar código no meio — o mapa aponta
-linhas, e a linha que mudou de lugar perde os specs dela:
+`contexts`: que exemplo executou que linha. O mapa aponta linhas, e a linha que
+mudou de lugar perde os specs dela. Baixe o que o CI publica da `main`; grave um
+quando o da `main` não servir.
+
+### Baixar o da `main`
+
+Na raiz do checkout em que o mutant vai rodar:
+
+```bash
+id=$(gh api 'repos/{owner}/{repo}/actions/artifacts?name=coverage-context-map&per_page=100' \
+  --jq '[.artifacts[] | select(.expired == false and .workflow_run.head_branch == "main"
+      and .workflow_run.head_repository_id == .workflow_run.repository_id)][0].workflow_run.id // empty') &&
+rm -f coverage/coverage.json &&
+gh run download "${id:?sem mapa publicado da main}" -n coverage-context-map -D coverage &&
+jq --arg r "$PWD" '.meta.root = $r' coverage/coverage.json > coverage/coverage.json.tmp &&
+mv coverage/coverage.json.tmp coverage/coverage.json
+```
+
+O artefato existe quando os testes da rodada passaram, mesmo que outro job dela
+tenha falhado. O `jq` é obrigatório: o mapa traz em `meta.root` a pasta do runner
+do CI, e com ela o mutant não acha arquivo nenhum e cai, sem avisar, na seleção
+por expressão.
+
+Ele não serve ao método cujas linhas mudaram depois do commit dele
+(`jq -r .meta.commit coverage/coverage.json`), caso do método revisado num ramo,
+e não conhece o spec novo do ramo. O erro é para o lado seguro, sobrevivente a
+mais: na revisão de ramo, a seleção por expressão continua sendo o primeiro
+passo, e o mapa que confirma é o gravado no ramo.
+
+### Gravar
+
+Com a suíte sem os feature specs, logo antes de rodar o mutant e sem mudar código
+no meio:
 
 ```bash
 COVERAGE_TRACK_TESTS=1 PARALLEL_TESTS_EXECUTABLE='bundle exec rspec' \
