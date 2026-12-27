@@ -733,47 +733,50 @@ queries = [
       }
     ],
     sql: <<~SQL
-      /* Bolsas ativas que terminam antes da data desejada */
-      SELECT s.scholarship_number, sd.cancel_date AS "data_termino",
+      /* Bolsas válidas na data da consulta, sem alocação em vigor nela nem alocação futura já cadastrada.
+         Datas de mês e ano valem pelo mês inteiro, e por isso SUBSTR compara só ano e mês.
+         O fim da alocação é a data de encerramento, se houver, ou a data limite. */
+      SELECT s.scholarship_number,
+             CASE
+               WHEN sd.id IS NULL THEN 'não alocada'
+               WHEN SUBSTR(COALESCE(sd.cancel_date, sd.end_date), 1, 7) >= SUBSTR(:data_consulta, 1, 7)
+                 THEN 'alocada a aluno desligado'
+               ELSE COALESCE(sd.cancel_date, sd.end_date)
+             END AS "data_termino",
              s.end_date AS "validade_da_bolsa",
-             sd.end_date AS "validade_alocacao"
-      FROM scholarships s, scholarship_durations sd
-      WHERE s.id = sd.scholarship_id
+             COALESCE(sd.end_date, 'não alocada') AS "validade_alocacao"
+      FROM scholarships s
+      /* A alocação que termina por último; na bolsa listada, todas já começaram */
+      LEFT JOIN scholarship_durations sd ON sd.id = (
+        SELECT ultima.id
+        FROM scholarship_durations ultima
+        WHERE ultima.scholarship_id = s.id
+        ORDER BY COALESCE(ultima.cancel_date, ultima.end_date) DESC, ultima.id DESC
+        LIMIT 1
+      )
+      WHERE SUBSTR(s.start_date, 1, 7) <= SUBSTR(:data_consulta, 1, 7)
       AND (
         s.end_date IS NULL
-        OR s.end_date > :data_consulta
+        OR SUBSTR(s.end_date, 1, 7) >= SUBSTR(:data_consulta, 1, 7)
       )
-      AND sd.end_date < :data_consulta
-      AND sd.cancel_date IS NULL
-
-      UNION
-
-      SELECT s.scholarship_number, 'não alocada' AS "data_termino",
-             s.end_date AS "validade_da_bolsa",
-             'não alocada' AS "validade_alocacao"
-      FROM scholarships s
-      WHERE s.id NOT
-      IN (
-        SELECT scholarship_id
-        FROM scholarship_durations
-        WHERE cancel_date IS NULL
+      /* A alocação em vigor ocupa a bolsa e a futura a reserva.
+         A em vigor de aluno desligado em mês anterior não ocupa, precisa ser encerrada. */
+      AND NOT EXISTS (
+        SELECT 1
+        FROM scholarship_durations alocacao
+        WHERE alocacao.scholarship_id = s.id
+        AND SUBSTR(COALESCE(alocacao.cancel_date, alocacao.end_date), 1, 7) >= SUBSTR(:data_consulta, 1, 7)
+        AND (
+          SUBSTR(alocacao.start_date, 1, 7) > SUBSTR(:data_consulta, 1, 7)
+          OR NOT EXISTS (
+            SELECT 1
+            FROM dismissals d
+            WHERE d.enrollment_id = alocacao.enrollment_id
+            AND SUBSTR(d.date, 1, 7) < SUBSTR(:data_consulta, 1, 7)
+          )
+        )
       )
-      AND (s.end_date IS NULL
-      OR s.end_date > :data_consulta)
-
-      UNION
-
-      SELECT s.scholarship_number, 'alocada a aluno desligado' AS "data_termino",
-             s.end_date AS "validade_da_bolsa",
-             sd.end_date AS "validade_alocacao"
-      FROM scholarships s, scholarship_durations sd
-      WHERE s.id = sd.scholarship_id
-      AND s.id IN (
-        SELECT scholarship_id
-        FROM scholarship_durations
-        WHERE cancel_date IS NULL
-        AND enrollment_id IN (SELECT enrollment_id FROM dismissals)
-      )
+      ORDER BY s.scholarship_number
     SQL
   },
   { name: "Alunos de mestrado que se inscreveram pela primeira vez em Pesquisa de Dissertação e não possuem orientador",
