@@ -5,6 +5,10 @@
 
 $("#<%= row_id %> .advanced-config-item").toggle()
 
-let config = $("#<%= row_id %> .advanced-config");
-config.toggleClass("fa-cog")
-config.toggleClass("fa-cogs")
+<%# Num bloco: rodada como script da página, a resposta deixaria um `let` solto
+    global, e ele derrubaria a resposta seguinte, por redeclaração. %>
+{
+  let config = $("#<%= row_id %> .advanced-config");
+  config.toggleClass("fa-cog")
+  config.toggleClass("fa-cogs")
+}

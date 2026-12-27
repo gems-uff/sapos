@@ -1,4 +1,8 @@
 $(".advanced-config-item").toggle(true)
-let config = $(".advanced-config");
-config.toggleClass("fa-cog", false)
-config.toggleClass("fa-cogs", true)
+<%# Num bloco: rodada como script da página, a resposta deixaria um `let` solto
+    global, e ele derrubaria a resposta seguinte, por redeclaração. %>
+{
+  let config = $(".advanced-config");
+  config.toggleClass("fa-cog", false)
+  config.toggleClass("fa-cogs", true)
+}
