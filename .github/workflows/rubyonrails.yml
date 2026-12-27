@@ -280,6 +280,15 @@ jobs:
           name: runtime-log-plan
           path: tmp/plan
 
+      # O mapa de cobertura por exemplo (secao `contexts` do coverage.json) que o
+      # mutant le com `--selection context_map`; o `test-summary` o junta e
+      # publica. Para gravar so na main, troque o `if` por
+      # `github.ref == 'refs/heads/main'`. Vai pelo GITHUB_ENV porque o
+      # spec/rails_helper.rb liga a gravacao pela presenca da variavel, ate vazia.
+      - name: Ligar o mapa de cobertura
+        if: ${{ true }}
+        run: echo "COVERAGE_TRACK_TESTS=1" >> "$GITHUB_ENV"
+
       # Audit e Lint moram no job `checks`, acima: aqui só a suíte, para que um
       # vermelho de checagem não esconda o resultado dela.
       #
@@ -404,6 +413,16 @@ jobs:
             fi
           done
           bundle exec ruby .github/scripts/collate-coverage.rb partes/*/coverage/.resultset.json
+
+      # Sem o mapa (gravacao desligada, ou um worker que o perdeu) o collate
+      # nao deixa o coverage.json, e o passo so avisa.
+      - name: Publish the coverage map
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-context-map
+          path: coverage/coverage.json
+          if-no-files-found: warn
+          overwrite: true
 
       - name: Publish code coverage
         uses: qltysh/qlty-action/coverage@v1

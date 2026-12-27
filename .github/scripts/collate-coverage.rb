@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
 # Junta a cobertura das máquinas que dividem a suíte no CI e escreve o
-# coverage/coverage.xml (Cobertura) que os uploads publicam.
+# coverage/coverage.xml (Cobertura) que os uploads publicam e, quando a suíte
+# rodou com COVERAGE_TRACK_TESTS, o coverage/coverage.json com o mapa por
+# exemplo (seção `contexts`) que o mutant lê.
 #
 # uso: bundle exec ruby .github/scripts/collate-coverage.rb RESULTSET...
 #
@@ -27,5 +29,13 @@ end
 abort "resultset ausente ou vazio: #{vazios.join(" ")}" if vazios.any?
 
 SimpleCov.collate(ARGV, "rails") do
-  formatter SimpleCov::Formatter::CoberturaFormatter
+  formatter SimpleCov::Formatter::MultiFormatter.new([
+    SimpleCov::Formatter::CoberturaFormatter,
+    SimpleCov::Formatter::JSONFormatter,
+  ])
 end
+
+# O simplecov só mantém o mapa quando todos os resultsets o têm. Sem ele, o
+# coverage.json não serve ao mutant e não se publica.
+mapa = File.join(SimpleCov.coverage_path, "coverage.json")
+File.delete(mapa) unless JSON.parse(File.read(mapa)).key?("contexts")
