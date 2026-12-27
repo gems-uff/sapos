@@ -379,6 +379,16 @@ cada uma explica o porquê no próprio cabeçalho:
   só agrupa pelo que o scaffold oferece em `field_search.group_options`, e o
   SAPOS não oferece nenhum. `spec/requests/scaffold_list_url_filter_spec.rb`
   cobra isso.
+- active_scaffold, escopo de lista aninhada vindo da URL:
+  `active_scaffold_nested_scope.rb` (`prepend` na classe singleton de
+  `ActiveScaffold::DataStructures::NestedInfo`, em `get`, por onde passam a
+  lista e o formulário). A gem aceita como escopo da lista aninhada
+  (`named_scope`) qualquer nome que venha na URL; aqui só vale o que o scaffold
+  do pai declara com `config.nested.add_scoped_link`, e o resto é ignorado: a
+  lista abre sem aninhar. O SAPOS não declara nenhum e aninha só por associação
+  (`association`), que segue pela gem. Assume que `get` devolve nil para o
+  pedido que não é aninhado. `spec/requests/scaffold_nested_scope_spec.rb`
+  percorre os scaffolds e as listas aninhadas que as telas oferecem.
 - active_scaffold, linha de subformulário pedida pelo id:
   `active_scaffold_subform_associated_record.rb` (`prepend` em
   `ActiveScaffold::Actions::Subform`, nos protegidos `find_associated_record`
