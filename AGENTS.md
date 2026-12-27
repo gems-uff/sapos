@@ -60,9 +60,9 @@ engana quem a lê hoje.
   e a release sai logo depois do merge, sem esperar as próximas issues. O
   relato de fora chega pelo canal privado do GitHub que o `SECURITY.md`
   descreve; se a política mudar, os dois mudam juntos.
-- Critério de pronto: `bundle exec rspec` inteiro verde. Rode **sem**
-  `SKIP_COVERAGE=1` ao menos uma vez antes de fechar: é a configuração real da
-  suíte, e o caminho do simplecov só é exercitado assim.
+- Critério de pronto: a suíte inteira verde. Rode **sem** `SKIP_COVERAGE=1`
+  ao menos uma vez antes de fechar: é a configuração real da suíte, e o
+  caminho do simplecov só é exercitado assim.
 - **Os feature specs rodam em Firefox por padrão e em Chrome no CI.**
   `SELENIUM_BROWSER=chrome` troca localmente. O Firefox é o default porque faz
   a mesma suíte em menos da metade do tempo; o Chrome roda a cada push porque

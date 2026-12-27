@@ -198,8 +198,6 @@ racionalizá-la como intencional.
 
 ### Em paralelo (opcional)
 
-O serial continua sendo o critério de pronto; o paralelo serve para iterar.
-
 Cada worker tem banco próprio (`db/test.sqlite3`, `db/test2.sqlite3`): o
 `database.yml` local precisa do `<%= ENV["TEST_ENV_NUMBER"] %>` no nome do banco
 de teste, como no `.example`. Prepare-os uma vez, e de novo a cada troca de ramo
@@ -230,8 +228,8 @@ Rodada:
   arquivos cresce com cada worker, e o tempo de um mesmo arquivo de feature varia
   tanto entre rodadas que a divisão por runtime não consegue equilibrar mais que
   dois.
-- Compare a linha agregada (`N examples, M failures, K pendings`) com o baseline
-  serial, como no passo 7. A mesma seed **não** dá a mesma ordem do serial: cada
+- Compare a linha agregada (`N examples, M failures, K pendings`) com o
+  baseline, como no passo 7. A mesma seed **não** dá a mesma ordem do serial: cada
   worker sorteia sobre o seu subconjunto de arquivos. Para reproduzir um
   vermelho, rode em serial o comando que o `--verbose-rerun-command` imprime para
   o worker que falhou, com a mesma seed — e o `--bisect` sobre essa lista.

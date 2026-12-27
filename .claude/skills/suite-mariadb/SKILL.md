@@ -146,8 +146,8 @@ PARALLEL_TESTS_EXECUTABLE="sh $P bundle exec rspec" \
 Confira o esquema com a consulta acima trocando o filtro por
 `TABLE_SCHEMA LIKE 'sapos_test%' GROUP BY TABLE_SCHEMA`: cada banco com o mesmo
 número de tabelas e a mesma collation. A contagem de exemplos em MariaDB não é a
-do SQLite — há exemplos que só existem num dos dois —, então o baseline serial
-desta comparação é o serial em MariaDB.
+do SQLite — há exemplos que só existem num dos dois —, então o baseline desta
+comparação é uma rodada em MariaDB.
 
 ## Como interpretar as falhas
 

@@ -188,8 +188,7 @@ jobs:
     # 4 workers por maquina (#741). Medido no runner, com tres amostras por
     # configuracao: ~2x mais rapido que o serial, e o -n 4 rende mais que o
     # -n 2. No Mac o -n 2 ja satura; por isso o numero aqui nao e o da skill
-    # safe-refactor. O serial continua sendo o criterio de pronto local
-    # (AGENTS.md).
+    # safe-refactor.
     env:
       RAILS_ENV: test
       SELENIUM_BROWSER: chrome

@@ -95,7 +95,7 @@ A contribution is ready when the whole suite is green:
 bundle exec rspec
 ```
 
-It takes around 12 minutes. The suite runs on SQLite, while production runs on
+The suite runs on SQLite, while production runs on
 MariaDB — see `AGENTS.md` for the cases where that difference matters.
 
 ## Installing
