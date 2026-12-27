@@ -411,12 +411,14 @@ class EmailTemplate < ApplicationRecord
     headers[:skip_footer] = true
   end
 
-  def prepare_message(bindings)
+  # Quem decide o destinatário fora do modelo o passa em fixed[:to], e o do
+  # modelo nem é lido (DeviseMailer#headers_for).
+  def prepare_message(bindings, fixed = {})
     builtin = BUILTIN_TEMPLATES[self.name] || {}
     drops = builtin[:variables] || {}
     formatter = CodeEvaluator.create_formatter(bindings, self.template_type, drops)
     message = {
-      to: formatter.format(self.to),
+      to: fixed.fetch(:to) { formatter.format(self.to) },
       subject: formatter.format(self.subject),
       body: formatter.format(self.body, escape_data: :html),
       skip_footer: true

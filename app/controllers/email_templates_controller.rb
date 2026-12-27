@@ -20,6 +20,8 @@ class EmailTemplatesController < ApplicationController
       options: EmailTemplate::TEMPLATE_TYPES,
     }
 
+    config.columns[:to].description = I18n.t("email_template.to.description")
+
     config.create.label = :create_email_template_label
 
     config.actions.exclude :deleted_records

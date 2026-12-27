@@ -35,5 +35,7 @@ pt-BR:
     name:
       builtin: "Configurar template interno:"
       builtin_confirm: "O formulário foi alterado. Ao continuar as informações dele serão perdidas. Deseja continuar?"
+    to:
+      description: "Não vale para os templates devise:*: a mensagem de conta vai sempre ao endereço da própria conta"
     body:
       default: "{{ variables.notification_footer }}"

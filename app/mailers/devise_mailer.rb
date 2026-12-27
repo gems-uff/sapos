@@ -11,15 +11,16 @@ class DeviseMailer < Devise::Mailer
   # to make sure that your mailer uses the devise views
   default template_path: "devise/mailer"
 
+  # A mensagem de conta vai sempre ao endereço que o Devise escolhe (o da conta,
+  # ou o novo, na confirmação da troca de e-mail), nunca ao destinatário do
+  # modelo: o link dela dá acesso à conta, e quem edita modelo não pode
+  # recebê-lo no lugar do dono. O assunto e o corpo são os do modelo.
   def headers_for(action, opts)
     headers = super
     if @template.template_type == "ERB"
       headers[:subject] = render_to_string(
         inline: @template.subject
       ) unless @template.subject.nil?
-      headers[:to] = render_to_string(
-        inline: @template.to
-      ) unless @template.to.nil?
       headers[:body] = render_to_string(
         inline: @template.body
       ) unless @template.body.nil?
@@ -28,7 +29,7 @@ class DeviseMailer < Devise::Mailer
     else
       name = @template.name.split(":", 2)[1]
       message = @template.prepare_message(
-        self.send("liquid_#{name}")
+        self.send("liquid_#{name}"), { to: headers[:to] }
       )
       headers.update(message)
     end
