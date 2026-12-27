@@ -12,6 +12,7 @@
     <select class="select_builtin_options">
       <option></option>
       <% EmailTemplate::BUILTIN_TEMPLATES.each do |key, value| %>
+        <% next if cannot?(:create, EmailTemplate.new(name: key)) %>
         <option value="<%= key %>"><%= key %></option>
       <% end %>
     </select>

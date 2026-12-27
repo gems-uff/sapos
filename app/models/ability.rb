@@ -260,8 +260,14 @@ class Ability
   def initialize_configurations(user, roles)
     if roles[Role::ROLE_COORDENACAO]
       can :manage, (Ability::CONFIGURATION_MODELS - [
-        CustomVariable
+        CustomVariable, EmailTemplate
       ])
+      # Os modelos das mensagens de conta (devise:*) ficam com o administrador:
+      # o corpo deles leva o link que dá acesso à conta, inclusive à dele.
+      # Numa regra só: o accessible_by não combina escopo com outra condição.
+      can :manage, EmailTemplate, EmailTemplate.not_account do |template|
+        !template.account_template?
+      end
     end
     if roles[Role::ROLE_SECRETARIA]
       can :read, (Version)

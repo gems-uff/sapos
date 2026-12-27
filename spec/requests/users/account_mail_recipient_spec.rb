@@ -58,14 +58,14 @@ RSpec.describe "Destinatario das mensagens de conta", type: :request do
     expect(@administrador.reload.unconfirmed_email).to eq(novo)
   end
 
-  describe "modelo gravado pela coordenacao na tela" do
+  describe "modelo gravado na tela" do
     def gravar_na_tela(nome)
-      sign_in @coordenacao
+      sign_in @administrador
       post email_templates_path, params: { record: {
         name: nome, to: outro, subject: "Assunto do modelo",
         body: "Link: {{ edit_password_link }}", enabled: "1"
       } }
-      sign_out @coordenacao
+      sign_out @administrador
       expect(EmailTemplate.find_by(name: nome).to).to eq(outro)
     end
 

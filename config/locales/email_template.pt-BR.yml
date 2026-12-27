@@ -22,6 +22,7 @@ pt-BR:
           attributes:
             name:
               taken: já existe
+              account_template: "de mensagem de conta (devise:) só pode ser usado pelo administrador"
 
     models:
       email_template:

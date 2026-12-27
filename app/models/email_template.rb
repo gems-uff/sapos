@@ -19,6 +19,16 @@ class EmailTemplate < ApplicationRecord
   validates :subject, presence: true
   validates :template_type, presence: true, inclusion: { in: TEMPLATE_TYPES }, allow_blank: false
   validate :cannot_create_new_erb_template, if: -> { self.template_type == ERB }
+  validate :account_template_needs_permission
+
+  # As mensagens de conta (DeviseMailer): o corpo leva o link que dá acesso à
+  # conta. Só o administrador gere os modelos delas (Ability).
+  ACCOUNT_PREFIX = "devise:"
+
+  # Os que não são de conta, o modelo sem nome inclusive.
+  scope :not_account, -> {
+    where("email_templates.name IS NULL OR email_templates.name NOT LIKE ?", "#{ACCOUNT_PREFIX}%")
+  }
 
   BUILTIN_TEMPLATES = {
     "accomplishments:email_to_advisor" => {
@@ -376,25 +386,44 @@ class EmailTemplate < ApplicationRecord
     },
   }
 
+  def self.account_name?(name)
+    name.to_s.downcase.start_with?(ACCOUNT_PREFIX)
+  end
+
+  # Pelo nome novo e pelo gravado: quem não gere modelo de conta não o alcança
+  # renomeando, nem para o prefixo nem para fora dele.
+  def account_template?
+    [name, name_in_database].any? { |value| EmailTemplate.account_name?(value) }
+  end
+
   def self.devise_template(action)
-    name = "devise:#{action}"
-    self.load_template(name)
+    self.load_template("#{ACCOUNT_PREFIX}#{action}")
   end
 
   def self.load_template(name)
-    template = EmailTemplate.find_by_name(name)
-    if template.blank?
-      template = EmailTemplate.new
-      template.name = name
-      builtin = BUILTIN_TEMPLATES[name]
-      unless builtin.blank?
-        template.template_type = builtin[:template_type]
-        template.subject = builtin[:subject]
-        template.to = builtin[:to]
-        template.body = File.read File.join(
-          Rails.root, "app", "views", builtin[:path]
-        )
-      end
+    self.saved_template(name) || self.builtin_template(name)
+  end
+
+  # O modelo de conta vale só pelo nome exato: a collation de MariaDB iguala
+  # nomes que account_name? distingue (acento, caractere sem peso), e um deles,
+  # que a coordenação pode gravar, ocuparia o lugar do modelo de conta.
+  def self.saved_template(name)
+    return self.find_by_name(name) unless self.account_name?(name)
+
+    self.where(name: name).find { |template| template.name == name }
+  end
+
+  def self.builtin_template(name)
+    template = EmailTemplate.new
+    template.name = name
+    builtin = BUILTIN_TEMPLATES[name]
+    unless builtin.blank?
+      template.template_type = builtin[:template_type]
+      template.subject = builtin[:subject]
+      template.to = builtin[:to]
+      template.body = File.read File.join(
+        Rails.root, "app", "views", builtin[:path]
+      )
     end
     template
   end
@@ -434,6 +463,16 @@ class EmailTemplate < ApplicationRecord
   end
 
   private
+    # O Ability recusa o registro como está no banco, antes do envio; aqui ele
+    # é conferido com o nome que o envio trouxe. Fora de requisição não há
+    # current_user, e nada é recusado.
+    def account_template_needs_permission
+      return if current_user.blank? || !account_template?
+      return if current_user.can?(:update, self)
+
+      errors.add(:name, :account_template)
+    end
+
     def cannot_create_new_erb_template
       return if @@disable_erb_validation
       email_template = self.paper_trail.previous_version

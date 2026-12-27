@@ -133,6 +133,14 @@ RSpec.describe Ability, type: :model do
       expect(ability).not_to be_able_to(:read, CustomVariable)
     end
 
+    # The class answers yes because some templates are hers; the ones of the
+    # account messages belong to the administrator.
+    it "manages the email templates except the ones of the account messages" do
+      expect(ability).to be_able_to(:manage, EmailTemplate.new(name: "deferrals:email_to_student"))
+      expect(ability).not_to be_able_to(:read, EmailTemplate.new(name: "devise:password_change"))
+      expect(ability).not_to be_able_to(:update, EmailTemplate.new(name: "devise:password_change"))
+    end
+
     it "cannot touch report configurations" do
       expect(ability).not_to be_able_to(:manage, ReportConfiguration)
       expect(ability).not_to be_able_to(:update, ReportConfiguration)

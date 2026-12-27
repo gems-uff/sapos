@@ -29,6 +29,8 @@ class EmailTemplatesController < ApplicationController
 
   def builtin
     result = EmailTemplate.load_template(params[:name])
+    # O texto padrão não é segredo; o gravado segue a permissão de leitura.
+    result = EmailTemplate.builtin_template(params[:name]) if result.persisted? && cannot?(:read, result)
     respond_to do |format|
       format.json {
         render json: result
