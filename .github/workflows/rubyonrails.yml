@@ -9,7 +9,9 @@ name: "Ruby on Rails CI"
 # roda). A main nao exige check obrigatorio, entao job pulado ou renomeado
 # nao trava merge.
 on:
+  # So ramos: o push de uma tag repetiria a rodada do commit que ela marca.
   push:
+    branches: ["**"]
   pull_request:
   # Vigia semanal do audit. Uma CVE nova torna o Gemfile.lock vulnerável sem que
   # ninguém mude uma linha, e os outros gatilhos só disparam no push. Neste
