@@ -138,21 +138,20 @@ class ScholarshipDuration < ApplicationRecord
     false
   end
 
+  # Lembra de preencher a data de encerramento da alocação anterior da mesma
+  # bolsa. Com mais de uma sem encerramento, cita a que termina por último.
   def warning_message
     durations = ScholarshipDuration.where(scholarship_id: scholarship.id)
     durations = durations.where.not(id: self.id) if self.id.present?
-    scholarships_with_student = durations.all
-
-    message = nil
-    scholarships_with_student.each do |scholarship|
-      if scholarship.start_date <= start_date && scholarship.cancel_date.nil?
-        message = I18n.t(
-          "activerecord.errors.models.scholarship_duration.unfinished_scholarship"
-        )
-        break
-      end
+    unfinished = durations.select do |duration|
+      duration.start_date <= start_date && duration.cancel_date.nil?
     end
-    message
+    return if unfinished.empty?
+
+    I18n.t(
+      "activerecord.errors.models.scholarship_duration.unfinished_scholarship",
+      end_date: I18n.l(unfinished.map(&:end_date).max, format: :monthyear)
+    )
   end
 
   def if_scholarship_is_not_with_another_student

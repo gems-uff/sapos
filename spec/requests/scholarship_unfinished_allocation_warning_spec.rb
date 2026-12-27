@@ -5,10 +5,10 @@
 
 require "rails_helper"
 
-# O aviso lembra de preencher a Data de Encerramento da alocação anterior, mas
-# diz que a bolsa ainda está alocada e pede para fechá-la antes de criar a nova,
-# que já foi gravada. Os exemplos não fixam a redação: vale qualquer texto sem
-# essas duas afirmações que nomeie a data que falta.
+# O aviso lembra de preencher a Data de Encerramento da alocação anterior e diz
+# até quando ela vai. Quando ele aparece, a alocação nova já foi gravada, e a
+# anterior não ocupa a bolsa no período dela: o texto não pode mandar fechar a
+# anterior antes de criar a nova nem dizer que a bolsa ainda está alocada.
 RSpec.describe "Aviso de alocação anterior sem encerramento", type: :request do
   before(:each) do
     sign_in create_confirmed_user([FactoryBot.create(:role_administrador)], "adm-aviso-bolsa@ic.uff.br", "Adm")
@@ -57,12 +57,9 @@ RSpec.describe "Aviso de alocação anterior sem encerramento", type: :request d
   end
 
   def expect_aviso_verdadeiro
-    aviso = aviso_na_tela
-    aggregate_failures do
-      expect(aviso).not_to match(/ainda está alocada/i)
-      expect(aviso).not_to match(/antes de criar/i)
-      expect(aviso).to match(/data de encerramento/i)
-    end
+    expect(aviso_na_tela).to eq(
+      "A alocação anterior desta bolsa vai até Dezembro-2020 e está sem Data de Encerramento."
+    )
   end
 
   it "grava a alocação criada e avisa (controle)" do
@@ -83,12 +80,12 @@ RSpec.describe "Aviso de alocação anterior sem encerramento", type: :request d
     expect(nova_alocacao).to be_nil
   end
 
-  it "diz, ao criar, que falta o encerramento da anterior", pending: "issue #830" do
+  it "diz, ao criar, que falta o encerramento da anterior" do
     cria_alocacao
     expect_aviso_verdadeiro
   end
 
-  it "diz, ao editar, que falta o encerramento da anterior", pending: "issue #830" do
+  it "diz, ao editar, que falta o encerramento da anterior" do
     edita_alocacao
     expect_aviso_verdadeiro
   end

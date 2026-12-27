@@ -258,6 +258,14 @@ RSpec.describe ScholarshipDuration, type: :model do
         expect(scholarship_duration.to_label).to eq("")
       end
     end
+    # O aviso que cita o mês em que a alocação anterior termina.
+    def unfinished_warning(date)
+      I18n.t(
+        "activerecord.errors.models.scholarship_duration.unfinished_scholarship",
+        end_date: I18n.l(date, format: :monthyear)
+      )
+    end
+
     describe "warning_message" do
       it "should return nil when everything is alright" do
         scholarship.update(end_date: end_date + 5.months)
@@ -281,14 +289,10 @@ RSpec.describe ScholarshipDuration, type: :model do
         )
         scholarship_duration.start_date = end_date + 3.months
         scholarship_duration.end_date = end_date + 5.months
-        expect(scholarship_duration.warning_message).to eq(
-          I18n.t("activerecord.errors.models.scholarship_duration.unfinished_scholarship")
-        )
+        expect(scholarship_duration.warning_message).to eq(unfinished_warning(end_date + 2.months))
       end
     end
     describe "warning about an unfinished allocation" do
-      let(:warning) { I18n.t("activerecord.errors.models.scholarship_duration.unfinished_scholarship") }
-
       # Alocação sem data de encerramento, de outro aluno, na bolsa dada.
       def open_allocation(of:, from:, to:)
         FactoryBot.create(
@@ -317,7 +321,15 @@ RSpec.describe ScholarshipDuration, type: :model do
         open_allocation(of: scholarship, from: start_date, to: start_date + 1.month)
         scholarship_duration.start_date = start_date + 3.months
         scholarship_duration.save!
-        expect(scholarship_duration.warning_message).to eq(warning)
+        expect(scholarship_duration.warning_message).to eq(unfinished_warning(start_date + 1.month))
+      end
+      # Fora da ordem das datas, para nenhuma das pontas da lista ser a certa.
+      it "cites the allocation that ends last when more than one is unfinished" do
+        open_allocation(of: scholarship, from: start_date + 1.month, to: start_date + 1.month)
+        open_allocation(of: scholarship, from: start_date + 2.months, to: start_date + 3.months)
+        open_allocation(of: scholarship, from: start_date, to: start_date)
+        scholarship_duration.start_date = start_date + 4.months
+        expect(scholarship_duration.warning_message).to eq(unfinished_warning(start_date + 3.months))
       end
     end
     describe "last_date" do
