@@ -41,10 +41,13 @@ RSpec.describe "Escopo de lista aninhada vindo da URL", type: :request do
     Nokogiri::HTML(response.body).css("tr.record[data-refresh]").map { |linha| linha["data-refresh"].to_i }
   end
 
-  # Entra a cada pedido: o que levanta exceção não grava a sessão.
+  # Entra a cada pedido: o que levanta exceção não grava a sessão. Sem o rastro
+  # de login do Devise, que grava uma versão do usuário a cada entrada: a lista
+  # de versões mudaria entre os dois pedidos que se comparam.
   def pedir(user, caminho, params = {}, verbo: :get)
     sign_in user
-    process verbo, caminho, params: params, xhr: verbo != :get, env: { "REMOTE_ADDR" => RouteProbe::REMOTE_ADDR }
+    process verbo, caminho, params: params, xhr: verbo != :get,
+      env: { "REMOTE_ADDR" => RouteProbe::REMOTE_ADDR, "devise.skip_trackable" => true }
     response.status
   rescue StandardError => e
     e.class.name
