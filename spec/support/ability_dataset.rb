@@ -451,5 +451,57 @@ module AbilityDataset
       ),
       "modelo_email"
     )
+
+    # Seleção: comissões e ranking, sobre a fase, o processo e o ranking acima.
+    # Nenhuma candidatura do conjunto está numa fase, e a comissão nova não
+    # recalcula as pendências delas.
+    comissao = label(FactoryBot.create(:admission_committee, name: "comissao"), "comissao")
+    # A segunda, sem rótulo, é a comissão para a qual o membro e a fase podem
+    # ser trocados.
+    FactoryBot.create(:admission_committee, name: "outra_comissao")
+    label(
+      FactoryBot.create(:admission_committee_member, admission_committee: comissao, user: @users[:coordenacao]),
+      "membro"
+    )
+    label(
+      FactoryBot.create(:admission_phase_committee, admission_phase: phase, admission_committee: comissao),
+      "fase_comissao"
+    )
+    label(
+      FactoryBot.create(:admission_process_phase, admission_process: process, admission_phase: phase),
+      "processo_fase"
+    )
+    # O ranking do processo usa configuração própria: a usada por um processo não
+    # se exclui, e a matriz HTTP deixaria de medir a exclusão da primeira.
+    ranking_do_processo = label(
+      FactoryBot.create(
+        :ranking_config, name: "ranking_do_processo", default_machine: Admissions::RankingMachine.first
+      ),
+      "ranking_do_processo"
+    )
+    label(
+      FactoryBot.create(:admission_process_ranking, ranking_config: ranking_do_processo, admission_process: process),
+      "processo_ranking"
+    )
+    label(FactoryBot.create(:ranking_group, ranking_config: ranking, name: "grupo_ranking"), "grupo_ranking")
+
+    # Seleção: relatórios e escolaridade. A coluna usa o nome de um campo que já
+    # existe. A escolaridade é de um campo próprio, na candidatura sem pendência.
+    rel_config = label(FactoryBot.create(:admission_report_config, name: "rel_config"), "rel_config")
+    rel_grupo = label(FactoryBot.create(:admission_report_group, admission_report_config: rel_config), "rel_grupo")
+    label(FactoryBot.create(:admission_report_column, admission_report_group: rel_grupo, name: "Coluna"), "rel_coluna")
+    ficha_sem = apps["app_sem"].filled_form
+    campo_escolaridade = FactoryBot.create(
+      :filled_form_field, filled_form: ficha_sem, value: nil,
+      form_field: FactoryBot.create(
+        :form_field, form_template: ficha_sem.form_template, name: "escolaridade",
+        field_type: Admissions::FormField::SCHOLARITY,
+        configuration: { values: ["Graduação"], statuses: ["Completo"] }.to_json
+      )
+    )
+    label(
+      FactoryBot.create(:filled_form_field_scholarity, filled_form_field: campo_escolaridade),
+      "escolaridade"
+    )
   end
 end

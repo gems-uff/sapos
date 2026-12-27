@@ -45,13 +45,13 @@ module FieldMatrix
   # mede, por não ter em que perguntar. O scaffold que não está aqui tem de ser
   # incluído, e o que está tem de continuar sem registro:
   # spec/requests/matriz_campos/scaffolds_spec.rb cobra os dois.
+  #
+  # admissions/apply e admissions/letters não têm scaffold de dado próprio: os
+  # controllers declaram active_scaffold_workaround só para carregar os helpers,
+  # e a tabela dele não tem dado nem rota. O que essas duas telas públicas gravam
+  # (candidatura e carta) é coberto pelos specs delas.
   SEM_REGISTRO = %w[
-    admissions/admission_committee_members admissions/admission_committees
-    admissions/admission_phase_committees admissions/admission_process_phases
-    admissions/admission_process_rankings admissions/admission_report_columns
-    admissions/admission_report_configs admissions/admission_report_groups admissions/apply
-    admissions/filled_form_field_scholarities admissions/form_conditions admissions/letters
-    admissions/ranking_groups
+    admissions/apply admissions/form_conditions admissions/letters
     report_configurations
   ].freeze
 

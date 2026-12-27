@@ -34,10 +34,12 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/4
 -- Admissions::AdmissionCommittee
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  comissao: = classe
+  accessible_by: {todas} => [] 0/2
 -- Admissions::AdmissionCommitteeMember
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  membro: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionPendency
   classe: (nada)
   pend_professor: = classe
@@ -50,7 +52,8 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionPhaseCommittee
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  fase_comissao: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionPhaseEvaluation
   classe: (nada)
   avaliacao_professor: = classe
@@ -67,10 +70,12 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionProcessPhase
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  processo_fase: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionProcessRanking
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  processo_ranking: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionRankingResult
   classe: (nada)
   ranking_app_pendente: = classe
@@ -78,13 +83,16 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/2
 -- Admissions::AdmissionReportColumn
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  rel_coluna: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionReportConfig
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  rel_config: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionReportGroup
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  rel_grupo: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::FilledForm
   classe: (nada)
   ff_app_pendente: = classe
@@ -103,19 +111,20 @@ student_enrollment: can? (nada)
 -- Admissions::FilledFormField
   classe: download
   campo_app_pendente: = classe
-  accessible_by: {demais} => [] 0/1; {download} => [campo_app_pendente] 1/1
+  accessible_by: {demais} => [] 0/2; {download} => [campo_app_pendente +1 sem rótulo] 2/2
 -- Admissions::FilledFormFieldScholarity
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  escolaridade: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::FormCondition
   classe: (nada)
   accessible_by: {todas} => [] 0/0
 -- Admissions::FormField
   classe: (nada)
-  accessible_by: {todas} => [] 0/4
+  accessible_by: {todas} => [] 0/7
 -- Admissions::FormTemplate
   classe: (nada)
-  accessible_by: {todas} => [] 0/17
+  accessible_by: {todas} => [] 0/18
 -- Admissions::LetterRequest
   classe: (nada)
   carta_app_pendente: = classe
@@ -123,20 +132,22 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/2
 -- Admissions::RankingColumn
   classe: (nada)
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {todas} => [] 0/2
 -- Admissions::RankingConfig
   classe: (nada)
   ranking: = classe
-  accessible_by: {todas} => [] 0/1
+  ranking_do_processo: = classe
+  accessible_by: {todas} => [] 0/2
 -- Admissions::RankingGroup
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  grupo_ranking: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::RankingMachine
   classe: (nada)
   accessible_by: {todas} => [] 0/1
 -- Admissions::RankingProcess
   classe: (nada)
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {todas} => [] 0/2
 -- Advisement
   classe: (nada)
   adv_a: = classe
@@ -405,7 +416,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/175
+  accessible_by: {todas} => [] 0/194
 
 == desconhecido
 pendency: can? (nada)
@@ -427,10 +438,12 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/4
 -- Admissions::AdmissionCommittee
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  comissao: = classe
+  accessible_by: {todas} => [] 0/2
 -- Admissions::AdmissionCommitteeMember
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  membro: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionPendency
   classe: (nada)
   pend_professor: = classe
@@ -443,7 +456,8 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionPhaseCommittee
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  fase_comissao: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionPhaseEvaluation
   classe: (nada)
   avaliacao_professor: = classe
@@ -460,10 +474,12 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionProcessPhase
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  processo_fase: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionProcessRanking
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  processo_ranking: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionRankingResult
   classe: (nada)
   ranking_app_pendente: = classe
@@ -471,13 +487,16 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/2
 -- Admissions::AdmissionReportColumn
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  rel_coluna: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionReportConfig
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  rel_config: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionReportGroup
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  rel_grupo: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::FilledForm
   classe: (nada)
   ff_app_pendente: = classe
@@ -496,19 +515,20 @@ student_enrollment: can? (nada)
 -- Admissions::FilledFormField
   classe: download
   campo_app_pendente: = classe
-  accessible_by: {demais} => [] 0/1; {download} => [campo_app_pendente] 1/1
+  accessible_by: {demais} => [] 0/2; {download} => [campo_app_pendente +1 sem rótulo] 2/2
 -- Admissions::FilledFormFieldScholarity
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  escolaridade: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::FormCondition
   classe: (nada)
   accessible_by: {todas} => [] 0/0
 -- Admissions::FormField
   classe: (nada)
-  accessible_by: {todas} => [] 0/4
+  accessible_by: {todas} => [] 0/7
 -- Admissions::FormTemplate
   classe: (nada)
-  accessible_by: {todas} => [] 0/17
+  accessible_by: {todas} => [] 0/18
 -- Admissions::LetterRequest
   classe: (nada)
   carta_app_pendente: = classe
@@ -516,20 +536,22 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/2
 -- Admissions::RankingColumn
   classe: (nada)
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {todas} => [] 0/2
 -- Admissions::RankingConfig
   classe: (nada)
   ranking: = classe
-  accessible_by: {todas} => [] 0/1
+  ranking_do_processo: = classe
+  accessible_by: {todas} => [] 0/2
 -- Admissions::RankingGroup
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  grupo_ranking: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::RankingMachine
   classe: (nada)
   accessible_by: {todas} => [] 0/1
 -- Admissions::RankingProcess
   classe: (nada)
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {todas} => [] 0/2
 -- Advisement
   classe: (nada)
   adv_a: = classe
@@ -798,7 +820,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/175
+  accessible_by: {todas} => [] 0/194
 
 == administrador
 pendency: can? (tudo)
@@ -820,10 +842,12 @@ student_enrollment: can? tudo menos: enroll save_enroll show
   accessible_by: {demais} => [app_compartilhada app_outro app_pendente app_sem] 4/4; {create new} => [] 0/4
 -- Admissions::AdmissionCommittee
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  comissao: = classe
+  accessible_by: {todas} => [comissao +1 sem rótulo] 2/2
 -- Admissions::AdmissionCommitteeMember
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  membro: = classe
+  accessible_by: {todas} => [membro] 1/1
 -- Admissions::AdmissionPendency
   classe: tudo menos: add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column
   pend_professor: = classe
@@ -836,7 +860,8 @@ student_enrollment: can? tudo menos: enroll save_enroll show
   accessible_by: {todas} => [fase] 1/1
 -- Admissions::AdmissionPhaseCommittee
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  fase_comissao: = classe
+  accessible_by: {todas} => [fase_comissao] 1/1
 -- Admissions::AdmissionPhaseEvaluation
   classe: tudo menos: add_existing create duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column
   avaliacao_professor: = classe
@@ -853,10 +878,12 @@ student_enrollment: can? tudo menos: enroll save_enroll show
   accessible_by: {todas} => [processo] 1/1
 -- Admissions::AdmissionProcessPhase
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  processo_fase: = classe
+  accessible_by: {todas} => [processo_fase] 1/1
 -- Admissions::AdmissionProcessRanking
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  processo_ranking: = classe
+  accessible_by: {todas} => [processo_ranking] 1/1
 -- Admissions::AdmissionRankingResult
   classe: (tudo)
   ranking_app_pendente: = classe
@@ -864,13 +891,16 @@ student_enrollment: can? tudo menos: enroll save_enroll show
   accessible_by: {todas} => [ranking_app_pendente ranking_app_sem] 2/2
 -- Admissions::AdmissionReportColumn
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  rel_coluna: = classe
+  accessible_by: {todas} => [rel_coluna] 1/1
 -- Admissions::AdmissionReportConfig
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  rel_config: = classe
+  accessible_by: {todas} => [rel_config] 1/1
 -- Admissions::AdmissionReportGroup
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  rel_grupo: = classe
+  accessible_by: {todas} => [rel_grupo] 1/1
 -- Admissions::FilledForm
   classe: tudo menos: add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column
   ff_app_pendente: = classe
@@ -889,19 +919,20 @@ student_enrollment: can? tudo menos: enroll save_enroll show
 -- Admissions::FilledFormField
   classe: tudo menos: add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column
   campo_app_pendente: = classe
-  accessible_by: {demais} => [campo_app_pendente] 1/1; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/1
+  accessible_by: {demais} => [campo_app_pendente +1 sem rótulo] 2/2; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/2
 -- Admissions::FilledFormFieldScholarity
   classe: tudo menos: add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column
-  accessible_by: {todas} => [] 0/0
+  escolaridade: = classe
+  accessible_by: {demais} => [escolaridade] 1/1; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/1
 -- Admissions::FormCondition
   classe: (tudo)
   accessible_by: {todas} => [] 0/0
 -- Admissions::FormField
   classe: (tudo)
-  accessible_by: {todas} => [+4 sem rótulo] 4/4
+  accessible_by: {todas} => [+7 sem rótulo] 7/7
 -- Admissions::FormTemplate
   classe: (tudo)
-  accessible_by: {todas} => [+17 sem rótulo] 17/17
+  accessible_by: {todas} => [+18 sem rótulo] 18/18
 -- Admissions::LetterRequest
   classe: tudo menos: add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column
   carta_app_pendente: = classe
@@ -909,20 +940,22 @@ student_enrollment: can? tudo menos: enroll save_enroll show
   accessible_by: {demais} => [carta_app_pendente carta_app_sem] 2/2; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/2
 -- Admissions::RankingColumn
   classe: (tudo)
-  accessible_by: {todas} => [+1 sem rótulo] 1/1
+  accessible_by: {todas} => [+2 sem rótulo] 2/2
 -- Admissions::RankingConfig
   classe: (tudo)
   ranking: = classe
-  accessible_by: {todas} => [ranking] 1/1
+  ranking_do_processo: = classe
+  accessible_by: {todas} => [ranking ranking_do_processo] 2/2
 -- Admissions::RankingGroup
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  grupo_ranking: = classe
+  accessible_by: {todas} => [grupo_ranking] 1/1
 -- Admissions::RankingMachine
   classe: (tudo)
   accessible_by: {todas} => [+1 sem rótulo] 1/1
 -- Admissions::RankingProcess
   classe: (tudo)
-  accessible_by: {todas} => [+1 sem rótulo] 1/1
+  accessible_by: {todas} => [+2 sem rótulo] 2/2
 -- Advisement
   classe: (tudo)
   adv_a: = classe
@@ -1191,7 +1224,7 @@ student_enrollment: can? tudo menos: enroll save_enroll show
   accessible_by: {todas} => [+10 sem rótulo] 10/10
 -- Version
   classe: tudo menos: add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column
-  accessible_by: {demais} => [+175 sem rótulo] 175/175; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/175
+  accessible_by: {demais} => [+194 sem rótulo] 194/194; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/194
 
 == coordenacao
 pendency: can? academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
@@ -1213,10 +1246,12 @@ student_enrollment: can? (nada)
   accessible_by: {demais} => [app_compartilhada app_outro app_pendente app_sem] 4/4; {create new} => [] 0/4
 -- Admissions::AdmissionCommittee
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  comissao: = classe
+  accessible_by: {todas} => [comissao +1 sem rótulo] 2/2
 -- Admissions::AdmissionCommitteeMember
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  membro: = classe
+  accessible_by: {todas} => [membro] 1/1
 -- Admissions::AdmissionPendency
   classe: tudo menos: add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column
   pend_professor: = classe
@@ -1229,7 +1264,8 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [fase] 1/1
 -- Admissions::AdmissionPhaseCommittee
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  fase_comissao: = classe
+  accessible_by: {todas} => [fase_comissao] 1/1
 -- Admissions::AdmissionPhaseEvaluation
   classe: tudo menos: add_existing create duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column
   avaliacao_professor: = classe
@@ -1246,10 +1282,12 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [processo] 1/1
 -- Admissions::AdmissionProcessPhase
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  processo_fase: = classe
+  accessible_by: {todas} => [processo_fase] 1/1
 -- Admissions::AdmissionProcessRanking
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  processo_ranking: = classe
+  accessible_by: {todas} => [processo_ranking] 1/1
 -- Admissions::AdmissionRankingResult
   classe: (tudo)
   ranking_app_pendente: = classe
@@ -1257,13 +1295,16 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [ranking_app_pendente ranking_app_sem] 2/2
 -- Admissions::AdmissionReportColumn
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  rel_coluna: = classe
+  accessible_by: {todas} => [rel_coluna] 1/1
 -- Admissions::AdmissionReportConfig
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  rel_config: = classe
+  accessible_by: {todas} => [rel_config] 1/1
 -- Admissions::AdmissionReportGroup
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  rel_grupo: = classe
+  accessible_by: {todas} => [rel_grupo] 1/1
 -- Admissions::FilledForm
   classe: tudo menos: add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column
   ff_app_pendente: = classe
@@ -1282,19 +1323,20 @@ student_enrollment: can? (nada)
 -- Admissions::FilledFormField
   classe: tudo menos: add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column
   campo_app_pendente: = classe
-  accessible_by: {demais} => [campo_app_pendente] 1/1; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/1
+  accessible_by: {demais} => [campo_app_pendente +1 sem rótulo] 2/2; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/2
 -- Admissions::FilledFormFieldScholarity
   classe: tudo menos: add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column
-  accessible_by: {todas} => [] 0/0
+  escolaridade: = classe
+  accessible_by: {demais} => [escolaridade] 1/1; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/1
 -- Admissions::FormCondition
   classe: (tudo)
   accessible_by: {todas} => [] 0/0
 -- Admissions::FormField
   classe: (tudo)
-  accessible_by: {todas} => [+4 sem rótulo] 4/4
+  accessible_by: {todas} => [+7 sem rótulo] 7/7
 -- Admissions::FormTemplate
   classe: (tudo)
-  accessible_by: {todas} => [+17 sem rótulo] 17/17
+  accessible_by: {todas} => [+18 sem rótulo] 18/18
 -- Admissions::LetterRequest
   classe: tudo menos: add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column
   carta_app_pendente: = classe
@@ -1302,20 +1344,22 @@ student_enrollment: can? (nada)
   accessible_by: {demais} => [carta_app_pendente carta_app_sem] 2/2; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/2
 -- Admissions::RankingColumn
   classe: (tudo)
-  accessible_by: {todas} => [+1 sem rótulo] 1/1
+  accessible_by: {todas} => [+2 sem rótulo] 2/2
 -- Admissions::RankingConfig
   classe: (tudo)
   ranking: = classe
-  accessible_by: {todas} => [ranking] 1/1
+  ranking_do_processo: = classe
+  accessible_by: {todas} => [ranking ranking_do_processo] 2/2
 -- Admissions::RankingGroup
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  grupo_ranking: = classe
+  accessible_by: {todas} => [grupo_ranking] 1/1
 -- Admissions::RankingMachine
   classe: (tudo)
   accessible_by: {todas} => [+1 sem rótulo] 1/1
 -- Admissions::RankingProcess
   classe: (tudo)
-  accessible_by: {todas} => [+1 sem rótulo] 1/1
+  accessible_by: {todas} => [+2 sem rótulo] 2/2
 -- Advisement
   classe: (tudo)
   adv_a: = classe
@@ -1584,7 +1628,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [+10 sem rótulo] 10/10
 -- Version
   classe: tudo menos: add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column
-  accessible_by: {demais} => [+175 sem rótulo] 175/175; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/175
+  accessible_by: {demais} => [+194 sem rótulo] 194/194; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/194
 
 == secretaria
 pendency: can? academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
@@ -1606,10 +1650,12 @@ student_enrollment: can? (nada)
   accessible_by: {demais} => [app_compartilhada app_outro app_pendente app_sem] 4/4; {assertion_pdf create custom_report custom_report_generate delete destroy destroy_existing download edit_professor effect enroll export field_search generate_assertion generate_report_without_watermark invite manage mark nested new override_report_signature_type override_signature_assertion_pdf override_signature_grades_report_pdf override_signature_transcript_pdf photo post_grades read_advisement_pendencies reset_report save_enroll search set_effected show_effect undo update_all_fields} => [] 0/4
 -- Admissions::AdmissionCommittee
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  comissao: = classe
+  accessible_by: {todas} => [comissao +1 sem rótulo] 2/2
 -- Admissions::AdmissionCommitteeMember
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  membro: = classe
+  accessible_by: {todas} => [membro] 1/1
 -- Admissions::AdmissionPendency
   classe: (nada)
   pend_professor: = classe
@@ -1622,7 +1668,8 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionPhaseCommittee
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  fase_comissao: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionPhaseEvaluation
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf delete destroy destroy_existing grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   avaliacao_professor: = classe
@@ -1639,10 +1686,12 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [processo] 1/1
 -- Admissions::AdmissionProcessPhase
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  processo_fase: = classe
+  accessible_by: {todas} => [processo_fase] 1/1
 -- Admissions::AdmissionProcessRanking
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  processo_ranking: = classe
+  accessible_by: {todas} => [processo_ranking] 1/1
 -- Admissions::AdmissionRankingResult
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf delete destroy destroy_existing grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   ranking_app_pendente: = classe
@@ -1650,13 +1699,16 @@ student_enrollment: can? (nada)
   accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf delete destroy destroy_existing grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [ranking_app_pendente ranking_app_sem] 2/2; {demais} => [] 0/2
 -- Admissions::AdmissionReportColumn
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  rel_coluna: = classe
+  accessible_by: {todas} => [rel_coluna] 1/1
 -- Admissions::AdmissionReportConfig
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  rel_config: = classe
+  accessible_by: {todas} => [rel_config] 1/1
 -- Admissions::AdmissionReportGroup
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  rel_grupo: = classe
+  accessible_by: {todas} => [rel_grupo] 1/1
 -- Admissions::FilledForm
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   ff_app_pendente: = classe
@@ -1675,19 +1727,20 @@ student_enrollment: can? (nada)
 -- Admissions::FilledFormField
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf download grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   campo_app_pendente: = classe
-  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf download grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [campo_app_pendente] 1/1; {demais} => [] 0/1
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf download grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [campo_app_pendente +1 sem rótulo] 2/2; {demais} => [] 0/2
 -- Admissions::FilledFormFieldScholarity
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {todas} => [] 0/0
+  escolaridade: = classe
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [escolaridade] 1/1; {demais} => [] 0/1
 -- Admissions::FormCondition
   classe: (nada)
   accessible_by: {todas} => [] 0/0
 -- Admissions::FormField
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [+4 sem rótulo] 4/4; {demais} => [] 0/4
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [+7 sem rótulo] 7/7; {demais} => [] 0/7
 -- Admissions::FormTemplate
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [+17 sem rótulo] 17/17; {demais} => [] 0/17
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [+18 sem rótulo] 18/18; {demais} => [] 0/18
 -- Admissions::LetterRequest
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   carta_app_pendente: = classe
@@ -1695,20 +1748,22 @@ student_enrollment: can? (nada)
   accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [carta_app_pendente carta_app_sem] 2/2; {demais} => [] 0/2
 -- Admissions::RankingColumn
   classe: (tudo)
-  accessible_by: {todas} => [+1 sem rótulo] 1/1
+  accessible_by: {todas} => [+2 sem rótulo] 2/2
 -- Admissions::RankingConfig
   classe: (tudo)
   ranking: = classe
-  accessible_by: {todas} => [ranking] 1/1
+  ranking_do_processo: = classe
+  accessible_by: {todas} => [ranking ranking_do_processo] 2/2
 -- Admissions::RankingGroup
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  grupo_ranking: = classe
+  accessible_by: {todas} => [grupo_ranking] 1/1
 -- Admissions::RankingMachine
   classe: (tudo)
   accessible_by: {todas} => [+1 sem rótulo] 1/1
 -- Admissions::RankingProcess
   classe: (tudo)
-  accessible_by: {todas} => [+1 sem rótulo] 1/1
+  accessible_by: {todas} => [+2 sem rótulo] 2/2
 -- Advisement
   classe: (tudo)
   adv_a: = classe
@@ -1977,7 +2032,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [+175 sem rótulo] 175/175; {demais} => [] 0/175
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [+194 sem rótulo] 194/194; {demais} => [] 0/194
 
 == professor (sem lançamento de nota)
 pendency: can? academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
@@ -1999,10 +2054,12 @@ student_enrollment: can? (nada)
   accessible_by: {academic_transcript_pdf add_existing browse builtin cities class_schedule_pdf duplicate edit edit_associated execute_now grades_report_pdf help index list new_existing notify preview read render_field row set_invalid set_query_date set_requested set_valid show show_search simulate states summary_pdf summary_xls to_pdf update update_column} => [app_pendente] 1/4; {demais} => [] 0/4; {read_pendencies} => [app_compartilhada app_outro app_pendente app_sem] 4/4
 -- Admissions::AdmissionCommittee
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  comissao: = classe
+  accessible_by: {todas} => [] 0/2
 -- Admissions::AdmissionCommitteeMember
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  membro: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionPendency
   classe: (nada)
   pend_professor: = classe
@@ -2015,7 +2072,8 @@ student_enrollment: can? (nada)
   accessible_by: {demais} => [] 0/1; {browse} => [fase] 1/1
 -- Admissions::AdmissionPhaseCommittee
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  fase_comissao: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionPhaseEvaluation
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   avaliacao_professor: = classe
@@ -2032,10 +2090,12 @@ student_enrollment: can? (nada)
   accessible_by: {demais} => [] 0/1; {browse} => [processo] 1/1
 -- Admissions::AdmissionProcessPhase
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  processo_fase: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionProcessRanking
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  processo_ranking: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionRankingResult
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   ranking_app_pendente: = classe
@@ -2043,13 +2103,16 @@ student_enrollment: can? (nada)
   accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [ranking_app_pendente] 1/2; {demais} => [] 0/2
 -- Admissions::AdmissionReportColumn
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  rel_coluna: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionReportConfig
   classe: browse
-  accessible_by: {todas} => [] 0/0
+  rel_config: = classe
+  accessible_by: {demais} => [] 0/1; {browse} => [rel_config] 1/1
 -- Admissions::AdmissionReportGroup
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  rel_grupo: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::FilledForm
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   ff_app_pendente: = classe
@@ -2068,19 +2131,20 @@ student_enrollment: can? (nada)
 -- Admissions::FilledFormField
   classe: download
   campo_app_pendente: = classe
-  accessible_by: {demais} => [] 0/1; {download} => [campo_app_pendente] 1/1
+  accessible_by: {demais} => [] 0/2; {download} => [campo_app_pendente +1 sem rótulo] 2/2
 -- Admissions::FilledFormFieldScholarity
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  escolaridade: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::FormCondition
   classe: (nada)
   accessible_by: {todas} => [] 0/0
 -- Admissions::FormField
   classe: (nada)
-  accessible_by: {todas} => [] 0/4
+  accessible_by: {todas} => [] 0/7
 -- Admissions::FormTemplate
   classe: (nada)
-  accessible_by: {todas} => [] 0/17
+  accessible_by: {todas} => [] 0/18
 -- Admissions::LetterRequest
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   carta_app_pendente: = classe
@@ -2088,20 +2152,22 @@ student_enrollment: can? (nada)
   accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [carta_app_pendente] 1/2; {demais} => [] 0/2
 -- Admissions::RankingColumn
   classe: (nada)
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {todas} => [] 0/2
 -- Admissions::RankingConfig
   classe: (nada)
   ranking: = classe
-  accessible_by: {todas} => [] 0/1
+  ranking_do_processo: = classe
+  accessible_by: {todas} => [] 0/2
 -- Admissions::RankingGroup
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  grupo_ranking: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::RankingMachine
   classe: (nada)
   accessible_by: {todas} => [] 0/1
 -- Admissions::RankingProcess
   classe: (nada)
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {todas} => [] 0/2
 -- Advisement
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   adv_a: = classe
@@ -2370,7 +2436,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/175
+  accessible_by: {todas} => [] 0/194
 
 == professor (nota no semestre corrente)
 pendency: can? academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
@@ -2392,10 +2458,12 @@ student_enrollment: can? (nada)
   accessible_by: {academic_transcript_pdf add_existing browse builtin cities class_schedule_pdf duplicate edit edit_associated execute_now grades_report_pdf help index list new_existing notify preview read render_field row set_invalid set_query_date set_requested set_valid show show_search simulate states summary_pdf summary_xls to_pdf update update_column} => [app_pendente] 1/4; {demais} => [] 0/4; {read_pendencies} => [app_compartilhada app_outro app_pendente app_sem] 4/4
 -- Admissions::AdmissionCommittee
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  comissao: = classe
+  accessible_by: {todas} => [] 0/2
 -- Admissions::AdmissionCommitteeMember
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  membro: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionPendency
   classe: (nada)
   pend_professor: = classe
@@ -2408,7 +2476,8 @@ student_enrollment: can? (nada)
   accessible_by: {demais} => [] 0/1; {browse} => [fase] 1/1
 -- Admissions::AdmissionPhaseCommittee
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  fase_comissao: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionPhaseEvaluation
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   avaliacao_professor: = classe
@@ -2425,10 +2494,12 @@ student_enrollment: can? (nada)
   accessible_by: {demais} => [] 0/1; {browse} => [processo] 1/1
 -- Admissions::AdmissionProcessPhase
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  processo_fase: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionProcessRanking
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  processo_ranking: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionRankingResult
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   ranking_app_pendente: = classe
@@ -2436,13 +2507,16 @@ student_enrollment: can? (nada)
   accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [ranking_app_pendente] 1/2; {demais} => [] 0/2
 -- Admissions::AdmissionReportColumn
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  rel_coluna: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionReportConfig
   classe: browse
-  accessible_by: {todas} => [] 0/0
+  rel_config: = classe
+  accessible_by: {demais} => [] 0/1; {browse} => [rel_config] 1/1
 -- Admissions::AdmissionReportGroup
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  rel_grupo: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::FilledForm
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   ff_app_pendente: = classe
@@ -2461,19 +2535,20 @@ student_enrollment: can? (nada)
 -- Admissions::FilledFormField
   classe: download
   campo_app_pendente: = classe
-  accessible_by: {demais} => [] 0/1; {download} => [campo_app_pendente] 1/1
+  accessible_by: {demais} => [] 0/2; {download} => [campo_app_pendente +1 sem rótulo] 2/2
 -- Admissions::FilledFormFieldScholarity
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  escolaridade: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::FormCondition
   classe: (nada)
   accessible_by: {todas} => [] 0/0
 -- Admissions::FormField
   classe: (nada)
-  accessible_by: {todas} => [] 0/4
+  accessible_by: {todas} => [] 0/7
 -- Admissions::FormTemplate
   classe: (nada)
-  accessible_by: {todas} => [] 0/17
+  accessible_by: {todas} => [] 0/18
 -- Admissions::LetterRequest
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   carta_app_pendente: = classe
@@ -2481,20 +2556,22 @@ student_enrollment: can? (nada)
   accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [carta_app_pendente] 1/2; {demais} => [] 0/2
 -- Admissions::RankingColumn
   classe: (nada)
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {todas} => [] 0/2
 -- Admissions::RankingConfig
   classe: (nada)
   ranking: = classe
-  accessible_by: {todas} => [] 0/1
+  ranking_do_processo: = classe
+  accessible_by: {todas} => [] 0/2
 -- Admissions::RankingGroup
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  grupo_ranking: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::RankingMachine
   classe: (nada)
   accessible_by: {todas} => [] 0/1
 -- Admissions::RankingProcess
   classe: (nada)
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {todas} => [] 0/2
 -- Advisement
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   adv_a: = classe
@@ -2763,7 +2840,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/175
+  accessible_by: {todas} => [] 0/194
 
 == professor (nota em todo semestre)
 pendency: can? academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
@@ -2785,10 +2862,12 @@ student_enrollment: can? (nada)
   accessible_by: {academic_transcript_pdf add_existing browse builtin cities class_schedule_pdf duplicate edit edit_associated execute_now grades_report_pdf help index list new_existing notify preview read render_field row set_invalid set_query_date set_requested set_valid show show_search simulate states summary_pdf summary_xls to_pdf update update_column} => [app_pendente] 1/4; {demais} => [] 0/4; {read_pendencies} => [app_compartilhada app_outro app_pendente app_sem] 4/4
 -- Admissions::AdmissionCommittee
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  comissao: = classe
+  accessible_by: {todas} => [] 0/2
 -- Admissions::AdmissionCommitteeMember
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  membro: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionPendency
   classe: (nada)
   pend_professor: = classe
@@ -2801,7 +2880,8 @@ student_enrollment: can? (nada)
   accessible_by: {demais} => [] 0/1; {browse} => [fase] 1/1
 -- Admissions::AdmissionPhaseCommittee
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  fase_comissao: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionPhaseEvaluation
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   avaliacao_professor: = classe
@@ -2818,10 +2898,12 @@ student_enrollment: can? (nada)
   accessible_by: {demais} => [] 0/1; {browse} => [processo] 1/1
 -- Admissions::AdmissionProcessPhase
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  processo_fase: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionProcessRanking
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  processo_ranking: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionRankingResult
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   ranking_app_pendente: = classe
@@ -2829,13 +2911,16 @@ student_enrollment: can? (nada)
   accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [ranking_app_pendente] 1/2; {demais} => [] 0/2
 -- Admissions::AdmissionReportColumn
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  rel_coluna: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionReportConfig
   classe: browse
-  accessible_by: {todas} => [] 0/0
+  rel_config: = classe
+  accessible_by: {demais} => [] 0/1; {browse} => [rel_config] 1/1
 -- Admissions::AdmissionReportGroup
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  rel_grupo: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::FilledForm
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   ff_app_pendente: = classe
@@ -2854,19 +2939,20 @@ student_enrollment: can? (nada)
 -- Admissions::FilledFormField
   classe: download
   campo_app_pendente: = classe
-  accessible_by: {demais} => [] 0/1; {download} => [campo_app_pendente] 1/1
+  accessible_by: {demais} => [] 0/2; {download} => [campo_app_pendente +1 sem rótulo] 2/2
 -- Admissions::FilledFormFieldScholarity
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  escolaridade: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::FormCondition
   classe: (nada)
   accessible_by: {todas} => [] 0/0
 -- Admissions::FormField
   classe: (nada)
-  accessible_by: {todas} => [] 0/4
+  accessible_by: {todas} => [] 0/7
 -- Admissions::FormTemplate
   classe: (nada)
-  accessible_by: {todas} => [] 0/17
+  accessible_by: {todas} => [] 0/18
 -- Admissions::LetterRequest
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   carta_app_pendente: = classe
@@ -2874,20 +2960,22 @@ student_enrollment: can? (nada)
   accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [carta_app_pendente] 1/2; {demais} => [] 0/2
 -- Admissions::RankingColumn
   classe: (nada)
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {todas} => [] 0/2
 -- Admissions::RankingConfig
   classe: (nada)
   ranking: = classe
-  accessible_by: {todas} => [] 0/1
+  ranking_do_processo: = classe
+  accessible_by: {todas} => [] 0/2
 -- Admissions::RankingGroup
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  grupo_ranking: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::RankingMachine
   classe: (nada)
   accessible_by: {todas} => [] 0/1
 -- Admissions::RankingProcess
   classe: (nada)
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {todas} => [] 0/2
 -- Advisement
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   adv_a: = classe
@@ -3156,7 +3244,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/175
+  accessible_by: {todas} => [] 0/194
 
 == professor sem professor vinculado
 pendency: can? academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
@@ -3178,10 +3266,12 @@ student_enrollment: can? (nada)
   accessible_by: {demais} => [] 0/4; {read_pendencies} => [app_compartilhada app_outro app_pendente app_sem] 4/4
 -- Admissions::AdmissionCommittee
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  comissao: = classe
+  accessible_by: {todas} => [] 0/2
 -- Admissions::AdmissionCommitteeMember
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  membro: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionPendency
   classe: (nada)
   pend_professor: = classe
@@ -3194,7 +3284,8 @@ student_enrollment: can? (nada)
   accessible_by: {demais} => [] 0/1; {browse} => [fase] 1/1
 -- Admissions::AdmissionPhaseCommittee
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  fase_comissao: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionPhaseEvaluation
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   avaliacao_professor: (nada)
@@ -3211,10 +3302,12 @@ student_enrollment: can? (nada)
   accessible_by: {demais} => [] 0/1; {browse} => [processo] 1/1
 -- Admissions::AdmissionProcessPhase
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  processo_fase: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionProcessRanking
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  processo_ranking: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionRankingResult
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   ranking_app_pendente: (nada)
@@ -3222,13 +3315,16 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/2
 -- Admissions::AdmissionReportColumn
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  rel_coluna: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionReportConfig
   classe: browse
-  accessible_by: {todas} => [] 0/0
+  rel_config: = classe
+  accessible_by: {demais} => [] 0/1; {browse} => [rel_config] 1/1
 -- Admissions::AdmissionReportGroup
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  rel_grupo: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::FilledForm
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   ff_app_pendente: (nada)
@@ -3247,19 +3343,20 @@ student_enrollment: can? (nada)
 -- Admissions::FilledFormField
   classe: download
   campo_app_pendente: = classe
-  accessible_by: {demais} => [] 0/1; {download} => [campo_app_pendente] 1/1
+  accessible_by: {demais} => [] 0/2; {download} => [campo_app_pendente +1 sem rótulo] 2/2
 -- Admissions::FilledFormFieldScholarity
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  escolaridade: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::FormCondition
   classe: (nada)
   accessible_by: {todas} => [] 0/0
 -- Admissions::FormField
   classe: (nada)
-  accessible_by: {todas} => [] 0/4
+  accessible_by: {todas} => [] 0/7
 -- Admissions::FormTemplate
   classe: (nada)
-  accessible_by: {todas} => [] 0/17
+  accessible_by: {todas} => [] 0/18
 -- Admissions::LetterRequest
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   carta_app_pendente: (nada)
@@ -3267,20 +3364,22 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/2
 -- Admissions::RankingColumn
   classe: (nada)
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {todas} => [] 0/2
 -- Admissions::RankingConfig
   classe: (nada)
   ranking: = classe
-  accessible_by: {todas} => [] 0/1
+  ranking_do_processo: = classe
+  accessible_by: {todas} => [] 0/2
 -- Admissions::RankingGroup
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  grupo_ranking: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::RankingMachine
   classe: (nada)
   accessible_by: {todas} => [] 0/1
 -- Admissions::RankingProcess
   classe: (nada)
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {todas} => [] 0/2
 -- Advisement
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   adv_a: = classe
@@ -3549,7 +3648,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/175
+  accessible_by: {todas} => [] 0/194
 
 == professor e coordenador, atuando como coordenação
 pendency: can? academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
@@ -3571,10 +3670,12 @@ student_enrollment: can? (nada)
   accessible_by: {demais} => [app_compartilhada app_outro app_pendente app_sem] 4/4; {create new} => [] 0/4
 -- Admissions::AdmissionCommittee
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  comissao: = classe
+  accessible_by: {todas} => [comissao +1 sem rótulo] 2/2
 -- Admissions::AdmissionCommitteeMember
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  membro: = classe
+  accessible_by: {todas} => [membro] 1/1
 -- Admissions::AdmissionPendency
   classe: tudo menos: add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column
   pend_professor: = classe
@@ -3587,7 +3688,8 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [fase] 1/1
 -- Admissions::AdmissionPhaseCommittee
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  fase_comissao: = classe
+  accessible_by: {todas} => [fase_comissao] 1/1
 -- Admissions::AdmissionPhaseEvaluation
   classe: tudo menos: add_existing create duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column
   avaliacao_professor: = classe
@@ -3604,10 +3706,12 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [processo] 1/1
 -- Admissions::AdmissionProcessPhase
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  processo_fase: = classe
+  accessible_by: {todas} => [processo_fase] 1/1
 -- Admissions::AdmissionProcessRanking
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  processo_ranking: = classe
+  accessible_by: {todas} => [processo_ranking] 1/1
 -- Admissions::AdmissionRankingResult
   classe: (tudo)
   ranking_app_pendente: = classe
@@ -3615,13 +3719,16 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [ranking_app_pendente ranking_app_sem] 2/2
 -- Admissions::AdmissionReportColumn
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  rel_coluna: = classe
+  accessible_by: {todas} => [rel_coluna] 1/1
 -- Admissions::AdmissionReportConfig
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  rel_config: = classe
+  accessible_by: {todas} => [rel_config] 1/1
 -- Admissions::AdmissionReportGroup
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  rel_grupo: = classe
+  accessible_by: {todas} => [rel_grupo] 1/1
 -- Admissions::FilledForm
   classe: tudo menos: add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column
   ff_app_pendente: = classe
@@ -3640,19 +3747,20 @@ student_enrollment: can? (nada)
 -- Admissions::FilledFormField
   classe: tudo menos: add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column
   campo_app_pendente: = classe
-  accessible_by: {demais} => [campo_app_pendente] 1/1; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/1
+  accessible_by: {demais} => [campo_app_pendente +1 sem rótulo] 2/2; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/2
 -- Admissions::FilledFormFieldScholarity
   classe: tudo menos: add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column
-  accessible_by: {todas} => [] 0/0
+  escolaridade: = classe
+  accessible_by: {demais} => [escolaridade] 1/1; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/1
 -- Admissions::FormCondition
   classe: (tudo)
   accessible_by: {todas} => [] 0/0
 -- Admissions::FormField
   classe: (tudo)
-  accessible_by: {todas} => [+4 sem rótulo] 4/4
+  accessible_by: {todas} => [+7 sem rótulo] 7/7
 -- Admissions::FormTemplate
   classe: (tudo)
-  accessible_by: {todas} => [+17 sem rótulo] 17/17
+  accessible_by: {todas} => [+18 sem rótulo] 18/18
 -- Admissions::LetterRequest
   classe: tudo menos: add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column
   carta_app_pendente: = classe
@@ -3660,20 +3768,22 @@ student_enrollment: can? (nada)
   accessible_by: {demais} => [carta_app_pendente carta_app_sem] 2/2; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/2
 -- Admissions::RankingColumn
   classe: (tudo)
-  accessible_by: {todas} => [+1 sem rótulo] 1/1
+  accessible_by: {todas} => [+2 sem rótulo] 2/2
 -- Admissions::RankingConfig
   classe: (tudo)
   ranking: = classe
-  accessible_by: {todas} => [ranking] 1/1
+  ranking_do_processo: = classe
+  accessible_by: {todas} => [ranking ranking_do_processo] 2/2
 -- Admissions::RankingGroup
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  grupo_ranking: = classe
+  accessible_by: {todas} => [grupo_ranking] 1/1
 -- Admissions::RankingMachine
   classe: (tudo)
   accessible_by: {todas} => [+1 sem rótulo] 1/1
 -- Admissions::RankingProcess
   classe: (tudo)
-  accessible_by: {todas} => [+1 sem rótulo] 1/1
+  accessible_by: {todas} => [+2 sem rótulo] 2/2
 -- Advisement
   classe: (tudo)
   adv_a: = classe
@@ -3942,7 +4052,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [+10 sem rótulo] 10/10
 -- Version
   classe: tudo menos: add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column
-  accessible_by: {demais} => [+175 sem rótulo] 175/175; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/175
+  accessible_by: {demais} => [+194 sem rótulo] 194/194; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/194
 
 == professor e coordenador, atuando como professor
 pendency: can? academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
@@ -3964,10 +4074,12 @@ student_enrollment: can? (nada)
   accessible_by: {academic_transcript_pdf add_existing browse builtin cities class_schedule_pdf duplicate edit edit_associated execute_now grades_report_pdf help index list new_existing notify preview read render_field row set_invalid set_query_date set_requested set_valid show show_search simulate states summary_pdf summary_xls to_pdf update update_column} => [app_outro] 1/4; {demais} => [] 0/4; {read_pendencies} => [app_compartilhada app_outro app_pendente app_sem] 4/4
 -- Admissions::AdmissionCommittee
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  comissao: = classe
+  accessible_by: {todas} => [] 0/2
 -- Admissions::AdmissionCommitteeMember
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  membro: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionPendency
   classe: (nada)
   pend_professor: = classe
@@ -3980,7 +4092,8 @@ student_enrollment: can? (nada)
   accessible_by: {demais} => [] 0/1; {browse} => [fase] 1/1
 -- Admissions::AdmissionPhaseCommittee
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  fase_comissao: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionPhaseEvaluation
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   avaliacao_professor: (nada)
@@ -3997,10 +4110,12 @@ student_enrollment: can? (nada)
   accessible_by: {demais} => [] 0/1; {browse} => [processo] 1/1
 -- Admissions::AdmissionProcessPhase
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  processo_fase: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionProcessRanking
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  processo_ranking: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionRankingResult
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   ranking_app_pendente: (nada)
@@ -4008,13 +4123,16 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/2
 -- Admissions::AdmissionReportColumn
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  rel_coluna: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionReportConfig
   classe: browse
-  accessible_by: {todas} => [] 0/0
+  rel_config: = classe
+  accessible_by: {demais} => [] 0/1; {browse} => [rel_config] 1/1
 -- Admissions::AdmissionReportGroup
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  rel_grupo: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::FilledForm
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   ff_app_pendente: (nada)
@@ -4033,19 +4151,20 @@ student_enrollment: can? (nada)
 -- Admissions::FilledFormField
   classe: download
   campo_app_pendente: = classe
-  accessible_by: {demais} => [] 0/1; {download} => [campo_app_pendente] 1/1
+  accessible_by: {demais} => [] 0/2; {download} => [campo_app_pendente +1 sem rótulo] 2/2
 -- Admissions::FilledFormFieldScholarity
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  escolaridade: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::FormCondition
   classe: (nada)
   accessible_by: {todas} => [] 0/0
 -- Admissions::FormField
   classe: (nada)
-  accessible_by: {todas} => [] 0/4
+  accessible_by: {todas} => [] 0/7
 -- Admissions::FormTemplate
   classe: (nada)
-  accessible_by: {todas} => [] 0/17
+  accessible_by: {todas} => [] 0/18
 -- Admissions::LetterRequest
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   carta_app_pendente: (nada)
@@ -4053,20 +4172,22 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/2
 -- Admissions::RankingColumn
   classe: (nada)
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {todas} => [] 0/2
 -- Admissions::RankingConfig
   classe: (nada)
   ranking: = classe
-  accessible_by: {todas} => [] 0/1
+  ranking_do_processo: = classe
+  accessible_by: {todas} => [] 0/2
 -- Admissions::RankingGroup
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  grupo_ranking: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::RankingMachine
   classe: (nada)
   accessible_by: {todas} => [] 0/1
 -- Admissions::RankingProcess
   classe: (nada)
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {todas} => [] 0/2
 -- Advisement
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   adv_a: = classe
@@ -4335,7 +4456,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/175
+  accessible_by: {todas} => [] 0/194
 
 == aluno
 pendency: can? (nada)
@@ -4357,10 +4478,12 @@ student_enrollment: can? enroll save_enroll show
   accessible_by: {todas} => [] 0/4
 -- Admissions::AdmissionCommittee
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  comissao: = classe
+  accessible_by: {todas} => [] 0/2
 -- Admissions::AdmissionCommitteeMember
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  membro: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionPendency
   classe: (nada)
   pend_professor: = classe
@@ -4373,7 +4496,8 @@ student_enrollment: can? enroll save_enroll show
   accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionPhaseCommittee
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  fase_comissao: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionPhaseEvaluation
   classe: (nada)
   avaliacao_professor: = classe
@@ -4390,10 +4514,12 @@ student_enrollment: can? enroll save_enroll show
   accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionProcessPhase
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  processo_fase: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionProcessRanking
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  processo_ranking: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionRankingResult
   classe: (nada)
   ranking_app_pendente: = classe
@@ -4401,13 +4527,16 @@ student_enrollment: can? enroll save_enroll show
   accessible_by: {todas} => [] 0/2
 -- Admissions::AdmissionReportColumn
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  rel_coluna: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionReportConfig
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  rel_config: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionReportGroup
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  rel_grupo: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::FilledForm
   classe: (nada)
   ff_app_pendente: = classe
@@ -4426,19 +4555,20 @@ student_enrollment: can? enroll save_enroll show
 -- Admissions::FilledFormField
   classe: download
   campo_app_pendente: = classe
-  accessible_by: {demais} => [] 0/1; {download} => [campo_app_pendente] 1/1
+  accessible_by: {demais} => [] 0/2; {download} => [campo_app_pendente +1 sem rótulo] 2/2
 -- Admissions::FilledFormFieldScholarity
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  escolaridade: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::FormCondition
   classe: (nada)
   accessible_by: {todas} => [] 0/0
 -- Admissions::FormField
   classe: (nada)
-  accessible_by: {todas} => [] 0/4
+  accessible_by: {todas} => [] 0/7
 -- Admissions::FormTemplate
   classe: (nada)
-  accessible_by: {todas} => [] 0/17
+  accessible_by: {todas} => [] 0/18
 -- Admissions::LetterRequest
   classe: (nada)
   carta_app_pendente: = classe
@@ -4446,20 +4576,22 @@ student_enrollment: can? enroll save_enroll show
   accessible_by: {todas} => [] 0/2
 -- Admissions::RankingColumn
   classe: (nada)
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {todas} => [] 0/2
 -- Admissions::RankingConfig
   classe: (nada)
   ranking: = classe
-  accessible_by: {todas} => [] 0/1
+  ranking_do_processo: = classe
+  accessible_by: {todas} => [] 0/2
 -- Admissions::RankingGroup
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  grupo_ranking: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::RankingMachine
   classe: (nada)
   accessible_by: {todas} => [] 0/1
 -- Admissions::RankingProcess
   classe: (nada)
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {todas} => [] 0/2
 -- Advisement
   classe: (nada)
   adv_a: = classe
@@ -4728,7 +4860,7 @@ student_enrollment: can? enroll save_enroll show
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/175
+  accessible_by: {todas} => [] 0/194
 
 == aluno sem aluno vinculado
 pendency: can? (nada)
@@ -4750,10 +4882,12 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/4
 -- Admissions::AdmissionCommittee
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  comissao: = classe
+  accessible_by: {todas} => [] 0/2
 -- Admissions::AdmissionCommitteeMember
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  membro: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionPendency
   classe: (nada)
   pend_professor: = classe
@@ -4766,7 +4900,8 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionPhaseCommittee
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  fase_comissao: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionPhaseEvaluation
   classe: (nada)
   avaliacao_professor: = classe
@@ -4783,10 +4918,12 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionProcessPhase
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  processo_fase: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionProcessRanking
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  processo_ranking: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionRankingResult
   classe: (nada)
   ranking_app_pendente: = classe
@@ -4794,13 +4931,16 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/2
 -- Admissions::AdmissionReportColumn
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  rel_coluna: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionReportConfig
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  rel_config: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::AdmissionReportGroup
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  rel_grupo: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::FilledForm
   classe: (nada)
   ff_app_pendente: = classe
@@ -4819,19 +4959,20 @@ student_enrollment: can? (nada)
 -- Admissions::FilledFormField
   classe: download
   campo_app_pendente: = classe
-  accessible_by: {demais} => [] 0/1; {download} => [campo_app_pendente] 1/1
+  accessible_by: {demais} => [] 0/2; {download} => [campo_app_pendente +1 sem rótulo] 2/2
 -- Admissions::FilledFormFieldScholarity
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  escolaridade: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::FormCondition
   classe: (nada)
   accessible_by: {todas} => [] 0/0
 -- Admissions::FormField
   classe: (nada)
-  accessible_by: {todas} => [] 0/4
+  accessible_by: {todas} => [] 0/7
 -- Admissions::FormTemplate
   classe: (nada)
-  accessible_by: {todas} => [] 0/17
+  accessible_by: {todas} => [] 0/18
 -- Admissions::LetterRequest
   classe: (nada)
   carta_app_pendente: = classe
@@ -4839,20 +4980,22 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/2
 -- Admissions::RankingColumn
   classe: (nada)
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {todas} => [] 0/2
 -- Admissions::RankingConfig
   classe: (nada)
   ranking: = classe
-  accessible_by: {todas} => [] 0/1
+  ranking_do_processo: = classe
+  accessible_by: {todas} => [] 0/2
 -- Admissions::RankingGroup
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  grupo_ranking: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::RankingMachine
   classe: (nada)
   accessible_by: {todas} => [] 0/1
 -- Admissions::RankingProcess
   classe: (nada)
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {todas} => [] 0/2
 -- Advisement
   classe: (nada)
   adv_a: = classe
@@ -5121,7 +5264,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/175
+  accessible_by: {todas} => [] 0/194
 
 == ações em String que divergem do Symbol (#905), por usuário
 visitante: nenhuma
