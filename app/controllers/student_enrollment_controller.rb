@@ -260,12 +260,15 @@ class StudentEnrollmentController < ApplicationController
     # é conferido antes de criar a primeira turma sob demanda, para que o
     # pedido recusado pela oferta não deixe turma para trás. A recusa do
     # modelo, que vem depois da criação, ainda deixa (#375).
+    #
+    # O id da turma é lido como o banco o lê: "012", "12abc" e o 12 do JSON são
+    # a turma 12, que sem isso entraria mais de uma vez no pedido.
     def prepare_course_class_ids
-      course_class_ids = enrollment_request_params[:course_class_ids] || []
+      course_class_ids = (enrollment_request_params[:course_class_ids] || [])
+        .compact_blank.map { |id| id.to_s.to_i.to_s }
       on_demand_course_ids = enrollment_request_params[:course_ids] || []
 
       course_class_ids.each do |course_class_id|
-        next if course_class_id.blank?
         raise_not_offered unless class_offered?(course_class_id)
       end
 
@@ -308,6 +311,10 @@ class StudentEnrollmentController < ApplicationController
       end
     end
 
+    # A linha sob demanda que a página não desenha (adição fechada, disciplina
+    # já aprovada) não oferece professor: aceitá-la criaria a turma antes de o
+    # modelo recusar o pedido. O pedido de turma da grade não cria nada, e
+    # a recusa dele fica com o modelo.
     def offered
       @offered ||= begin
         table = helpers.prepare_class_schedule_table(
@@ -316,6 +323,7 @@ class StudentEnrollmentController < ApplicationController
         offer = { class_ids: Set.new, professors: {} }
         table[:data].each do |row|
           if row[0][:on_demand]
+            next unless on_demand_row_drawn?(row)
             offer[:professors][row[0][:course_id]] =
               row[0][:professors].map(&:id)
           else
@@ -324,6 +332,15 @@ class StudentEnrollmentController < ApplicationController
         end
         offer
       end
+    end
+
+    def on_demand_row_drawn?(row)
+      helpers.display_class_schedule_table_row?(
+        @semester, @approved_courses, row,
+        helpers.find_class_enrollment_request_for_class_schedule_table_row(
+          @enrollment_request, row
+        )
+      )
     end
 
     # A turma sob demanda não vira linha da grade: ela entra pela linha da

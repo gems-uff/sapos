@@ -172,6 +172,172 @@ RSpec.describe "StudentEnrollmentController offer check", type: :request do
       rejected!
       expect(classes_of(regular, @accredited)).to be_empty
     end
+
+    it "rejects a professor offered only for another course" do
+      other = FactoryBot.create(:course, course_type: @on_demand_type)
+      FactoryBot.create(
+        :course_class, course: other, professor: @outsider,
+        year: 2026, semester: 2
+      )
+
+      submit(course_ids: { @course => @outsider })
+
+      rejected!
+      expect(classes_of(@course, @outsider)).to be_empty
+    end
+
+    # A página não desenha a linha da disciplina que o aluno não pode pedir
+    # agora. Sem a linha não há oferta: aceitar o envio criaria a turma antes
+    # de o modelo recusar o pedido.
+    describe "course whose row the page does not draw" do
+      def selectors_drawn
+        get "/enrollment/#{@enrollment.id}/enroll/2026-2"
+        Nokogiri::HTML(response.body).css(
+          "#enrollment_request-course_ids-#{@course.id}-professor"
+        ).size
+      end
+
+      def approve_in_the_past(allow_multiple_classes:)
+        @on_demand_type.update!(
+          allow_multiple_classes: allow_multiple_classes, has_score: true
+        )
+        FactoryBot.create(
+          :class_enrollment, enrollment: @enrollment,
+          course_class: FactoryBot.create(
+            :course_class, course: @course, professor: @accredited,
+            year: 2020, semester: 1
+          ),
+          situation: ClassEnrollment::APPROVED, grade: 90
+        )
+      end
+
+      def adjustment_period(insert_until:)
+        ClassSchedule.last.update!(
+          enrollment_start: 30.days.ago, enrollment_end: 20.days.ago,
+          period_start: 10.days.ago, enrollment_insert: insert_until,
+          enrollment_remove: 3.days.from_now
+        )
+      end
+
+      it "creates the class while insertion is open (control)" do
+        adjustment_period(insert_until: 3.days.from_now)
+        expect(selectors_drawn).to eq(1)
+
+        submit(course_ids: { @course => @accredited })
+
+        expect(response).to redirect_to(student_enrollment_path(@enrollment.id))
+        expect(classes_of(@course, @accredited).count).to eq(1)
+      end
+
+      it "rejects without creating a class when only removal is open" do
+        adjustment_period(insert_until: 1.day.ago)
+        expect(selectors_drawn).to eq(0)
+
+        submit(course_ids: { @course => @accredited })
+
+        expect(classes_of(@course, @accredited)).to be_empty
+        rejected!
+      end
+
+      it "creates the class of an approved course that can be repeated (control)" do
+        approve_in_the_past(allow_multiple_classes: true)
+        expect(selectors_drawn).to eq(1)
+
+        submit(course_ids: { @course => @accredited })
+
+        expect(response).to redirect_to(student_enrollment_path(@enrollment.id))
+        expect(classes_of(@course, @accredited).count).to eq(1)
+      end
+
+      it "rejects without creating a class when the course is already approved" do
+        approve_in_the_past(allow_multiple_classes: false)
+        expect(selectors_drawn).to eq(0)
+
+        submit(course_ids: { @course => @accredited })
+
+        expect(classes_of(@course, @accredited)).to be_empty
+        rejected!
+      end
+    end
+  end
+
+  # O banco lê "12", "012", "12abc" e o inteiro 12 do JSON como a mesma turma;
+  # o pedido também tem de ler, ou a turma entra duas vezes nele.
+  describe "same class written in different ways" do
+    before(:each) do
+      @on_demand_class = FactoryBot.create(
+        :course_class, course: @course, professor: @accredited,
+        year: 2026, semester: 2
+      )
+      @regular_class = FactoryBot.create(
+        :course_class, professor: @accredited, year: 2026, semester: 2,
+        course: FactoryBot.create(
+          :course, course_type: FactoryBot.create(:course_type, on_demand: false)
+        )
+      )
+    end
+
+    def requested_class_ids
+      ClassEnrollmentRequest.order(:id).pluck(:course_class_id)
+    end
+
+    it "requests once the class repeated in the same form (control)" do
+      submit(course_class_ids: [@on_demand_class.id, @on_demand_class.id])
+
+      expect(response).to redirect_to(student_enrollment_path(@enrollment.id))
+      expect(requested_class_ids).to eq([@on_demand_class.id])
+    end
+
+    it "requests once the class repeated with extra characters" do
+      id = @on_demand_class.id
+      submit(course_class_ids: [id, "0#{id}", "#{id}abc"])
+
+      expect(requested_class_ids).to eq([id])
+      expect(response).to redirect_to(student_enrollment_path(@enrollment.id))
+    end
+
+    it "requests once the class sent as number and as string in JSON" do
+      id = @regular_class.id
+      post "/enrollment/#{@enrollment.id}/enroll/2026-2",
+        params: {
+          enrollment_request: { course_class_ids: [id, id.to_s], message: "" }
+        }, as: :json
+
+      expect(requested_class_ids).to eq([id])
+      expect(response).to redirect_to(student_enrollment_path(@enrollment.id))
+    end
+
+    it "rejects an id that is not a number" do
+      submit(course_class_ids: ["abc"])
+
+      rejected!
+    end
+  end
+
+  describe "enrollment of another student" do
+    it "is denied without creating a class" do
+      other = FactoryBot.create(
+        :enrollment, enrollment_number: "M02", level: @level,
+        student: FactoryBot.create(:student, name: "Bia"),
+        enrollment_status: @enrollment.enrollment_status
+      )
+
+      post "/enrollment/#{other.id}/enroll/2026-2", params: {
+        enrollment_request: {
+          course_class_ids: [""], message: "",
+          course_ids: {
+            @course.id.to_s => {
+              selected: "1", professor: @accredited.id.to_s
+            }
+          }
+        }
+      }
+
+      # AccessDenied sai como 500 (ver student_enrollment_spec.rb).
+      expect(response).to have_http_status(:internal_server_error)
+      expect(classes_of(@course, @accredited)).to be_empty
+      expect(EnrollmentRequest.count).to eq(0)
+    end
   end
 
   describe "regular class" do
