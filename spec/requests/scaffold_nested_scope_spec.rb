@@ -136,17 +136,27 @@ RSpec.describe "Escopo de lista aninhada vindo da URL", type: :request do
     end
   end
 
-  # Controle: o que o scaffold do pai declara, pela chamada da própria gem,
-  # segue valendo, e só ele.
-  it "aceita o escopo que o scaffold do pai declara" do
-    config = ActiveScaffold::Config::Core.new(:student)
-    allow(StudentsController).to receive(:active_scaffold_config).and_return(config)
-    StudentsController.class_exec { config.configure { |c| c.nested.add_scoped_link :enrollments } }
+  # Um scaffold do pai que declara um escopo, pela chamada da própria gem.
+  describe "que o scaffold do pai declara" do
+    before(:each) do
+      config = ActiveScaffold::Config::Core.new(:student)
+      allow(StudentsController).to receive(:active_scaffold_config).and_return(config)
+      StudentsController.class_exec { config.configure { |c| c.nested.add_scoped_link :enrollments } }
+    end
 
-    aceita = aninhada(Enrollment, StudentsController, named_scope: "enrollments")
-    expect(aceita).to be_a(ActiveScaffold::DataStructures::NestedInfoScope)
-    expect(aceita.scope).to eq(:enrollments)
-    expect(aninhada(Enrollment, StudentsController, named_scope: "scholarships")).to be_nil
+    it "controle: vale" do
+      aceita = aninhada(Enrollment, StudentsController, named_scope: "enrollments")
+
+      expect(aceita).to be_a(ActiveScaffold::DataStructures::NestedInfoScope)
+      expect(aceita.scope).to eq(:enrollments)
+    end
+
+    it "vale so ele, pelo nome inteiro" do
+      outros = %w[scholarships enroll enrollments_x x_enrollments Enrollments]
+      aceitos = outros.select { |nome| aninhada(Enrollment, StudentsController, named_scope: nome) }
+
+      expect(aceitos).to eq([])
+    end
   end
 
   # Controles: a lista aninhada por associação, a que o SAPOS usa.

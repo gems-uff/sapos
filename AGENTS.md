@@ -398,6 +398,20 @@ cada uma explica o porquê no próprio cabeçalho:
   gem resolve pela classe e pelo nome vindos da URL, é ignorada: o SAPOS não
   tem subformulário em abas. `spec/requests/edit_associated_scope_spec.rb`
   percorre os scaffolds por perfil.
+- active_scaffold, campo de subformulário que se atualiza (`update_columns`):
+  `active_scaffold_render_field_scope.rb` (`prepend` em
+  `ActiveScaffold::Actions::Core#find_from_scope`, que o substitui sem
+  `super`: ao atualizar a gem, compare os dois). O POST `render_field` diz em
+  `scope` onde a linha está no formulário pai
+  (`[scholarship_durations][12]`); aqui cada parte é associação da classe do
+  registro, o registro com id é um que o Ability deixa ler (conferido no banco,
+  não na cópia em memória que a gem faz da linha enviada), e o do fim é do
+  modelo do scaffold que responde. O `scope` fora do formato devolve nil, como
+  a gem para a parte que não existe, e o campo sai de um registro novo: não
+  vira recusa porque o formulário de aluno e matrícula da candidatura manda um
+  `scope` fora do formato (`_enrollment`) e depende disso.
+  `spec/requests/scaffold_render_field_scope_spec.rb` percorre os scaffolds e
+  os campos que as telas atualizam.
 - active_scaffold, edição em linha: `active_scaffold_inplace_edit.rb`
   (`prepend` em `ActiveScaffold::Actions::Update#update_column` e em
   `ActiveScaffold::Actions::Core#render_field_for_inplace_editing`). A gem
