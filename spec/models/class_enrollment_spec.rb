@@ -198,6 +198,21 @@ RSpec.describe ClassEnrollment, type: :model do
           class_enrollment.grade = "6.3"
           expect(class_enrollment.grade).to eq 63
         end
+        it "converts numbers without a decimal part" do
+          class_enrollment.grade = "7"
+          expect(class_enrollment.grade).to eq 70
+        end
+        it "converts numbers with a leading zero" do
+          class_enrollment.grade = "08.5"
+          expect(class_enrollment.grade).to eq 85
+        end
+      end
+      context "parameter is a blank String" do
+        it "clears the grade instead of posting a zero" do
+          class_enrollment.grade = 80
+          class_enrollment.grade = ""
+          expect(class_enrollment.grade).to be_nil
+        end
       end
     end
     describe "grade_filled?" do
@@ -212,6 +227,75 @@ RSpec.describe ClassEnrollment, type: :model do
           class_enrollment.grade = nil
           expect(class_enrollment.grade_filled?).to be_falsey
         end
+      end
+    end
+
+    describe "grade_label" do
+      before(:each) do
+        allow(class_enrollment).to receive(:course_has_grade).and_return(true)
+      end
+
+      it "shows the grade with one decimal place" do
+        class_enrollment.grade = 85
+        expect(class_enrollment.grade_label).to eq "8.5"
+      end
+      it "ignores the request to hide a grade that counts in the GPR" do
+        class_enrollment.grade = 85
+        expect(class_enrollment.grade_label(false)).to eq "8.5"
+      end
+      it "is empty while the grade was not posted" do
+        class_enrollment.grade = nil
+        expect(class_enrollment.grade_label).to eq ""
+      end
+
+      context "when the grade does not count in the GPR" do
+        before(:each) { class_enrollment.grade_not_count_in_gpr = true }
+
+        it "marks the grade with an asterisk" do
+          class_enrollment.grade = 85
+          expect(class_enrollment.grade_label).to eq "8.5*"
+        end
+        it "shows only the asterisk when asked to hide the grade" do
+          class_enrollment.grade = 85
+          expect(class_enrollment.grade_label(false)).to eq "*"
+        end
+      end
+
+      it "shows dashes when the course has no grade" do
+        allow(class_enrollment).to receive(:course_has_grade).and_return(false)
+        expect(class_enrollment.grade_label).to eq "--"
+      end
+    end
+
+    describe "should_send_email_to_professor?" do
+      let(:posted) do
+        scored_course = FactoryBot.create(:course, course_type: FactoryBot.create(:course_type, has_score: true))
+        FactoryBot.create(
+          :class_enrollment, situation: ClassEnrollment::DISAPPROVED, grade: 20,
+          course_class: FactoryBot.create(:course_class, course: scored_course)
+        )
+      end
+
+      it "is true when only the grade changes" do
+        posted.grade = 30
+        expect(posted.should_send_email_to_professor?).to be true
+      end
+      it "is true when only the situation changes" do
+        posted.situation = ClassEnrollment::APPROVED
+        expect(posted.should_send_email_to_professor?).to be true
+      end
+      it "is true when only the disapproval by absence changes" do
+        posted.disapproved_by_absence = true
+        expect(posted.should_send_email_to_professor?).to be true
+      end
+      it "is false when another field changes" do
+        posted.obs = "observation"
+        expect(posted.should_send_email_to_professor?).to be false
+      end
+      it "is false for an enrollment that was not saved yet" do
+        class_enrollment.situation = ClassEnrollment::DISAPPROVED
+        class_enrollment.grade = 20
+        expect(class_enrollment.should_send_email_to_professor?).to be false
       end
     end
 

@@ -116,6 +116,30 @@ RSpec.describe "Lancamento de notas na edicao da turma", type: :request do
       )
     end
 
+    # O formulario leva escondidas a marca de nota fora do CR e a justificativa
+    # dela, que nasce vazia e volta como nil: a troca nao pode travar o
+    # lancamento, nem deixar passar a marca que venha junto.
+    describe "nota fora do CR, escondida no formulario" do
+      def lanca_pela_inscricao(**escondidos)
+        put class_enrollment_path(@aprovada), params: { record: {
+          situation: ClassEnrollment::APPROVED, grade: "8.5", disapproved_by_absence: "0"
+        }.merge(escondidos) }
+      end
+
+      it "grava a nota com os campos escondidos como o formulario os traz" do
+        lanca_pela_inscricao(grade_not_count_in_gpr: "0", justification_grade_not_count_in_gpr: "")
+
+        expect(@aprovada.reload.grade).to eq(85)
+      end
+
+      it "recusa a marca que vem com a justificativa vazia, e nao grava a nota" do
+        lanca_pela_inscricao(grade_not_count_in_gpr: "1", justification_grade_not_count_in_gpr: "")
+
+        expect(@aprovada.reload.grade_not_count_in_gpr).to be(false)
+        expect(@aprovada.grade).to be_nil
+      end
+    end
+
     # A observacao da inscricao e anotacao da secretaria, e consulta a usa
     # como marca (#797). A secretaria a altera; ver "pela secretaria".
     describe "observacao da inscricao" do
