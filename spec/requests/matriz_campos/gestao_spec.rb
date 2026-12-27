@@ -81,6 +81,7 @@ RSpec.describe "Matriz de campos: gestão", type: :request do
   it_behaves_like "matriz de campos", "gestao", "program_levels"
   it_behaves_like "matriz de campos", "gestao", "queries"
   it_behaves_like "matriz de campos", "gestao", "query_params"
+  it_behaves_like "matriz de campos", "gestao", "report_configurations"
   it_behaves_like "matriz de campos", "gestao", "reports"
   it_behaves_like "matriz de campos", "gestao", "research_areas"
   it_behaves_like "matriz de campos", "gestao", "research_lines"

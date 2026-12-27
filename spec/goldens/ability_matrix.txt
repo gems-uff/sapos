@@ -176,7 +176,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/1
 -- CarrierWave::Storage::ActiveRecord::ActiveRecordFile
   classe: (nada)
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {todas} => [] 0/2
 -- City
   classe: (nada)
   cidade: = classe
@@ -359,7 +359,8 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/1
 -- ReportConfiguration
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  config_documento: = classe
+  accessible_by: {todas} => [] 0/1
 -- ResearchArea
   classe: (nada)
   area: = classe
@@ -416,7 +417,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/194
+  accessible_by: {todas} => [] 0/195
 
 == desconhecido
 pendency: can? (nada)
@@ -580,7 +581,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/1
 -- CarrierWave::Storage::ActiveRecord::ActiveRecordFile
   classe: (nada)
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {todas} => [] 0/2
 -- City
   classe: (nada)
   cidade: = classe
@@ -763,7 +764,8 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/1
 -- ReportConfiguration
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  config_documento: = classe
+  accessible_by: {todas} => [] 0/1
 -- ResearchArea
   classe: (nada)
   area: = classe
@@ -820,7 +822,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/194
+  accessible_by: {todas} => [] 0/195
 
 == administrador
 pendency: can? (tudo)
@@ -984,7 +986,7 @@ student_enrollment: can? tudo menos: enroll save_enroll show
   accessible_by: {todas} => [declaracao] 1/1
 -- CarrierWave::Storage::ActiveRecord::ActiveRecordFile
   classe: (tudo)
-  accessible_by: {todas} => [+1 sem rótulo] 1/1
+  accessible_by: {todas} => [+2 sem rótulo] 2/2
 -- City
   classe: (tudo)
   cidade: = classe
@@ -1167,7 +1169,8 @@ student_enrollment: can? tudo menos: enroll save_enroll show
   accessible_by: {todas} => [documento] 1/1
 -- ReportConfiguration
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  config_documento: = classe
+  accessible_by: {todas} => [config_documento] 1/1
 -- ResearchArea
   classe: (tudo)
   area: = classe
@@ -1224,7 +1227,7 @@ student_enrollment: can? tudo menos: enroll save_enroll show
   accessible_by: {todas} => [+10 sem rótulo] 10/10
 -- Version
   classe: tudo menos: add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column
-  accessible_by: {demais} => [+194 sem rótulo] 194/194; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/194
+  accessible_by: {demais} => [+195 sem rótulo] 195/195; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/195
 
 == coordenacao
 pendency: can? academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
@@ -1388,7 +1391,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [declaracao] 1/1
 -- CarrierWave::Storage::ActiveRecord::ActiveRecordFile
   classe: (nada)
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {todas} => [] 0/2
 -- City
   classe: (tudo)
   cidade: = classe
@@ -1571,7 +1574,8 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [documento] 1/1
 -- ReportConfiguration
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  config_documento: = classe
+  accessible_by: {todas} => [] 0/1
 -- ResearchArea
   classe: (tudo)
   area: = classe
@@ -1628,7 +1632,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [+10 sem rótulo] 10/10
 -- Version
   classe: tudo menos: add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column
-  accessible_by: {demais} => [+194 sem rótulo] 194/194; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/194
+  accessible_by: {demais} => [+195 sem rótulo] 195/195; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/195
 
 == secretaria
 pendency: can? academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
@@ -1792,7 +1796,7 @@ student_enrollment: can? (nada)
   accessible_by: {demais} => [declaracao] 1/1; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/1
 -- CarrierWave::Storage::ActiveRecord::ActiveRecordFile
   classe: (nada)
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {todas} => [] 0/2
 -- City
   classe: (tudo)
   cidade: = classe
@@ -1975,7 +1979,8 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [documento] 1/1
 -- ReportConfiguration
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  config_documento: = classe
+  accessible_by: {todas} => [] 0/1
 -- ResearchArea
   classe: (tudo)
   area: = classe
@@ -2032,7 +2037,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
-  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [+194 sem rótulo] 194/194; {demais} => [] 0/194
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [+195 sem rótulo] 195/195; {demais} => [] 0/195
 
 == professor (sem lançamento de nota)
 pendency: can? academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
@@ -2196,7 +2201,7 @@ student_enrollment: can? (nada)
   accessible_by: {demais} => [] 0/1; {assertion_pdf} => [declaracao] 1/1; {generate_assertion} => ERRO CanCan::Error: The accessible_by call cannot be used with a block 'can' definition.The SQL cannot be determined for :generate_assertion Assertion
 -- CarrierWave::Storage::ActiveRecord::ActiveRecordFile
   classe: (nada)
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {todas} => [] 0/2
 -- City
   classe: (nada)
   cidade: = classe
@@ -2379,7 +2384,8 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/1
 -- ReportConfiguration
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  config_documento: = classe
+  accessible_by: {todas} => [] 0/1
 -- ResearchArea
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   area: = classe
@@ -2436,7 +2442,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/194
+  accessible_by: {todas} => [] 0/195
 
 == professor (nota no semestre corrente)
 pendency: can? academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
@@ -2600,7 +2606,7 @@ student_enrollment: can? (nada)
   accessible_by: {demais} => [] 0/1; {assertion_pdf} => [declaracao] 1/1; {generate_assertion} => ERRO CanCan::Error: The accessible_by call cannot be used with a block 'can' definition.The SQL cannot be determined for :generate_assertion Assertion
 -- CarrierWave::Storage::ActiveRecord::ActiveRecordFile
   classe: (nada)
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {todas} => [] 0/2
 -- City
   classe: (nada)
   cidade: = classe
@@ -2783,7 +2789,8 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/1
 -- ReportConfiguration
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  config_documento: = classe
+  accessible_by: {todas} => [] 0/1
 -- ResearchArea
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   area: = classe
@@ -2840,7 +2847,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/194
+  accessible_by: {todas} => [] 0/195
 
 == professor (nota em todo semestre)
 pendency: can? academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
@@ -3004,7 +3011,7 @@ student_enrollment: can? (nada)
   accessible_by: {demais} => [] 0/1; {assertion_pdf} => [declaracao] 1/1; {generate_assertion} => ERRO CanCan::Error: The accessible_by call cannot be used with a block 'can' definition.The SQL cannot be determined for :generate_assertion Assertion
 -- CarrierWave::Storage::ActiveRecord::ActiveRecordFile
   classe: (nada)
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {todas} => [] 0/2
 -- City
   classe: (nada)
   cidade: = classe
@@ -3187,7 +3194,8 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/1
 -- ReportConfiguration
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  config_documento: = classe
+  accessible_by: {todas} => [] 0/1
 -- ResearchArea
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   area: = classe
@@ -3244,7 +3252,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/194
+  accessible_by: {todas} => [] 0/195
 
 == professor sem professor vinculado
 pendency: can? academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
@@ -3408,7 +3416,7 @@ student_enrollment: can? (nada)
   accessible_by: {demais} => [] 0/1; {assertion_pdf} => [declaracao] 1/1; {generate_assertion} => ERRO CanCan::Error: The accessible_by call cannot be used with a block 'can' definition.The SQL cannot be determined for :generate_assertion Assertion
 -- CarrierWave::Storage::ActiveRecord::ActiveRecordFile
   classe: (nada)
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {todas} => [] 0/2
 -- City
   classe: (nada)
   cidade: = classe
@@ -3591,7 +3599,8 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/1
 -- ReportConfiguration
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  config_documento: = classe
+  accessible_by: {todas} => [] 0/1
 -- ResearchArea
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   area: = classe
@@ -3648,7 +3657,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/194
+  accessible_by: {todas} => [] 0/195
 
 == professor e coordenador, atuando como coordenação
 pendency: can? academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
@@ -3812,7 +3821,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [declaracao] 1/1
 -- CarrierWave::Storage::ActiveRecord::ActiveRecordFile
   classe: (nada)
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {todas} => [] 0/2
 -- City
   classe: (tudo)
   cidade: = classe
@@ -3995,7 +4004,8 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [documento] 1/1
 -- ReportConfiguration
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  config_documento: = classe
+  accessible_by: {todas} => [] 0/1
 -- ResearchArea
   classe: (tudo)
   area: = classe
@@ -4052,7 +4062,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [+10 sem rótulo] 10/10
 -- Version
   classe: tudo menos: add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column
-  accessible_by: {demais} => [+194 sem rótulo] 194/194; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/194
+  accessible_by: {demais} => [+195 sem rótulo] 195/195; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/195
 
 == professor e coordenador, atuando como professor
 pendency: can? academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
@@ -4216,7 +4226,7 @@ student_enrollment: can? (nada)
   accessible_by: {demais} => [] 0/1; {assertion_pdf} => [declaracao] 1/1; {generate_assertion} => ERRO CanCan::Error: The accessible_by call cannot be used with a block 'can' definition.The SQL cannot be determined for :generate_assertion Assertion
 -- CarrierWave::Storage::ActiveRecord::ActiveRecordFile
   classe: (nada)
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {todas} => [] 0/2
 -- City
   classe: (nada)
   cidade: = classe
@@ -4399,7 +4409,8 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/1
 -- ReportConfiguration
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  config_documento: = classe
+  accessible_by: {todas} => [] 0/1
 -- ResearchArea
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   area: = classe
@@ -4456,7 +4467,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/194
+  accessible_by: {todas} => [] 0/195
 
 == aluno
 pendency: can? (nada)
@@ -4620,7 +4631,7 @@ student_enrollment: can? enroll save_enroll show
   accessible_by: {demais} => [] 0/1; {assertion_pdf} => [declaracao] 1/1; {generate_assertion} => ERRO CanCan::Error: The accessible_by call cannot be used with a block 'can' definition.The SQL cannot be determined for :generate_assertion Assertion
 -- CarrierWave::Storage::ActiveRecord::ActiveRecordFile
   classe: (nada)
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {todas} => [] 0/2
 -- City
   classe: (nada)
   cidade: = classe
@@ -4803,7 +4814,8 @@ student_enrollment: can? enroll save_enroll show
   accessible_by: {todas} => [] 0/1
 -- ReportConfiguration
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  config_documento: = classe
+  accessible_by: {todas} => [] 0/1
 -- ResearchArea
   classe: (nada)
   area: = classe
@@ -4860,7 +4872,7 @@ student_enrollment: can? enroll save_enroll show
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/194
+  accessible_by: {todas} => [] 0/195
 
 == aluno sem aluno vinculado
 pendency: can? (nada)
@@ -5024,7 +5036,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/1
 -- CarrierWave::Storage::ActiveRecord::ActiveRecordFile
   classe: (nada)
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {todas} => [] 0/2
 -- City
   classe: (nada)
   cidade: = classe
@@ -5207,7 +5219,8 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/1
 -- ReportConfiguration
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  config_documento: = classe
+  accessible_by: {todas} => [] 0/1
 -- ResearchArea
   classe: (nada)
   area: = classe
@@ -5264,7 +5277,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/194
+  accessible_by: {todas} => [] 0/195
 
 == ações em String que divergem do Symbol (#905), por usuário
 visitante: nenhuma

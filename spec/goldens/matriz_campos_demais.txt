@@ -356,9 +356,11 @@
 == query_params | parametro
   desconhecido, professor e coordenador, atuando como professor, aluno, aluno sem aluno vinculado: não lê
   professor e coordenador, atuando como coordenação: ficha: default_value name show value_type | formulário edita: default_value name value_type | grava: default_value | recusa: created_at id name query_id value_type | em linha grava: (nada) | em linha recusa: created_at default_value id name query_id value_type | sem teste: query updated_at
+== report_configurations | config_documento
+  desconhecido, professor e coordenador, atuando como coordenação, professor e coordenador, atuando como professor, aluno, aluno sem aluno vinculado: não lê
 == reports | documento
   desconhecido, professor e coordenador, atuando como professor, aluno, aluno sem aluno vinculado: não lê
-  professor e coordenador, atuando como coordenação: ficha: created_at expires_at file_name identifier invalidated_at invalidated_by show user | formulário edita: expires_at | grava: (nada) | recusa: carrierwave_file_id created_at expires_at file_name generated_by_id id identifier invalidated_at invalidated_by invalidated_by_id user | em linha grava: (nada) | em linha recusa: carrierwave_file_id created_at expires_at file_name generated_by_id id identifier invalidated_at invalidated_by invalidated_by_id user | sem teste: carrierwave_file updated_at
+  professor e coordenador, atuando como coordenação: ficha: created_at expires_at file_name identifier invalidated_at invalidated_by show user | formulário edita: expires_at | grava: (nada) | recusa: carrierwave_file carrierwave_file_id created_at expires_at file_name generated_by_id id identifier invalidated_at invalidated_by invalidated_by_id user | em linha grava: (nada) | em linha recusa: carrierwave_file carrierwave_file_id created_at expires_at file_name generated_by_id id identifier invalidated_at invalidated_by invalidated_by_id user | sem teste: updated_at
 == research_areas | area
   desconhecido, aluno, aluno sem aluno vinculado: não lê
   professor e coordenador, atuando como coordenação: ficha: available code name professor_research_areas research_lines show | formulário edita: available code name | grava: available code name | recusa: created_at id | em linha grava: (nada) | em linha recusa: available code created_at id name | professor_research_areas[edita: professor; trava: (nada); grava: professor; recusa: (nada)] | sem teste: course_research_areas courses enrollments professor_research_areas professors research_lines updated_at versions

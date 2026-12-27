@@ -82,6 +82,7 @@ RSpec.describe "Matriz de campos: professores", type: :request do
   it_behaves_like "matriz de campos", "professores", "program_levels"
   it_behaves_like "matriz de campos", "professores", "queries"
   it_behaves_like "matriz de campos", "professores", "query_params"
+  it_behaves_like "matriz de campos", "professores", "report_configurations"
   it_behaves_like "matriz de campos", "professores", "reports"
   it_behaves_like "matriz de campos", "professores", "research_areas"
   it_behaves_like "matriz de campos", "professores", "research_lines"

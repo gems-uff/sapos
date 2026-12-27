@@ -437,6 +437,21 @@ module AbilityDataset
       ),
       "documento"
     )
+    # A configuração de documentos não vale para tipo nenhum de documento, para
+    # os PDFs que as rotas geram continuarem com o cabeçalho padrão. O logo vai
+    # direto para a coluna, sem passar pelo disco, para a rota dele ter o que
+    # entregar.
+    logo = CarrierWave::Storage::ActiveRecord::ActiveRecordFile.create!(
+      original_filename: "logo.png", content_type: "image/png",
+      binary: "logo", medium_hash: Digest::MD5.hexdigest("logo")
+    )
+    config_documento = label(
+      ReportConfiguration.create!(
+        name: "config_documento", text: "config_documento", order: 1, x: 10, y: 20, scale: 1
+      ),
+      "config_documento"
+    )
+    config_documento.update_column(:image, logo.medium_hash)
 
     # Localidades e configurações. O modelo de e-mail tem nome que nenhum envio
     # carrega, para não virar o texto das mensagens que os specs disparam.

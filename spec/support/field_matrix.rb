@@ -50,9 +50,10 @@ module FieldMatrix
   # controllers declaram active_scaffold_workaround só para carregar os helpers,
   # e a tabela dele não tem dado nem rota. O que essas duas telas públicas gravam
   # (candidatura e carta) é coberto pelos specs delas.
+  #
+  # admissions/form_conditions entra na última leva.
   SEM_REGISTRO = %w[
     admissions/apply admissions/form_conditions admissions/letters
-    report_configurations
   ].freeze
 
   GESTAO = [
@@ -209,6 +210,11 @@ module FieldMatrix
     return nil if coluna.nil?
 
     atual = record[nome]
+    # A coluna de enum é inteira no banco, mas o registro a lê e a tela a manda
+    # pelo nome.
+    enum = model.defined_enums[nome.to_s]
+    return enum.keys.find { |opcao| opcao != atual } if enum
+
     case coluna.type
     # O e-mail é conferido no formato: o texto que não é endereço seria
     # recusado pela validação, e a matriz não distinguiria isso de recusa

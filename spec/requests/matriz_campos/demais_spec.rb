@@ -82,6 +82,7 @@ RSpec.describe "Matriz de campos: demais perfis", type: :request do
   it_behaves_like "matriz de campos", "demais", "program_levels"
   it_behaves_like "matriz de campos", "demais", "queries"
   it_behaves_like "matriz de campos", "demais", "query_params"
+  it_behaves_like "matriz de campos", "demais", "report_configurations"
   it_behaves_like "matriz de campos", "demais", "reports"
   it_behaves_like "matriz de campos", "demais", "research_areas"
   it_behaves_like "matriz de campos", "demais", "research_lines"
