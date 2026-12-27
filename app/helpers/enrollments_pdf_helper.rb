@@ -28,28 +28,28 @@ module EnrollmentsPdfHelper
 
         data_table = [
           [
-            "#{i18n_eht(:student_name)} <b>#{enrollment.student.name}</b>"
+            "#{i18n_eht(:student_name)} <b>#{pdf_escape(enrollment.student.name)}</b>"
           ], [
             "#{i18n_eht(:enrollment_number)} <b>#{
-              enrollment.enrollment_number
+              pdf_escape(enrollment.enrollment_number)
             }   </b>",
             "#{i18n_eht(:student_birthplace)} <b>#{
-              rescue_blank_text(enrollment.student.nationality)
+              pdf_escape(rescue_blank_text(enrollment.student.nationality))
             }   </b>",
             "#{i18n_eht(:student_birthdate)} <b>#{birthdate}</b>"
           ], [
             "#{i18n_eht(:student_identity_number)} <b>#{
-              rescue_blank_text(enrollment.student.identity_number)
+              pdf_escape(rescue_blank_text(enrollment.student.identity_number))
             }  </b>",
             "#{i18n_eht(:identity_issuing_body)} <b>#{
-              rescue_blank_text(enrollment.student.identity_issuing_body)
+              pdf_escape(rescue_blank_text(enrollment.student.identity_issuing_body))
             }  </b>",
             "#{identity_issuing_place_to_label(enrollment.student)} <b>#{
-              rescue_blank_text(enrollment.student.identity_issuing_place)
+              pdf_escape(rescue_blank_text(enrollment.student.identity_issuing_place))
             }</b>"
           ], [
             "#{i18n_eht(:student_cpf)} <b>#{
-              rescue_blank_text(enrollment.student.cpf)
+              pdf_escape(rescue_blank_text(enrollment.student.cpf))
             }</b>"
           ]
         ]
@@ -80,14 +80,14 @@ module EnrollmentsPdfHelper
     common_header_part(pdf) do
       [
         [
-          "#{i18n_eht(:course)} <b>#{rescue_blank_text(
+          "#{i18n_eht(:course)} <b>#{pdf_escape(rescue_blank_text(
             enrollment.level.name.nil? ? nil : (enrollment.level.full_name)
-          )} #{ProgramLevel.on_date(enrollment.thesis_defense_date)&.last&.to_ordinance}
+          ))} #{pdf_escape(ProgramLevel.on_date(enrollment.thesis_defense_date)&.last&.to_ordinance)}
           </b>"
         ], [
-          "#{i18n_eht(:field_of_study)} <b>#{rescue_blank_text(
+          "#{i18n_eht(:field_of_study)} <b>#{pdf_escape(rescue_blank_text(
             enrollment.research_area, method_call: :name
-          )}</b>"
+          ))}</b>"
         ]
       ] + extra
     end
@@ -118,7 +118,7 @@ module EnrollmentsPdfHelper
               )}"}" : "--"}</b>   ",
             "#{i18n_eht(:enrollment_dismissal_reason)} <b>#{
               enrollment.dismissal ? " #{
-                enrollment.dismissal.dismissal_reason.name
+                pdf_escape(enrollment.dismissal.dismissal_reason.name)
               }" : "--"
             }</b>"
           ]]
@@ -138,7 +138,7 @@ module EnrollmentsPdfHelper
       pdf.font("FreeMono", size: 8) do
         pdf.line_width 0.5
         common_header_part1(pdf, enrollment, [
-          "#{i18n_eht(:program_level)} <b>#{program_level}</b>"
+          "#{i18n_eht(:program_level)} <b>#{pdf_escape(program_level)}</b>"
         ])
 
         common_header_part(pdf) do
@@ -158,7 +158,7 @@ module EnrollmentsPdfHelper
             data_table = []
             languages.each do |accomplishment|
               data_table.push([
-                "#{str} <b>#{i18n_eht(:approved)} #{accomplishment.phase.name}</b>"
+                "#{str} <b>#{i18n_eht(:approved)} #{pdf_escape(accomplishment.phase.name)}</b>"
               ])
               str = "|" + " " * (str.size - 1)
             end
@@ -196,7 +196,7 @@ module EnrollmentsPdfHelper
       e[3] = I18n.localize(e[3], format: :default) unless e[3].nil?
     }
 
-    simple_pdf_table(pdf, widths, header, enrollments) do |table|
+    simple_pdf_table(pdf, widths, header, pdf_escape(enrollments)) do |table|
       table.column(0).align = :left
       table.column(0).padding = [2, 4]
     end
@@ -263,7 +263,7 @@ module EnrollmentsPdfHelper
     unless class_enrollments.empty?
       table_data = class_enrollments.map do |class_enrollment|
         [
-          class_enrollment.course_class.course.code,
+          pdf_escape(class_enrollment.course_class.course.code),
           class_enrollment.course_class.name_with_class_formated_to_reports,
           class_enrollment.grade_not_count_in_gpr.present? ?
             "*" : (
@@ -406,7 +406,7 @@ module EnrollmentsPdfHelper
           row_index += 1
 
           table_data << [
-              class_enrollment.course_class.course.code,
+              pdf_escape(class_enrollment.course_class.course.code),
               class_enrollment.course_class.name_with_class_formated_to_reports,
               class_enrollment.grade_not_count_in_gpr.present? ?
                 "*" : (
@@ -538,7 +538,7 @@ module EnrollmentsPdfHelper
         if thesis_title.present? && thesis_desense_committee.any?
           data_table_rows += [[
             "#{I18n.t("pdf_content.enrollment.thesis.title")} <b>#{
-              rescue_blank_text(thesis_title)
+              pdf_escape(rescue_blank_text(thesis_title))
             }</b>"
           ]]
 
@@ -569,9 +569,9 @@ module EnrollmentsPdfHelper
         if has_advisors && show_advisors
           data_table_rows += [[
             "#{I18n.t("pdf_content.enrollment.thesis.advisors")} <b>#{
-              rescue_blank_text(
+              pdf_escape(rescue_blank_text(
                 enrollment.professors.collect { |a| a.name }.join(", ")
-              )
+              ))
             }</b>"
           ]]
         end
@@ -585,9 +585,9 @@ module EnrollmentsPdfHelper
             date = thesis_defense_date || dismissal_date
             affiliation = Affiliation.professor_date(professor, date&.to_date)&.last || Affiliation.of_professor(professor).last
             data_table_rows_defense_committee += [[
-              "<b>#{professor.name} / #{rescue_blank_text(
+              "<b>#{pdf_escape(professor.name)} / #{pdf_escape(rescue_blank_text(
                 affiliation&.institution, method_call: :name
-              )}</b>"
+              ))}</b>"
             ]]
           end
         end
@@ -683,7 +683,7 @@ module EnrollmentsPdfHelper
     if options[:enrollment]&.obs_to_academic_transcript.present?
       data_table_rows = [[
         "#{I18n.t("pdf_content.enrollment.academic_transcript.obs_to_academic_transcript")} <b>#{
-          rescue_blank_text(options[:enrollment].obs_to_academic_transcript)
+          pdf_escape(rescue_blank_text(options[:enrollment].obs_to_academic_transcript))
         }</b>"
       ]]
 
@@ -725,7 +725,7 @@ module EnrollmentsPdfHelper
           justification = class_enrollment.justification_grade_not_count_in_gpr
         end
         data_table_rows_justification_grade_not_count_in_gpr << [
-          "<b>#{class_enrollment.course_class.course.code} / #{justification}</b>"
+          "<b>#{pdf_escape(class_enrollment.course_class.course.code)} / #{pdf_escape(justification)}</b>"
         ]
       end
 
@@ -802,7 +802,7 @@ module EnrollmentsPdfHelper
               "pdf_content.enrollment.grades_report.accomplishment_conclusion_date_not_given"
             ) : I18n.localize(
               accomplishment.conclusion_date, format: :monthyear2
-            )} #{accomplishment.phase.name}"
+            )} #{pdf_escape(accomplishment.phase.name)}"
           ]
         end
         pdf_list_with_title(pdf, title, data)
@@ -824,7 +824,7 @@ module EnrollmentsPdfHelper
           [
             "#{I18n.localize(
               deferral.approval_date, format: :monthyear2
-            )} #{deferral.deferral_type.name}"
+            )} #{pdf_escape(deferral.deferral_type.name)}"
           ]
         end
         pdf_list_with_title(pdf, title, data)
@@ -860,8 +860,8 @@ module EnrollmentsPdfHelper
           cancel_date = sd.cancel_date.nil? ?
             "-" : I18n.localize(sd.cancel_date, format: :monthyear2)
           data << [
-              rescue_blank_text(sd.scholarship, method_call: :scholarship_number),
-              rescue_blank_text(sd.scholarship.sponsor, method_call: :name),
+              pdf_escape(rescue_blank_text(sd.scholarship, method_call: :scholarship_number)),
+              pdf_escape(rescue_blank_text(sd.scholarship.sponsor, method_call: :name)),
               start_date,
               end_date,
               cancel_date
@@ -1047,7 +1047,7 @@ module EnrollmentsPdfHelper
       "<b>#{I18n.t("pdf_content.enrollment.search.value")}</b>"
     ]]
 
-    simple_pdf_table(pdf, widths, header, values) do |table|
+    simple_pdf_table(pdf, widths, header, pdf_escape(values)) do |table|
       table.column(0).align = :left
       table.column(0).padding = [2, 4]
     end

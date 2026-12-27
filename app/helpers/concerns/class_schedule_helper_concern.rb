@@ -40,6 +40,10 @@ module ClassScheduleHelperConcern
     # célula; o falado é a frase que o leitor de tela deve anunciar via
     # ActualText (nil em célula que se lê pelo que desenha). Os dois viajam
     # juntos pela ordenação no fim, para não desalinharem.
+    #
+    # A célula do PDF tem inline_format, e o texto visível é escapado para ele;
+    # a página escapa por conta própria, e a frase falada não passa por ele.
+    visible_text = ->(text) { used_to_render_a_pdf_report ? pdf_escape(text) : text }
     rows = []
     on_demand_professors = {}
 
@@ -62,7 +66,7 @@ module ClassScheduleHelperConcern
 
       course_class.allocations.each do |allocation|
         index = I18n.translate("date.day_names").index(allocation.day)
-        course[index + 2 - first] << allocation.to_shortlabel
+        course[index + 2 - first] << visible_text.call(allocation.to_shortlabel)
         spoken[index + 2 - first] << class_schedule_spoken_allocation(allocation)
       end
 
@@ -78,14 +82,16 @@ module ClassScheduleHelperConcern
         # este formato que a validação com leitor de tela aprovou na issue.
         #
         # Nome CRU (name_with_class), não course[1]: este último pode vir de
-        # name_with_class_formated_to_reports, que escapa "<" para "&lt;" por
-        # causa do inline_format da célula visível. O ActualText é string
+        # name_with_class_formated_to_reports, que escapa o nome por causa
+        # do inline_format da célula visível. O ActualText é string
         # Unicode pura, sem inline_format, então o "&lt;" seria falado literal.
         spoken[1] = "#{course_class.name_with_class}. #{noschedule}"
         star = true
       end
 
-      course[-1] = rescue_blank_text(course_class.professor, method_call: :name)
+      course[-1] = visible_text.call(
+        rescue_blank_text(course_class.professor, method_call: :name)
+      )
       if ! course_type.on_demand || keep_on_demand
         rows << [course, spoken]
       else
@@ -114,11 +120,7 @@ module ClassScheduleHelperConcern
         id: nil, course_id: course.id,
         on_demand: true, professors: professors
       }
-      # Mesmo escape de name_with_class_formated_to_reports: a célula do PDF
-      # tem inline_format.
-      course_data[1] = used_to_render_a_pdf_report ?
-        course.name.gsub("<", "&lt;") :
-        course.name
+      course_data[1] = visible_text.call(course.name)
       (first..last).each do |index|
         course_data[index + 2 - first] = "*\n "
       end

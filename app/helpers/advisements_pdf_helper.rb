@@ -16,7 +16,7 @@ module AdvisementsPdfHelper
       "<b>#{I18n.t("pdf_content.advisements.to_pdf.level_name")}</b>"
     ]]
 
-    simple_pdf_table(pdf, widths, header, advisements) do |table|
+    simple_pdf_table(pdf, widths, header, pdf_escape(advisements)) do |table|
       table.column(0).align = :left
       table.column(0).padding = [2, 4]
       table.column(2).align = :left

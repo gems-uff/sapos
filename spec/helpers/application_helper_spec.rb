@@ -7,6 +7,26 @@ require "spec_helper"
 require "rails_helper"
 
 RSpec.describe ApplicationHelper, type: :helper do
+  describe "pdf_escape" do
+    it "escapa o que o inline_format do Prawn le como marcacao ou entidade" do
+      expect(helper.pdf_escape("<b>P&D</b> &lt;")).to eq "&lt;b&gt;P&amp;D&lt;/b&gt; &amp;lt;"
+    end
+
+    it "devolve o texto digitado depois de lido pelo Prawn" do
+      typed = "<font name='x'>a</font> < & > &amp; \"Sant'Anna\""
+      fragments = Prawn::Text::Formatted::Parser.format("<b>#{helper.pdf_escape(typed)}</b>")
+
+      expect(fragments.map { |fragment| fragment[:text] }.join).to eq typed
+      expect(fragments.map { |fragment| fragment.values_at(:styles, :font) }.uniq).to eq [[[:bold], nil]]
+    end
+
+    # Linha de tabela: o que nao e texto segue como o prawn-table o espera.
+    it "escapa cada celula e nao mexe no que nao e texto" do
+      expect(helper.pdf_escape([["a<b", 1, nil], [Date.new(2020, 3, 1)]]))
+        .to eq [["a&lt;b", 1, nil], [Date.new(2020, 3, 1)]]
+    end
+  end
+
   # date_br e o ponto unico por onde passa a formatacao de data das telas, no
   # lugar do antigo monkey-patch global de Date#to_s (#625). O patch quebrou
   # sozinho num upgrade de Rails sem que nada acusasse, justamente porque nenhum

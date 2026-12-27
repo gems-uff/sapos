@@ -16,6 +16,6 @@ module ScholarshipDurationsPdfHelper
       "<b>#{I18n.t('activerecord.attributes.scholarship_duration.cancel_date')}</b>",
       "<b>#{I18n.t('activerecord.attributes.scholarship_duration.enrollment')}</b>"
     ]]
-    simple_pdf_table(pdf, widths, header, scholarship_durations)
+    simple_pdf_table(pdf, widths, header, pdf_escape(scholarship_durations))
   end
 end

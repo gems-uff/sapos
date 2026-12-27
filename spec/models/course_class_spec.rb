@@ -97,6 +97,11 @@ RSpec.describe CourseClass, type: :model do
           expect(course_class.name_with_class_formated_to_reports).to eql("course x &lt; y (class 4 &lt; 5) - w &lt; z")
         end
       end
+
+      it "escapa também o que o Prawn leria como entidade" do
+        course_class.course = Course.new(name: "P&D &lt; <b>")
+        expect(course_class.name_with_class_formated_to_reports).to eql("P&amp;D &amp;lt; &lt;b&gt;")
+      end
     end
   end
 end

@@ -18,6 +18,6 @@ module ScholarshipsPdfHelper
       "<b>#{I18n.t('activerecord.attributes.scholarship.end_date')}</b>"
     ]]
 
-    simple_pdf_table(pdf, widths, header, scholarships)
+    simple_pdf_table(pdf, widths, header, pdf_escape(scholarships))
   end
 end

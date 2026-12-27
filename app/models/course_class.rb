@@ -79,7 +79,7 @@ class CourseClass < ApplicationRecord
   end
 
   def name_with_class_formated_to_reports
-    name_with_class.gsub("<", "&lt;")
+    CodeEvaluator::ESCAPES[:pdf].call(name_with_class)
   end
 
   def self.pendency_condition(user = nil)

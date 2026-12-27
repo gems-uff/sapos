@@ -269,7 +269,10 @@ module PdfHelper
     end
   end
 
+  # Alinha as colunas com espaços, na fonte de largura fixa. O escape do
+  # inline_format alonga o texto e não o que se lê, então não entra na conta.
   def text_table(pdf, data_table, default_margin_indent)
+    printed_size = ->(field) { field.to_s.gsub(/&(?:amp|lt|gt);/, " ").size }
     index = 0
     rows = data_table.collect { |row| "" }
     while true do
@@ -278,9 +281,9 @@ module PdfHelper
       column_size = data_table.collect do |row|
         row[index + 1].nil? ? "" : row[index]
       end
-      size = column_size.max_by { |field| field.to_s.size }.size
+      size = column_size.map(&printed_size).max
       column.each_with_index do |field, i|
-        spaces = size >= field.to_s.size ? (" " * (size - field.to_s.size)) : ""
+        spaces = " " * [size - printed_size.call(field), 0].max
         rows[i] += field.to_s + spaces
       end
       index += 1

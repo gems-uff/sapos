@@ -34,6 +34,20 @@ module ApplicationHelper
     result.join(options[:separator])
   end
 
+  # Texto que entra em célula ou pdf.text com inline_format. O Prawn lê a
+  # marcação do texto inteiro, e só quem escreve o código ou o template marca:
+  # o valor que veio de um campo é escapado e sai no PDF como foi digitado. Sem
+  # isso ele muda a aparência, põe link no documento ou derruba o PDF (fonte que
+  # não existe). Array é escapado item a item; número, data e nil passam como
+  # estão. É o mesmo escape dos dados que preenchem um template.
+  def pdf_escape(value)
+    case value
+    when String then CodeEvaluator::ESCAPES[:pdf].call(value)
+    when Array then value.map { |item| pdf_escape(item) }
+    else value
+    end
+  end
+
   def monthyear2(date, options = {})
     options[:blank_text] ||= I18n.t("rescue_blank_text")
     return options[:blank_text] if date.nil?

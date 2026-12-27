@@ -130,6 +130,28 @@ RSpec.describe PdfHelper, type: :helper do
     end
   end
 
+  # The columns are aligned with spaces in a font of fixed width.
+  describe "text_table" do
+    def printed_rows(data)
+      pdf = double("pdf", move_down: nil)
+      rows = []
+      allow(pdf).to receive(:text) { |row, _options| rows << row }
+      helper.text_table(pdf, data, 8)
+      rows.map do |row|
+        Prawn::Text::Formatted::Parser.format(row).map { |fragment| fragment[:text] }.join
+      end
+    end
+
+    it "aligns the second column by what is printed, not by the escape" do
+      rows = printed_rows([
+        ["<b>#{helper.pdf_escape("P&D <x>")}</b>", "second"],
+        ["<b>abcdefghij</b>", "second"]
+      ])
+
+      expect(rows).to eq(["P&D <x>   second", "abcdefghijsecond"])
+    end
+  end
+
   describe "print_multipage_text_with_alignments" do
     let(:pdf) { Prawn::Document.new }
 

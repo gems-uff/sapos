@@ -64,8 +64,8 @@ module CourseClassesPdfHelper
       ).map do |class_enrollment|
         row = []
         row << i += 1
-        row << class_enrollment.enrollment.enrollment_number
-        row << class_enrollment.enrollment.student.name +
+        row << pdf_escape(class_enrollment.enrollment.enrollment_number)
+        row << pdf_escape(class_enrollment.enrollment.student.name) +
           (class_enrollment.enrollment.has_active_scholarship_now? ? " *" : "")
         if course_class.course.course_type.has_score
           row << number_to_grade(class_enrollment.grade)
@@ -73,7 +73,7 @@ module CourseClassesPdfHelper
         row << class_enrollment.attendance_to_label
         row << class_enrollment.situation == ClassEnrollment::REGISTERED ?
           "" : class_enrollment.situation
-        row << class_enrollment.obs
+        row << pdf_escape(class_enrollment.obs)
         row
       end
     else
@@ -126,11 +126,11 @@ module CourseClassesPdfHelper
       ).map do |class_enrollment|
         [
             i += 1,
-            class_enrollment.enrollment.enrollment_number,
-            class_enrollment.enrollment.student.name +
+            pdf_escape(class_enrollment.enrollment.enrollment_number),
+            pdf_escape(class_enrollment.enrollment.student.name) +
               (class_enrollment.enrollment.has_active_scholarship_now? ?
                 " *" : ""),
-            class_enrollment.enrollment.student.email
+            pdf_escape(class_enrollment.enrollment.student.email)
         ]
       end
     else

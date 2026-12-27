@@ -95,24 +95,24 @@ Recomendações preenchidas: 0
  Seletor/Geral Máquina de Ranking
 
  Entrevista - Compartilhado
- nota_entrevista não encontrado>
+ nota_entrevista <não encontrado>
 
  Análise - Consolidação
- dobro não encontrado>
+ dobro <não encontrado>
 
  Análise - Candidato
 
- extra não encontrado>
+ extra <não encontrado>
  Análise - golden-reviewer
 
- parecer não encontrado>
+ parecer <não encontrado>
  Análise - Compartilhado
 
- obs não encontrado>
+ obs <não encontrado>
  Candidato
 
  nota 6
- anexo não encontrado>
+ anexo <não encontrado>
 
  Carta de Recomendação 1
  Nome do Indicado
