@@ -164,7 +164,12 @@ RSpec.describe Ability, type: :model do
       expect(ability).not_to be_able_to(:update, Query)
       expect(ability).not_to be_able_to(:create, Notification)
       expect(ability).not_to be_able_to(:destroy, Assertion)
-      expect(ability).not_to be_able_to(:read, ReportConfiguration)
+    end
+
+    it "cannot touch report configurations" do
+      %i[read create update destroy logo].each do |action|
+        expect(ability).not_to be_able_to(action, ReportConfiguration)
+      end
     end
 
     it "invites users without managing them" do

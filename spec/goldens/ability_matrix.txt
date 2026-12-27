@@ -1749,7 +1749,7 @@ student_enrollment: can? (nada)
   classe: (tudo)
   accessible_by: {todas} => [] 0/0
 -- ReportConfiguration
-  classe: tudo menos: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
+  classe: (nada)
   accessible_by: {todas} => [] 0/0
 -- ResearchArea
   classe: (tudo)

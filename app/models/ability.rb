@@ -230,7 +230,7 @@ class Ability
       can :manage, Ability::DOCUMENT_MODELS
     end
     if roles[Role::ROLE_SECRETARIA]
-      cannot :read, [ReportConfiguration]
+      cannot :manage, ReportConfiguration
       cannot [:destroy, :update, :create], [Assertion, Query, QueryParam, Notification]
     end
     if roles[Role::ROLE_COORDENACAO]
