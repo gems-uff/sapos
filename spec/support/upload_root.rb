@@ -7,6 +7,8 @@ require "tmpdir"
 
 # O cache dos uploaders na suite vai para uma pasta temporaria do processo,
 # apagada na saida, e nao para o uploads/tmp do checkout, onde nada o apagaria.
+# A copia de trabalho do cache! (CarrierWave.tmp_path) vai junto: no tmp/ do
+# checkout, os workers do parallel_rspec veriam a pasta do envio uns dos outros.
 # O spec/mutant/hooks.rb troca a pasta de novo, uma por mutante.
 #
 # O nome nao vem do Dir.mktmpdir: o dele (data-pid-sufixo) pode casar com o
@@ -21,6 +23,7 @@ module UploadRoot
   def self.usar(pasta)
     @atual = pasta.to_s
     UPLOADERS.each { |uploader| uploader.root = @atual }
+    CarrierWave.tmp_path = File.join(@atual, "tmp")
   end
 end
 

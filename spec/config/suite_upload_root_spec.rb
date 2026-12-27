@@ -26,6 +26,24 @@ RSpec.describe "Pasta dos uploaders na suite" do
     end
   end
 
+  # O cache! copia o arquivo antes para CarrierWave.tmp_path, fora da raiz do
+  # uploader, e apaga a pasta em seguida. No checkout, a conferencia de limpeza
+  # de um worker que termina nesse instante acusa a pasta do envio de outro. A
+  # pasta so existe durante o envio, entao o exemplo a observa de dentro dele.
+  it "copia o arquivo em envio para a pasta do processo, fora do checkout" do
+    uploader = FormFileUploader.new
+    copia = nil
+    allow(uploader.send(:cache_storage)).to receive(:cache!).and_wrap_original do |original, arquivo|
+      copia = arquivo.path if File.exist?(arquivo.path)
+      original.call(arquivo)
+    end
+
+    File.open(Rails.root.join("spec/fixtures/user.png")) { |arquivo| uploader.cache!(arquivo) }
+
+    expect(copia).to start_with("#{UploadRoot.atual}/")
+    expect(copia).not_to start_with("#{Rails.root}/")
+  end
+
   # O CarrierWave procura o id do cache (numeros separados por hifen) no caminho
   # inteiro: uma raiz com esse formato faria toda entrada parecer vencida.
   it "usa uma raiz que o CarrierWave nao confunde com id de cache" do
