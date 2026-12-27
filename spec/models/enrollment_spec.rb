@@ -338,6 +338,26 @@ RSpec.describe Enrollment, type: :model do
       end
     end
 
+    # O período pode vir de quem chama: Dismissal passa a data que ainda não
+    # está na associação.
+    describe "advisor accreditation in a given period" do
+      it "is today when there is no dismissal date" do
+        expect(enrollment.advisor_accreditation_period).to eq(Date.current..Date.current)
+      end
+      it "is the whole month of the given dismissal date, even without a dismissal" do
+        expect(enrollment.advisor_accreditation_period(Date.new(2021, 6, 10)))
+          .to eq(Date.new(2021, 6, 1)..Date.new(2021, 6, 30))
+      end
+      it "accepts the advisor accredited in the given period, though not today" do
+        professor = FactoryBot.build(:professor)
+        professor.advisement_authorizations.build(level: enrollment.level,
+                                                  start_date: Date.new(2021, 1, 1), end_date: Date.new(2021, 6, 15))
+        advisements = [enrollment.advisements.build(professor: professor, main_advisor: true)]
+        expect(enrollment.any_accredited_advisor?(advisements)).to be false
+        expect(enrollment.any_accredited_advisor?(advisements, Date.new(2021, 6, 1).all_month)).to be true
+      end
+    end
+
     describe "to_label" do
       it "should return the expected string" do
         enrollment_number = "M213"
@@ -584,6 +604,15 @@ RSpec.describe Enrollment, type: :model do
       end
 
       describe "total_gpr" do
+        it "should be nil when no class counts in gpr" do
+          enrollment = FactoryBot.create(:enrollment, student: @student, level: @level)
+          course = FactoryBot.create(:course, course_type: FactoryBot.create(:course_type, has_score: true))
+          course_class = FactoryBot.create(:course_class, course: course, professor: @professor)
+          FactoryBot.create(:class_enrollment, enrollment: enrollment, course_class: course_class)
+
+          expect(enrollment.total_gpr).to be_nil
+        end
+
         it "should return 83" do
           expect(@enrollment.total_gpr.round).to eq(83)
         end
