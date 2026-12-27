@@ -113,7 +113,7 @@ GEM
     bindex (0.8.1)
     binding_of_caller (2.0.0)
       debug_inspector (>= 1.2.0)
-    bootsnap (1.26.1)
+    bootsnap (1.27.1)
       msgpack (~> 1.5)
     brakeman (8.1.0)
       racc
@@ -391,7 +391,7 @@ GEM
       logger
       prism (>= 1.6.0)
       tsort
-    rdoc (8.1.0)
+    rdoc (8.2.0)
       erb
       prism (>= 1.6.0)
       rbs (>= 4.0.0)
@@ -476,7 +476,7 @@ GEM
       rubocop-performance (~> 1.24)
       rubocop-rails (~> 2.30)
     ruby-progressbar (1.13.0)
-    rubyzip (3.7.0)
+    rubyzip (3.9.0)
     sass-embedded (1.108.1)
       google-protobuf (~> 4.31)
       rake (~> 13.3)
