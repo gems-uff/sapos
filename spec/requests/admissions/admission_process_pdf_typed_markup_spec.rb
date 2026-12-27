@@ -140,6 +140,30 @@ RSpec.describe "PDFs do edital com marcação digitada nos campos", type: :reque
     expect(%w[Edital<u> Ana<u>].reject { |value| text.include?(value) }).to eq([])
   end
 
+  # Na configuração padrão, a lista do PDF completo e o cabeçalho do curto só
+  # têm coluna do sistema. O relatório configurado põe ali o nome do campo.
+  it "imprime como digitado o nome do campo no relatório configurado" do
+    process = create_process(fields: { "rotulo<u>" => Admissions::FormField::STRING })
+    create_application(process, name: "Ana", fields: { "rotulo<u>" => "Valor<u>" })
+    post custom_report_generate_admission_processes_path, params: {
+      record: {
+        name: "Relatorio", group_column_tabular: Admissions::AdmissionReportConfig::MERGE,
+        groups: {
+          "g1" => {
+            order: "1", mode: Admissions::AdmissionReportGroup::FIELD, in_simple: "1",
+            operation: Admissions::AdmissionReportGroup::INCLUDE,
+            pdf_format: Admissions::AdmissionReportGroup::LIST,
+            columns: { "c1" => { name: "rotulo<u>", order: "1" } },
+          },
+        },
+      },
+    }
+    expect(flash[:info]).to eq("Relatório configurado")
+
+    expect(complete_text(process)).to include("rotulo<u>: Valor<u>")
+    expect(short_text(process)).to include("rotulo<u>", "Valor<u>")
+  end
+
   # Quando falta o formulário da fase, a coluna sai com "<não encontrado>", que
   # é texto do sistema e perdia o sinal de menor.
   it "imprime inteiro o aviso de campo não encontrado" do

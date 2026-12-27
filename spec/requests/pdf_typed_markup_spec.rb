@@ -30,6 +30,15 @@ RSpec.describe "PDFs com marcação digitada nos campos", type: :request do
     expect(typed.reject { |value| text.include?(value) }).to eq([])
   end
 
+  # O valor que o PDF repete: uma cópia certa esconderia a que perdeu a marca.
+  def expect_times(text, times)
+    expect(times.keys.index_with { |value| text.scan(value).size }).to eq(times)
+  end
+
+  def pages(text)
+    text.split(/^── página \d+ ──\n/).drop(1)
+  end
+
   describe "nome que veio da candidatura" do
     def enrollment_of(typed)
       template = create_admission_template("Inscricao", { "campo" => Admissions::FormField::STRING })
@@ -55,13 +64,22 @@ RSpec.describe "PDFs com marcação digitada nos campos", type: :request do
       }
     end
 
-    ["Ana Comum", "Ana <font name='x'>", "Ana <a href='h:x'>"].each do |typed|
+    ["Ana Comum", "Ana <font name='x'>", "<font name='x'>Ana</font>", "Ana <a href='h:x'>"].each do |typed|
       it "sai como digitado nos PDFs do aluno: #{typed}" do
         pdf_paths(enrollment_of(typed)).each do |name, path|
           expect(printed_text(path)).to include(typed), "#{name} sem #{typed}"
           expect(response.body.b).not_to include("/URI"), "#{name} com link"
         end
       end
+    end
+
+    # A lista de notas fica numa página e a de e-mails na outra, cada uma com a
+    # sua célula para o nome.
+    it "sai como digitado nas duas páginas do resumo da turma" do
+      typed = "<font name='x'>Ana</font>"
+      text = printed_text(pdf_paths(enrollment_of(typed)).fetch("turma"))
+
+      expect(pages(text).map { |page| page.scan(typed).size }).to eq([1, 1])
     end
   end
 
@@ -137,12 +155,15 @@ RSpec.describe "PDFs com marcação digitada nos campos", type: :request do
       text = printed_text(academic_transcript_pdf_enrollment_path(@enrollment, format: :pdf))
 
       expect_as_typed(text, shared + %w[Idioma<u>])
+      # Na tabela de notas e na justificativa da nota fora do CR.
+      expect_times(text, "D<u>1" => 2)
     end
 
     it "saem como digitados no boletim" do
       text = printed_text(grades_report_pdf_enrollment_path(@enrollment, format: :pdf))
 
       expect_as_typed(text, shared + %w[Motivo<u> Idioma<u> Prorrogacao<u> B<u>1 Agencia<u>])
+      expect_times(text, "D<u>1" => 2)
     end
 
     it "saem como digitados na lista de bolsas e na de alocações" do
@@ -193,6 +214,9 @@ RSpec.describe "PDFs com marcação digitada nos campos", type: :request do
       enrollment = FactoryBot.create(
         :enrollment, enrollment_number: "M<u>1", student: FactoryBot.create(:student, name: "Ana<u>")
       )
+      # O modelo recusa este endereço, mas só confere o novo ou alterado: o que foi
+      # gravado sem passar pela conferência continua no banco e sai na lista.
+      enrollment.student.update_column(:email, "ana<u>@x.y")
       FactoryBot.create(:class_enrollment, course_class: @course_class, enrollment: enrollment, obs: "Obs<u>")
     end
 
@@ -200,6 +224,9 @@ RSpec.describe "PDFs com marcação digitada nos campos", type: :request do
       text = printed_text(summary_pdf_course_class_path(@course_class, format: :pdf))
 
       expect_as_typed(text, %w[Curso<u> M<u>1 Ana<u> Obs<u> Docente<u>])
+      grades, emails = pages(text)
+      expect_as_typed(grades, %w[Curso<u> M<u>1 Ana<u> Obs<u> Docente<u>])
+      expect_as_typed(emails, %w[Curso<u> M<u>1 Ana<u> ana<u>@x.y])
     end
 
     it "o quadro sai com os campos como digitados, e a frase falada sem escape" do
@@ -209,6 +236,18 @@ RSpec.describe "PDFs com marcação digitada nos campos", type: :request do
       drawn, spoken = text.split("ActualText ──")
       expect_as_typed(drawn, %w[Curso<u> Docente<u> S<u>1])
       expect(spoken).to include("Sala: S<u>1")
+    end
+
+    it "o quadro sai com o nome da disciplina sob demanda como digitado" do
+      FactoryBot.create(
+        :course, name: "Demanda<u>", course_type: FactoryBot.create(:course_type, on_demand: true)
+      )
+      schedule = FactoryBot.create(:class_schedule, year: 2020, semester: 1)
+      text = printed_text(class_schedule_pdf_class_schedule_path(schedule, format: :pdf))
+
+      drawn, spoken = text.split("ActualText ──")
+      expect(drawn).to include("Demanda<u>")
+      expect(spoken).to include("Demanda<u>. ")
     end
   end
 end
