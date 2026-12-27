@@ -51,11 +51,11 @@ module FieldMatrix
     admissions/admission_process_rankings admissions/admission_report_columns
     admissions/admission_report_configs admissions/admission_report_groups admissions/apply
     admissions/filled_form_field_scholarities admissions/form_conditions admissions/letters
-    admissions/ranking_groups affiliation allocations assertions cities class_schedules countries
-    course_research_areas course_research_lines email_templates enrollment_holds
-    enrollment_request_comments institutions majors notification_logs notifications
+    admissions/ranking_groups affiliation assertions cities countries
+    email_templates enrollment_holds
+    institutions majors notification_logs notifications
     professor_research_areas professor_research_lines program_levels queries query_params report_configurations
-    reports research_areas research_lines states student_majors thesis_defense_committee_participations
+    reports states student_majors thesis_defense_committee_participations
   ].freeze
 
   GESTAO = [

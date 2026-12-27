@@ -349,5 +349,25 @@ module AbilityDataset
       "prorrogacao"
     )
     label(FactoryBot.create(:accomplishment, enrollment: @enr_a_aberta, phase: fase_etapa), "cumprimento")
+
+    # Disciplinas. A área e a linha entram na disciplina da turma do professor,
+    # a linha na área dela. O calendário é de um semestre antigo, sem turma no
+    # conjunto, para não abrir inscrição nem datar lançamento de nota.
+    area = label(FactoryBot.create(:research_area, name: "area", code: "area"), "area")
+    linha = label(FactoryBot.create(:research_line, name: "linha", research_area: area), "linha")
+    datas = %i[
+      enrollment_start enrollment_end period_start enrollment_insert enrollment_remove period_end grades_deadline
+    ].index_with(Time.zone.local(current.year - 5, 8, 1, 12))
+    label(FactoryBot.create(:class_schedule, year: current.year - 5, semester: 2, **datas), "calendario")
+    label(FactoryBot.create(:allocation, course_class: cc_a_atual), "alocacao")
+    label(
+      FactoryBot.create(
+        :enrollment_request_comment, enrollment_request: er_a, user: @users[:coordenacao], message: "comentario"
+      ),
+      "comentario"
+    )
+    label(FactoryBot.create(:course_research_area, course: cc_a_atual.course, research_area: area), "disciplina_area")
+    cc_a_atual.course.reload
+    label(FactoryBot.create(:course_research_line, course: cc_a_atual.course, research_line: linha), "disciplina_linha")
   end
 end
