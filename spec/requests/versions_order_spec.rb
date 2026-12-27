@@ -5,8 +5,9 @@
 
 require "rails_helper"
 
-# A lista de versões ordena só por created_at, que guarda até o segundo. As
-# versões do mesmo segundo ficam na ordem em que o banco as devolver.
+# A lista de versões ordena por created_at, que guarda até o segundo, e desempata
+# pelo id: uma gravação que altera vários registros cria várias versões no mesmo
+# segundo.
 RSpec.describe "Ordem da lista de versões", type: :request do
   before(:each) do
     sign_in create_confirmed_user([FactoryBot.create(:role_administrador)], "adm-versoes-ordem@ic.uff.br", "Adm")
@@ -35,14 +36,21 @@ RSpec.describe "Ordem da lista de versões", type: :request do
     expect(listar([primeira, segunda, terceira])).to eq([segunda, primeira, terceira])
   end
 
-  it "traz primeiro a mais nova entre as do mesmo segundo", pending: "issue #829" do
+  it "traz primeiro a mais nova entre as do mesmo segundo" do
     ids = criar_versoes([Time.zone.local(2099, 1, 1, 12)] * 5)
     expect(listar(ids)).to eq(ids.reverse)
   end
 
-  it "mantém essa ordem de uma página para a outra", pending: "issue #829" do
+  it "mantém essa ordem de uma página para a outra" do
     ids = criar_versoes([Time.zone.local(2099, 1, 1, 12)] * 6)
     paginas = [1, 2, 3].map { |pagina| listar(ids, limit: 2, page: pagina) }
     expect(paginas).to eq(ids.reverse.each_slice(2).to_a)
+  end
+
+  # O cabeçalho da coluna alterna a ordem da data, e o desempate a acompanha.
+  it "desempata também na ordem pedida pelo cabeçalho da data" do
+    ids = criar_versoes([Time.zone.local(2099, 1, 1, 12)] * 5)
+    expect(listar(ids, sort: "created_at", sort_direction: "ASC")).to eq(ids)
+    expect(listar(ids, sort: "created_at", sort_direction: "DESC")).to eq(ids.reverse)
   end
 end

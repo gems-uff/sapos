@@ -20,11 +20,11 @@ RSpec.describe "Versions features", type: :feature do
     @destroy_all << @country1 = FactoryBot.create(:country, name: "Brasil", nationality: "brasileiro(a)")
 
     # versions.created_at e datetime sem precisao fracionaria, entao as versoes
-    # criadas aqui caem todas no mesmo segundo e o desempate de
-    # ORDER BY created_at DESC fica arbitrario em MySQL/MariaDB. O SQLite
-    # guardava a fracao de segundo e escondia isso. Espalhar em minutos
-    # distintos, preservando a ordem de criacao (id maior = mais recente).
-    # A versao do login nasce depois, dentro do exemplo, e continua no topo.
+    # criadas aqui caem todas no mesmo segundo, e a lista as desempata pelo id
+    # (spec/requests/versions_order_spec.rb cobre isso). Aqui a ordem e a da
+    # data: espalhar em minutos distintos, preservando a ordem de criacao (id
+    # maior = mais recente). A versao do login nasce depois, dentro do exemplo,
+    # e continua no topo.
     #
     # As versoes que outros arquivos de spec deixaram para tras tambem nascem
     # com o relogio de agora, entao so espalhar as nossas nao basta: elas
