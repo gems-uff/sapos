@@ -86,6 +86,66 @@ RSpec.describe "Comitês para a secretaria", type: :request do
     end
   end
 
+  # O seletor da linha "Adicionar usuário"
+  describe "escolha do usuário" do
+    def options
+      expect(outcome(-> { [:get, browse_users_path, { search: "Membro Novo" }] })).to eq(:allowed)
+      expect(response).to have_http_status(:ok)
+      Nokogiri::HTML(response.body).css("li.record").to_h { |item| [item["id"], item.text.squish] }
+    end
+
+    { "secretaria" => :role_secretaria }.merge(COMMITTEE_KEEPERS).each do |label, role|
+      it "#{label} encontra o usuário pelo nome, e a resposta só traz o nome" do
+        enter(role)
+        expect(options).to eq({ "rs#{@other.id}" => "Membro Novo" })
+        expect(response.body).not_to include(@other.email)
+      end
+    end
+
+    { "professor" => :professor, "aluno" => :student }.each do |label, link|
+      it "#{label} não usa o seletor" do
+        sign_in create_confirmed_user([FactoryBot.create(:"role_#{label}")], "#{label}@ic.uff.br", "Usuario",
+          link => FactoryBot.create(link))
+        expect(outcome(-> { [:get, browse_users_path, { search: "Membro" }] })).to eq(:denied)
+      end
+    end
+
+    it "a secretaria inclui no comitê o usuário que o seletor traz" do
+      enter(:role_secretaria)
+      # A linha nova do formulário, que aponta para o seletor
+      get edit_associated_admission_committee_path(@committee, child_association: "members", format: :js), xhr: true
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include(browse_users_path)
+
+      chosen = options.keys.first.delete_prefix("rs")
+      save_committee("Comitê", { @row.id.to_s => { id: @row.id.to_s, user: @member.id.to_s }, "1700000000" => { user: chosen } })
+      expect(@committee.reload.users).to contain_exactly(@member, @other)
+    end
+
+    screens = {
+      "lista os usuários" => -> { [:get, users_path] },
+      "abre a busca de usuários" => -> { [:get, show_search_users_path] },
+      "vê a ficha do usuário" => -> { [:get, user_path(@other)] },
+      "abre o cadastro de usuário novo" => -> { [:get, new_user_path] },
+      "abre a edição do usuário" => -> { [:get, edit_user_path(@other)] },
+      "altera o usuário" => -> { [:patch, user_path(@other), { record: { name: "Trocado" } }] },
+      "apaga o usuário" => -> { [:delete, user_path(@other)] },
+    }
+
+    screens.each do |action, request|
+      it "a secretaria não #{action}" do
+        enter(:role_secretaria)
+        expect { expect(outcome(request)).to eq(:denied) }.not_to change { User.order(:id).pluck(:id, :name) }
+      end
+    end
+
+    it "a secretaria não tem Usuários no menu" do
+      enter(:role_secretaria)
+      get admission_committees_path
+      expect(Nokogiri::HTML(response.body).css("a[href='#{users_path}']")).to be_empty
+    end
+  end
+
   context "secretaria" do
     before(:each) { enter(:role_secretaria) }
 

@@ -35,7 +35,7 @@ GET /users/new_existing users#new_existing | administrador, coordenacao: ação 
 POST /users/add_existing users#add_existing | administrador, coordenacao: ação sem método (pode) | secretaria: negado (nega)
 GET /users/:id/edit_associated users#edit_associated | administrador, coordenacao: erro NoMethodError (pode) | secretaria: negado (nega)
 DELETE /users/:id/destroy_existing users#destroy_existing | administrador, coordenacao: ação inexistente (pode) | secretaria: ação inexistente (nega)
-GET /users/browse users#browse | administrador, coordenacao: 200 (pode) | secretaria: negado (nega)
+GET /users/browse users#browse | administrador, coordenacao, secretaria: 200 (pode)
 GET /users users#index | administrador, coordenacao: 200 (pode) | secretaria: negado (nega)
 POST /users users#create | administrador, coordenacao: erro NoMethodError (pode) | secretaria: negado (nega)
 GET /users/new users#new | administrador, coordenacao: 200 (pode) | secretaria: negado (nega)

@@ -90,6 +90,10 @@ module Admissions::Ability
       # Só altera o comitê que já existe. A cópia entra na negação pelo nome:
       # duplicate é apelido de update, que ela mantém.
       cannot [:create, :duplicate, :destroy], Admissions::AdmissionCommittee
+      # O seletor da linha "Adicionar usuário". A resposta traz só o nome, mas a
+      # busca casa também com o e-mail. A leitura de User (lista, ficha, menu)
+      # continua fora.
+      can :browse, User
       can [:read, :update], Admissions::AdmissionApplication
       can :read, ADMISSION_FILLED_MODELS
       can [:read, :destroy], ADMISSION_FORM_EVALUATION

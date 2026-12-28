@@ -2030,8 +2030,8 @@ student_enrollment: can? (nada)
   banca_b: = classe
   accessible_by: {todas} => [banca_b] 1/1
 -- User
-  classe: invite
-  accessible_by: {demais} => [] 0/9; {invite} => [+9 sem rótulo] 9/9
+  classe: browse invite
+  accessible_by: {demais} => [] 0/9; {browse invite} => [+9 sem rótulo] 9/9
 -- UserRole
   classe: (nada)
   accessible_by: {todas} => [] 0/10
