@@ -246,12 +246,17 @@ class Admissions::AdmissionPhase < ActiveRecord::Base
         ) && (phase_form[:mode] == :candidate)
       end
       if committee_permission_user.present?
+        # A comissao so preenche a fase em curso (can_edit_phase): o formulario
+        # de fase ja percorrida ou decidida entrou na consolidacao dela, e fica
+        # para leitura, inclusive o parecer do proprio membro.
         if phase_form[:mode] == :member
           next false if phase_form[:user_id] != committee_permission_user.id && !current_phase.try(:committee_can_see_other_individual)
-          can_edit_form = can_edit_override || phase_form[:user_id] == committee_permission_user.id
+          can_edit_form = can_edit_override ||
+            (can_edit_phase && phase_form[:user_id] == committee_permission_user.id)
         end
         if phase_form[:mode] == :candidate
-          can_edit_form = can_edit_override || current_phase.try(:can_edit_candidate)
+          can_edit_form = can_edit_override ||
+            (can_edit_phase && current_phase.try(:can_edit_candidate))
         end
       end
       phase_form[:can_edit_form] = can_edit_form

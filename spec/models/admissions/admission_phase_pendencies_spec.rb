@@ -317,6 +317,34 @@ RSpec.describe Admissions::AdmissionPhase, "pendências e formulários", type: :
         expect(forms_by_mode(result)[:candidate][0][:can_edit_form]).to be true
       end
 
+      # O parecer do próprio membro e o formulário do candidato, que a fase em
+      # curso deixaria editar, ficam para leitura como os demais.
+      context "com a fase deixando editar o candidato" do
+        before(:each) { @phase.update!(can_edit_candidate: true) }
+
+        Admissions::AdmissionApplication::END_OF_PHASE_STATUSES.each do |status|
+          it "não libera nada na candidatura em #{status}" do
+            @application.update!(status: status)
+            result = @phase.prepare_application_forms(@application, committee_permission_user: @ia_reviewer)
+            expect(forms_by_mode(result).keys).to contain_exactly(:shared, :candidate, :member, :consolidation)
+            expect(result[:phase_forms].none? { |form| form[:can_edit_form] }).to be true
+          end
+        end
+
+        it "não libera nada na fase anterior à da candidatura" do
+          @application.update!(admission_phase: add_phase(@process, 2, name: "Entrevista", can_edit_candidate: true))
+          result = @phase.prepare_application_forms(@application, committee_permission_user: @ia_reviewer)
+          expect(forms_by_mode(result).keys).to contain_exactly(:shared, :candidate, :member, :consolidation)
+          expect(result[:phase_forms].none? { |form| form[:can_edit_form] }).to be true
+        end
+
+        it "libera na candidatura cuja consolidação deu erro" do
+          @application.update!(status: Admissions::AdmissionApplication::ERROR)
+          result = @phase.prepare_application_forms(@application, committee_permission_user: @ia_reviewer)
+          expect(result[:phase_forms].all? { |form| form[:can_edit_form] }).to be true
+        end
+      end
+
       it "libera tudo com can_edit_override" do
         result = @phase.prepare_application_forms(
           @application, committee_permission_user: @db_reviewer, can_edit_override: true
