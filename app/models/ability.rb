@@ -235,6 +235,8 @@ class Ability
     end
     if roles[Role::ROLE_COORDENACAO]
       cannot :manage, ReportConfiguration
+      # Ver e executar, como a secretaria; escrever consulta é do administrador.
+      cannot [:destroy, :update, :create], [Query, QueryParam]
     end
     if roles[Role::ROLE_ALUNO] && user.student.present?
       can :assertion_pdf, Assertion

@@ -99,12 +99,12 @@ RSpec.describe "Parâmetros de consulta pela secretaria", type: :request do
       expect { expect(criar).to eq(:negado) }.not_to change(QueryParam, :count)
     end
 
-    # Controle: os mesmos pedidos, feitos pela coordenação, passam pela
+    # Controle: os mesmos pedidos, feitos pelo administrador, passam pela
     # autorização; os que a tela sabe gravar, gravam.
-    context "os mesmos pedidos, pela coordenação" do
+    context "os mesmos pedidos, pelo administrador" do
       before(:each) do
         sign_out :user
-        sign_in create_confirmed_user([FactoryBot.create(:role_coordenacao)], "coord.param@ic.uff.br", "Coordenacao")
+        sign_in create_confirmed_user([FactoryBot.create(:role_administrador)], "adm.param@ic.uff.br", "Administrador")
       end
 
       it "altera o valor padrão" do

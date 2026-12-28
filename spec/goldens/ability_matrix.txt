@@ -1561,13 +1561,13 @@ student_enrollment: can? (nada)
   nivel_programa: = classe
   accessible_by: {todas} => [nivel_programa] 1/1
 -- Query
-  classe: (tudo)
+  classe: tudo menos: add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column
   consulta: = classe
-  accessible_by: {todas} => [consulta] 1/1
+  accessible_by: {demais} => [consulta] 1/1; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/1
 -- QueryParam
-  classe: (tudo)
+  classe: tudo menos: add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column
   parametro: = classe
-  accessible_by: {todas} => [parametro] 1/1
+  accessible_by: {demais} => [parametro] 1/1; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/1
 -- Report
   classe: (tudo)
   documento: = classe
@@ -3991,13 +3991,13 @@ student_enrollment: can? (nada)
   nivel_programa: = classe
   accessible_by: {todas} => [nivel_programa] 1/1
 -- Query
-  classe: (tudo)
+  classe: tudo menos: add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column
   consulta: = classe
-  accessible_by: {todas} => [consulta] 1/1
+  accessible_by: {demais} => [consulta] 1/1; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/1
 -- QueryParam
-  classe: (tudo)
+  classe: tudo menos: add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column
   parametro: = classe
-  accessible_by: {todas} => [parametro] 1/1
+  accessible_by: {demais} => [parametro] 1/1; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/1
 -- Report
   classe: (tudo)
   documento: = classe

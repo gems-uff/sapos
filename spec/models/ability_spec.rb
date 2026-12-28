@@ -113,9 +113,17 @@ RSpec.describe Ability, type: :model do
       expect(ability).to be_able_to(:manage, AdvisementAuthorization)
       expect(ability).to be_able_to(:manage, Scholarship)
       expect(ability).to be_able_to(:manage, Course)
-      expect(ability).to be_able_to(:manage, Query)
+      expect(ability).to be_able_to(:manage, Notification)
+      expect(ability).to be_able_to(:manage, Assertion)
       expect(ability).to be_able_to(:read, :pendency)
       expect(ability).to be_able_to(:read_pendencies, ClassEnrollmentRequest)
+    end
+
+    it "reads and executes queries but does not write them" do
+      [Query, QueryParam].each do |model|
+        %i[read execute set_query_date].each { |action| expect(ability).to be_able_to(action, model) }
+        %i[create update destroy duplicate].each { |action| expect(ability).not_to be_able_to(action, model) }
+      end
     end
 
     # The advisement pendencies belong to the professor branch of

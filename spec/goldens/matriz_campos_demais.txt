@@ -352,10 +352,10 @@
   professor e coordenador, atuando como coordenação: ficha: end_date level ordinance show start_date | formulário edita: end_date level ordinance start_date | grava: end_date level ordinance | recusa: created_at id start_date | em linha grava: (nada) | em linha recusa: created_at end_date id level ordinance start_date | sem teste: updated_at versions
 == queries | consulta
   desconhecido, professor e coordenador, atuando como professor, aluno, aluno sem aluno vinculado: não lê
-  professor e coordenador, atuando como coordenação: ficha: assertions description name notifications params show sql | formulário edita: description name sql | grava: description name | recusa: created_at id sql | em linha grava: (nada) | em linha recusa: created_at description id name sql | params[edita: default_value name value_type; trava: (nada); grava: (nada); recusa: (nada)] | sem teste: assertions notifications params updated_at
+  professor e coordenador, atuando como coordenação: ficha: assertions description name notifications params show sql | não edita
 == query_params | parametro
   desconhecido, professor e coordenador, atuando como professor, aluno, aluno sem aluno vinculado: não lê
-  professor e coordenador, atuando como coordenação: ficha: default_value name show value_type | formulário edita: default_value name value_type | grava: default_value | recusa: created_at id name query_id value_type | em linha grava: (nada) | em linha recusa: created_at default_value id name query_id value_type | sem teste: query updated_at
+  professor e coordenador, atuando como coordenação: ficha: default_value name show value_type | não edita
 == report_configurations | config_documento
   desconhecido, professor e coordenador, atuando como coordenação, professor e coordenador, atuando como professor, aluno, aluno sem aluno vinculado: não lê
 == reports | documento
