@@ -149,6 +149,11 @@ RSpec.describe Ability, type: :model do
       expect(ability).not_to be_able_to(:update, EmailTemplate.new(name: "devise:password_change"))
     end
 
+    it "does not read the versions" do
+      expect(ability).not_to be_able_to(:read, Version)
+      expect(ability).not_to be_able_to(:list, Version)
+    end
+
     it "cannot touch report configurations" do
       expect(ability).not_to be_able_to(:manage, ReportConfiguration)
       expect(ability).not_to be_able_to(:update, ReportConfiguration)
@@ -180,6 +185,11 @@ RSpec.describe Ability, type: :model do
       expect(ability).not_to be_able_to(:update, Query)
       expect(ability).not_to be_able_to(:create, Notification)
       expect(ability).not_to be_able_to(:destroy, Assertion)
+    end
+
+    it "does not read the versions" do
+      expect(ability).not_to be_able_to(:read, Version)
+      expect(ability).not_to be_able_to(:list, Version)
     end
 
     it "cannot touch report configurations" do

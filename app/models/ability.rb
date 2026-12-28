@@ -261,8 +261,10 @@ class Ability
 
   def initialize_configurations(user, roles)
     if roles[Role::ROLE_COORDENACAO]
+      # O histórico de versões reúne todos os cadastros, inclusive os que só o
+      # administrador lê: a tela é só dele.
       can :manage, (Ability::CONFIGURATION_MODELS - [
-        CustomVariable, EmailTemplate
+        CustomVariable, EmailTemplate, Version
       ])
       # Os modelos das mensagens de conta (devise:*) ficam com o administrador:
       # o corpo deles leva o link que dá acesso à conta, inclusive à dele.
@@ -270,9 +272,6 @@ class Ability
       can :manage, EmailTemplate, EmailTemplate.not_account do |template|
         !template.account_template?
       end
-    end
-    if roles[Role::ROLE_SECRETARIA]
-      can :read, (Version)
     end
     cannot [:destroy, :update, :create], Role
     cannot [:destroy, :update, :create], Version
