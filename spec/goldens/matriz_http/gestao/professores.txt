@@ -71,7 +71,7 @@ DELETE /advisements/:id advisements#destroy | administrador, coordenacao, secret
 GET /affiliation/show_search affiliation#show_search | administrador, coordenacao, secretaria: 200 (pode)
 POST /affiliation/render_field affiliation#render_field | administrador, coordenacao, secretaria: erro NoMethodError (pode)
 POST /affiliation/mark affiliation#mark | administrador, coordenacao, secretaria: ação inexistente (pode)
-GET /affiliation/deleted affiliation#deleted | administrador, coordenacao, secretaria: 200 (pode)
+GET /affiliation/deleted affiliation#deleted | administrador, coordenacao, secretaria: ação inexistente (pode)
 POST /affiliation/:id/update_column affiliation#update_column | administrador, coordenacao, secretaria: erro NoMethodError (pode)
 GET /affiliation/:id/render_field affiliation#render_field | administrador, coordenacao, secretaria: erro NoMethodError (pode)
 POST /affiliation/:id/mark affiliation#mark | administrador, coordenacao, secretaria: ação inexistente (pode)

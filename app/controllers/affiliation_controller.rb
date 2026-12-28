@@ -23,6 +23,8 @@ class AffiliationController < ApplicationController
     config.columns[:professor].search_ui = :record_select
     config.columns[:institution].search_ui = :record_select
     add_current_period_search_column(config)
+
+    config.actions.exclude :deleted_records
   end
   record_select(
     per_page: 10,

@@ -670,7 +670,7 @@ DELETE /advisements/:id advisements#destroy | visitante: 302 /users/sign_in | pa
 GET /affiliation/show_search affiliation#show_search | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
 POST /affiliation/render_field affiliation#render_field | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
 POST /affiliation/mark affiliation#mark | visitante: ação inexistente | papel desconhecido: ação inexistente | sem papel nenhum: ação inexistente
-GET /affiliation/deleted affiliation#deleted | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
+GET /affiliation/deleted affiliation#deleted | visitante: ação inexistente | papel desconhecido: ação inexistente | sem papel nenhum: ação inexistente
 POST /affiliation/:id/update_column affiliation#update_column | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
 GET /affiliation/:id/render_field affiliation#render_field | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
 POST /affiliation/:id/mark affiliation#mark | visitante: ação inexistente | papel desconhecido: ação inexistente | sem papel nenhum: ação inexistente
