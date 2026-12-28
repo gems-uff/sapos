@@ -5,10 +5,10 @@
 
 require "rails_helper"
 
-# course_ids chega como disciplina => { selected, professor }. Em outro formato,
-# o permit deixa passar a lista de linhas, e a conversão para par
-# disciplina/dados levanta TypeError. A linha sem o id da disciplina é recusada
-# como pedido fora da oferta.
+# course_ids chega como disciplina => { selected, professor }. As linhas em outro
+# formato -- em lista, ou sem o id da disciplina -- não dizem de que disciplina
+# são, e o pedido é recusado inteiro, como pedido fora da oferta. O que não traz
+# linha nenhuma é ignorado.
 RSpec.describe "Disciplinas sob demanda em formato inesperado no envio", type: :request do
   before(:each) do
     level = FactoryBot.create(:level)
@@ -53,18 +53,36 @@ RSpec.describe "Disciplinas sob demanda em formato inesperado no envio", type: :
     expect(CourseClass.count).to eq(0)
   end
 
-  it "não responde erro interno à lista de linhas", pending: "issue #817" do
+  it "ignora a lista sem linha nenhuma (controle)" do
+    submit([""])
+
+    expect(response).to have_http_status(:ok)
+    expect(flash[:alert]).to be_nil
+    expect(CourseClass.count).to eq(0)
+  end
+
+  def expect_refused
+    expect(response).to have_http_status(:ok)
+    expect(flash[:alert]).to eq(I18n.t("student_enrollment.enroll.errors.not_offered"))
+    expect(CourseClass.count).to eq(0)
+    expect(EnrollmentRequest.count).to eq(0)
+  end
+
+  it "recusa a lista de linhas" do
     submit([{ selected: "1", professor: @first.id.to_s }])
 
-    expect(response.status).to be < 500
-    expect(CourseClass.count).to eq(0)
+    expect_refused
+  end
+
+  it "recusa a lista de linhas também quando nenhuma está marcada" do
+    submit([{ selected: "0", professor: @first.id.to_s }])
+
+    expect_refused
   end
 
   it "recusa a linha sem o id da disciplina" do
     submit(selected: "1", professor: @first.id.to_s)
 
-    expect(response).to have_http_status(:ok)
-    expect(flash[:alert]).to eq(I18n.t("student_enrollment.enroll.errors.not_offered"))
-    expect(CourseClass.count).to eq(0)
+    expect_refused
   end
 end

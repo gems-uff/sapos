@@ -383,8 +383,12 @@ class StudentEnrollmentController < ApplicationController
 
     # Lê o que chegou, e não o que o permit deixou passar: ele descarta calado
     # a linha cujo id não é número, e o resto do pedido seria gravado sem ela.
+    # Em lista, a linha chega sem o id da disciplina.
     def on_demand_ids_canonical?
-      ids = params[:enrollment_request][:course_ids].try(:keys) || []
+      course_ids = params[:enrollment_request][:course_ids]
+      return course_ids.none?(ActionController::Parameters) if course_ids.is_a?(Array)
+
+      ids = course_ids.try(:keys) || []
       ids.all? { |id| id == id.to_i.to_s }
     end
 
