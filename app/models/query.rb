@@ -5,6 +5,8 @@
 
 # Represents a Query
 class Query < ApplicationRecord
+  has_paper_trail
+
   has_many :notifications, inverse_of: :query
   has_many :assertions, inverse_of: :query
   has_many :params,

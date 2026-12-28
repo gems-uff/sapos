@@ -5,6 +5,8 @@
 
 # Represents a parameter of a Query
 class QueryParam < ApplicationRecord
+  has_paper_trail
+
   attr_accessor :simulation_value
 
   belongs_to :query, optional: false

@@ -26,7 +26,7 @@ class ReportsController < ApplicationController
     config.columns[:expiration_in_months].description = I18n.t("active_scaffold.expiration_in_months_description")
     config.columns[:expires_at].description = I18n.t("active_scaffold.expires_at_description")
     config.create.label = :create_report_label
-    config.actions.exclude :delete
+    config.actions.exclude :delete, :deleted_records
     config.action_links.add "download",
                             label: "
         <i title='#{I18n.t("active_scaffold.download_link")}'
