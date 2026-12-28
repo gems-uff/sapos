@@ -9,7 +9,8 @@ require "rails_helper"
 # campo novo por POST render_field, e o scope diz onde a linha está no
 # formulário pai: [scholarship_durations][12] é a alocação 12 da matrícula.
 # Aqui se cobra que o scope só ande por associação, só alcance registro que o
-# usuário lê, e só termine em registro do scaffold que responde
+# usuário lê, e só termine em registro do scaffold que responde; e que o pedido
+# que não aponta para campo nenhum do formulário volte vazio, sem erro
 # (config/initializers/active_scaffold_render_field_scope.rb).
 RSpec.describe "Scope do campo de subformulario", type: :request do
   include AbilityDataset
@@ -169,6 +170,120 @@ RSpec.describe "Scope do campo de subformulario", type: :request do
     it "controle: alcanca o que ele le" do
       do_campo, candidatura = candidatura_do_campo("app_pendente")
       expect(do_campo).to eq(candidatura)
+    end
+  end
+
+  # O pedido de campo que o formulário não tem. A gem já responde sem campo
+  # nenhum à coluna que o scaffold não conhece; aqui a resposta é a mesma, sem
+  # exceção e, portanto, sem e-mail de erro.
+  describe "que nao aponta para campo nenhum do formulario" do
+    before(:each) do
+      ActionMailer::Base.deliveries.clear
+      ExceptionNotifier.register_exception_notifier(
+        :email, Rails.application.config.x.error_email.merge(exception_recipients: %w[erros@example.com])
+      )
+      expect(pedir("administrador", "/levels/render_field", { column: "nao_existe", value: "" })).to eq(200)
+      @sem_campo = [200, response.media_type, response.body]
+    end
+    after(:each) { ExceptionNotifier.unregister_exception_notifier(:email) }
+
+    # O ambiente de teste não monta o middleware que notifica a exceção: o
+    # exemplo faz o que ele faria.
+    def desfecho_com_aviso(caminho, params)
+      sign_in vestir_perfil(perfil("administrador"))
+      ActionMailer::Base.deliveries.clear
+      post caminho, params: params, xhr: true, env: { "REMOTE_ADDR" => RouteProbe::REMOTE_ADDR }
+      [response.status, response.media_type, response.body]
+    rescue StandardError => e
+      ExceptionNotifier.notify_exception(e, env: request.env)
+      e.class.name
+    end
+
+    def espera_sem_campo(caminho, params)
+      contagens = -> { [ScholarshipDuration, ClassEnrollmentRequest, Enrollment, Allocation].map(&:count) }
+      antes = contagens.call
+      expect(desfecho_com_aviso(caminho, params)).to eq(@sem_campo)
+      expect(ActionMailer::Base.deliveries).to be_empty
+      expect(contagens.call).to eq(antes)
+    end
+
+    {
+      "com caminho que termina em outra classe" => "[course_class]",
+      "com caminho que nao existe" => "[nao_existe]",
+    }.each do |descricao, scope|
+      it "responde sem campo a coluna que o registro novo nao tem, #{descricao}" do
+        espera_sem_campo("/class_enrollment_requests/render_field", {
+          column: "allocations", value: [""], scope: scope,
+          parent_controller: "class_enrollments", parent_id: @labels.key("ce_b_atual").id,
+        })
+      end
+    end
+
+    it "responde sem campo a coluna que o registro novo nao tem, no formulario do proprio scaffold" do
+      espera_sem_campo("/class_enrollment_requests/render_field", { column: "allocations", value: [""] })
+    end
+
+    LINHA = {
+      column: "scholarship", scope: "[scholarship_durations][12]", parent_controller: "enrollments",
+    }.freeze
+
+    {
+      "sem as linhas" => { record: { level: "" } },
+      "com outra linha" => { record: { scholarship_durations: { "13" => { scholarship: "" } } } },
+      "so com a marca de linhas vazias" => { record: { scholarship_durations: { "0" => "" } } },
+      "com texto no lugar da linha" => { record: { scholarship_durations: { "12" => "x" } } },
+      "com texto no lugar das linhas" => { record: { scholarship_durations: "x" } },
+      "com texto no lugar do formulario" => { record: "x" },
+      "sem o formulario" => {},
+      "sem o formulario, com o caminho fora do formato" => { scope: "_enrollment" },
+    }.each do |descricao, formulario|
+      it "responde sem campo ao envio #{descricao}" do
+        espera_sem_campo("/scholarship_durations/render_field", LINHA.merge(formulario))
+      end
+    end
+
+    it "responde sem campo ao envio sem a linha, com a matricula ja gravada" do
+      espera_sem_campo(
+        "/scholarship_durations/render_field",
+        LINHA.merge(parent_id: @enr_b_aprovada.id, record: { level: "" })
+      )
+    end
+
+    {
+      "vazio" => "", "so de colchetes" => "[]", "em conjunto" => { a: "b" }, "em lista" => ["[student]"],
+    }.each do |descricao, scope|
+      it "responde sem campo ao caminho #{descricao}" do
+        espera_sem_campo(
+          "/scholarship_durations/render_field", LINHA.merge(scope: scope, record: { level: "" })
+        )
+      end
+    end
+
+    it "controle: o envio com a linha responde com o campo" do
+      desfecho = desfecho_com_aviso(
+        "/scholarship_durations/render_field",
+        LINHA.merge(record: { scholarship_durations: { "12" => { scholarship: "" } } })
+      )
+      expect(desfecho.first).to eq(200)
+      expect(desfecho.last).to include("render_form_field", "end_date__scholarship_durations_12")
+    end
+
+    it "controle: a linha gravada que o envio nao traz de volta e a do banco" do
+      alocacao = FactoryBot.create(:scholarship_duration, enrollment: FactoryBot.create(:enrollment))
+      desfecho = desfecho_com_aviso("/scholarship_durations/render_field", LINHA.merge(
+        scope: "[scholarship_durations][#{alocacao.id}]", parent_id: alocacao.enrollment_id, record: { level: "" }
+      ))
+      expect(desfecho.first).to eq(200)
+      expect(desfecho.last).to include("render_form_field")
+      expect(registro_do_campo.id).to eq(alocacao.id)
+    end
+
+    it "controle: a excecao que sobe do pedido vira e-mail de erro" do
+      desfecho = desfecho_com_aviso("/levels/render_field", {
+        column: "name", value: "", scope: "[student]", parent_controller: "nao_existe",
+      })
+      expect(desfecho).to eq("NameError")
+      expect(ActionMailer::Base.deliveries.map(&:to)).to eq([%w[erros@example.com]])
     end
   end
 

@@ -26,13 +26,37 @@
 # um scope que nao segue o formato (_enrollment), e depende desse nil. O
 # registro que o usuario nao le nao chega ao campo.
 #
-# O metodo substitui o da gem, sem super: quem a atualizar compara os dois.
+# O find_from_scope substitui o da gem, sem super: quem a atualizar compara os
+# dois.
+#
+# O pedido que nao aponta para campo nenhum do formulario volta sem campo, a
+# resposta que a gem da a coluna que o scaffold nao conhece: a coluna que o
+# registro novo nao sabe receber, o scope sem parte nenhuma, e o envio que nao
+# traz a linha do scope quando ela tambem nao esta no banco. A gem levantaria
+# excecao, que vira e-mail de erro. A linha so faz falta depois que o
+# find_from_scope nao a achou, por isso essa conferencia e no
+# updated_record_with_form. Sem formulario nenhum (record) nao ha linha a achar;
+# a excecao e o pedido da candidatura, acima, que segue pela gem.
 #
 # Prepend no modulo, porque ele e incluido em cada controller pela chamada
 # active_scaffold e ficaria na frente de um metodo do ApplicationController.
 # protected como na gem: publico, viraria acao em todo controller.
 module ActiveScaffoldRenderFieldScope
   protected
+    def render_field_for_update_columns
+      return unless render_field_in_form?
+
+      catch(:render_field_not_in_form) { return super }
+      @columns = nil
+    end
+
+    def updated_record_with_form(columns, attributes, scope)
+      if attributes && scope && !attributes.dig(*scope_parts(scope)).respond_to?(:key?)
+        throw :render_field_not_in_form
+      end
+      super
+    end
+
     def find_from_scope(parent, scope)
       parts = scope[1..-2].split("][")
       record = parent
@@ -49,6 +73,45 @@ module ActiveScaffoldRenderFieldScope
     end
 
   private
+    # O pedido sem coluna nenhuma nao e deste initializer: segue pela gem.
+    def render_field_in_form?
+      return true if params[:column].nil?
+
+      column = active_scaffold_config.columns[params[:column].to_s]
+      return false if column.nil?
+      return false unless params[:scope].nil? || scope_in_form?(params[:scope])
+      return active_scaffold_config.model.new.respond_to?(:"#{column.name}=") unless column.send_form_on_update_column
+
+      params[:scope].nil? || params[:parent_controller].nil? || params[:record].present? || form_not_needed?
+    end
+
+    # O formulario de aluno e matricula da candidatura nao manda o record. A gem
+    # responde porque o scope dele nao segue o formato e porque ela so le o
+    # formulario do pai que o usuario pode criar, e candidatura ninguem cria.
+    def form_not_needed?
+      !params[:scope].start_with?("[") &&
+        !main_form_controller.active_scaffold_config.model.authorized_for?(crud_type: :create)
+    end
+
+    # O caminho tem parte, e o que o formulario enviou ao longo dele sao
+    # conjuntos de campos. O que ele nao enviou fica para depois: a linha pode
+    # estar no banco.
+    def scope_in_form?(scope)
+      return false unless scope.is_a?(String) && scope_parts(scope).any?
+
+      sent = params[:record] || params[:search]
+      scope_parts(scope).each do |part|
+        break unless sent.respond_to?(:key?)
+        sent = sent[part]
+      end
+      sent.nil? || sent.respond_to?(:key?)
+    end
+
+    # Como a gem le o scope ao procurar a linha no envio.
+    def scope_parts(scope)
+      scope.delete("[").split("]")
+    end
+
     # Na colecao, a parte seguinte e o id da linha: o do banco, ou o provisorio
     # da linha nova, que a gem guarda em @new_records.
     def record_in_scope(record, association, parts)

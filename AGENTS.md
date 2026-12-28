@@ -441,6 +441,12 @@ cada uma explica o porquê no próprio cabeçalho:
   a gem para a parte que não existe, e o campo sai de um registro novo: não
   vira recusa porque o formulário de aluno e matrícula da candidatura manda um
   `scope` fora do formato (`_enrollment`) e depende disso.
+  O pedido que não aponta para campo nenhum do formulário volta sem campo, a
+  resposta da gem à coluna que ela não conhece, em vez de exceção (`prepend`
+  em `render_field_for_update_columns` e em `updated_record_with_form`, com
+  `super`). Ao atualizar a gem, confira se ela ainda procura no segundo a
+  linha enviada e se ainda só lê o formulário (`record`) do pai que o usuário
+  pode criar: é o que deixa o da candidatura responder sem ele.
   `spec/requests/scaffold_render_field_scope_spec.rb` percorre os scaffolds e
   os campos que as telas atualizam.
 - active_scaffold, edição em linha: `active_scaffold_inplace_edit.rb`
