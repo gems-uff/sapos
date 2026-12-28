@@ -62,6 +62,7 @@
       data: JSON.parse(
         $('input[name="<%= column_options[:name] %>"]').val() || "{}"
       ),
+      sql_readonly: <%= !Admissions::FormField.can_write_sql? %>,
       student_columns: <%= JSON.dump(student_columns).html_safe %>,
       translation: <%= (form_field_t "configurations").to_json.html_safe %>,
       error_translation: <%=

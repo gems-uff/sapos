@@ -93,11 +93,24 @@ class Admissions::FormField < ActiveRecord::Base
     JSON.parse(self.configuration || "{}")
   end
 
+  # A consulta das opções roda no banco como as da tela Consultas, e a escreve
+  # quem escreve aquelas. Fora de uma requisição (console, rake, seed) não há
+  # current_user, e nada é recusado.
+  def self.can_write_sql?
+    current_user.blank? || current_user.can?(:create, ::Query)
+  end
+
   def that_configuration_is_valid
     config = self.config_hash
   rescue JSON::ParserError, TypeError
     self.errors.add(:configuration, :invalid_format)
   else
+    # Antes do resto, que executa a consulta para validá-la
+    unless sql_options_allowed?
+      self.errors.add(:base, :sql_options_not_allowed, name: self.name)
+      return
+    end
+
     case self.field_type
     when Admissions::FormField::SELECT
       validate_values_sql(config, "values")
@@ -332,6 +345,29 @@ class Admissions::FormField < ActiveRecord::Base
   end
 
   private
+    # O campo gravado mantém a consulta que tem; o novo pode trazer a de um
+    # campo gravado, que é como chega a cópia de um modelo de formulário.
+    def sql_options_allowed?
+      return true if self.class.can_write_sql?
+
+      current = sql_options(self.configuration)
+      return current == sql_options(self.configuration_in_database) if self.persisted?
+
+      current.empty? || self.class.where("configuration LIKE ?", "%_sql%").pluck(:configuration)
+        .any? { |saved| sql_options(saved) == current }
+    end
+
+    # As chaves de consulta da configuração, preenchidas: as que ligam a opção
+    # (*_use_sql) e as do texto (*_sql).
+    def sql_options(configuration)
+      config = JSON.parse(configuration.presence || "{}")
+      return {} unless config.is_a?(Hash)
+
+      config.select { |key, value| key.end_with?("_sql") && value.present? }
+    rescue JSON::ParserError, TypeError
+      {}
+    end
+
     def cannot_create_new_erb_template
       return if @@disable_erb_validation
       self.config_hash

@@ -209,6 +209,7 @@ pt-BR:
           selection_count_error: Quantidade mínima não pode ser maior do que quantidade máxima
           field_present_error: Campo deve ser selecionado
           sql_execution_generated_an_error: "Consulta de %{field} gerou o seguinte erro ao ser executada: %{error}"
+          sql_options_not_allowed: "Só o administrador cria ou altera opções com SQL. Desfaça essa mudança no campo %{name}"
           invalid_field: Campo não permitido
           to_present_error: Template do Destinatário não pode estar em branco
           subject_present_error: Template do Assunto não pode estar em branco

@@ -31,6 +31,7 @@ function config_form_field_codemirror(form_field, field, mode, options) {
         lineNumbers: true,
         matchBrackets : true,
         autofocus: true,
+        readOnly: !!options["readonly"],
         lineWrapping: true
       })
       editor.setSize(null, '32em');
