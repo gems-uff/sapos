@@ -10,50 +10,49 @@ IDENTIDADE: 12.345.678-9 ÓRGÃO EXPEDIDOR: Não informado ESTADO EXPEDIDOR: Rio
 
 C.P.F.: 000.000.000-00
 
-
 CURSO: Mestrado
+
 
 ÁREA DE CONCENTRAÇÃO: Não informado
 
 CONCEITO CAPES:
 
-
 RESULTADO DO EXAME DE SELEÇÃO: Aprovado
+
 
 EXAME(S) DE LÍNGUA(S): Aprovado em Proficiência em Inglês
 
-
 MÊS/ANO DE INGRESSO NO CURSO: Março/2020
 
-DISCIPLINAS CURSADAS COM APROVEITAMENTO
 
- NOTA / NÚMERO CARGA
- CÓDIGO DENOMINAÇÃO CONCEITO DE HORÁRIA PERÍODO
- CRÉDITOS
+DISCIPLINAS CURSADAS COM APROVEITAMENTO
+ NÚMERO
+ CÓDIGO DENOMINAÇÃO NOTA / DE CARGA PERÍODO
+ CONCEITO CRÉDITOS HORÁRIA
+
  TCC00001 Engenharia de Software 9.0 4 60h 1/2020
 
  TCC00002 Tópicos Especiais * 2 30h 2/2020
-
  TCC00003 Seminários * 2 30h 2/2020
+
  TOTAL 8 120h
 
 * DISCIPLINAS QUE NÃO CONTABILIZAM NOTA / JUSTIFICATIVA:
-
 TCC00002 / Disciplina isolada
 TCC00003 / Não informado
 
-TESE / DISSERTAÇÃO - TÍTULO: Rastreabilidade em Sistemas de Software
 
+TESE / DISSERTAÇÃO - TÍTULO: Rastreabilidade em Sistemas de Software
 
 DATA DA DEFESA: 15/03/2021 JULGAMENTO: Aprovado
 
-ORIENTADOR(ES): João Pereira
 
+ORIENTADOR(ES): João Pereira
 
 MEMBROS DA BANCA EXAMINADORA / INSTITUIÇÃO DE ORIGEM:
 Maria Silva / Universidade Federal Fluminense
-Carlos Souza / Universidade Federal Fluminense
 
+Carlos Souza / Universidade Federal Fluminense
 
 OBSERVAÇÕES: Aluno com aproveitamento de créditos.
 
