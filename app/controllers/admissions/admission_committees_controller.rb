@@ -22,6 +22,9 @@ class Admissions::AdmissionCommitteesController < ApplicationController
 
     config.create.columns = form_columns
     config.update.columns = form_columns
+    # A condição aparece só para leitura a quem não pode alterá-la
+    config.create.show_unauthorized_columns = true
+    config.update.show_unauthorized_columns = true
 
     config.columns[:members].show_blank_record = false
 
@@ -85,4 +88,14 @@ class Admissions::AdmissionCommitteesController < ApplicationController
   def populate_secretary
     populate_members(User.secretary)
   end
+
+  protected
+    # A cópia feita por quem não pode alterar a condição nasce sem ela, no
+    # formulário e na cópia gravada direto.
+    def before_duplicate_new(record)
+      return if record.authorized_for?(crud_type: :create, column: :form_condition)
+
+      record.form_condition = nil
+    end
+    alias_method :before_duplicate_save, :before_duplicate_new
 end

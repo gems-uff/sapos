@@ -4,6 +4,8 @@
 # frozen_string_literal: true
 
 class Admissions::AdmissionCommittee < ActiveRecord::Base
+  include FormConditionGuardConcern
+
   has_paper_trail
 
   has_many :members, dependent: :destroy,

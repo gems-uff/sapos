@@ -18,6 +18,10 @@ class Admissions::RankingConfigsController < ApplicationController
     ]
 
     config.columns = columns
+    # A condição aparece só para leitura a quem não pode alterá-la
+    config.create.show_unauthorized_columns = true
+    config.update.show_unauthorized_columns = true
+
     config.columns[:ranking_columns].show_blank_record = false
     config.columns[:ranking_columns].allow_add_existing = false
     config.columns[:ranking_groups].show_blank_record = false
@@ -49,4 +53,14 @@ class Admissions::RankingConfigsController < ApplicationController
     full_text_search: true,
     model: "Admissions::RankingConfig"
   )
+
+  protected
+    # A cópia feita por quem não pode alterar a condição nasce sem ela, no
+    # formulário e na cópia gravada direto.
+    def before_duplicate_new(record)
+      return if record.authorized_for?(crud_type: :create, column: :form_condition)
+
+      record.form_condition = nil
+    end
+    alias_method :before_duplicate_save, :before_duplicate_new
 end

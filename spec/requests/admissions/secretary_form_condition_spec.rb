@@ -5,11 +5,10 @@
 
 require "rails_helper"
 
-# A condição do comitê e do seletor de ranking é configuração do edital, feita
-# pela coordenação ou pelo administrador. A secretaria gerencia o comitê no que
-# muda a cada processo seletivo, o nome e os membros, mas não a condição: a
-# tela lhe oferece o editor, e o active_scaffold descarta sem aviso o que ela
-# grava nele, porque ela não tem permissão sobre FormCondition (issue #777).
+# A condição do comitê, do seletor e da configuração de ranking é configuração do
+# edital, feita pela coordenação ou pelo administrador, que têm permissão sobre
+# FormCondition. A secretaria gerencia esses cadastros no resto -- no comitê, o
+# nome e os membros -- e vê a condição em vigor, só para leitura (issue #777).
 RSpec.describe "Condição de comitê e de seletor de ranking para a secretaria", type: :request do
   before(:each) do
     @secretary = create_confirmed_user([FactoryBot.create(:role_secretaria)], "condition_secretary@ic.uff.br", "Sec")
@@ -54,17 +53,153 @@ RSpec.describe "Condição de comitê e de seletor de ranking para a secretaria"
     expect(committee.form_condition.value).to eq("Redes")
   end
 
-  it "a tela de comitê não oferece o editor de condição à secretaria", pending: "issue #777" do
+  it "a secretaria cria o comitê e o seletor sem a condição" do
     sign_in @secretary
-    get new_admission_committee_path
-    expect(response).to have_http_status(:ok)
-    expect(response.body).not_to include("create_form_condition(")
+    expect(create_committee("Comitê").form_condition).to be_nil
+    expect(create_machine("Seletor").form_condition).to be_nil
   end
 
-  it "a tela de seletor de ranking não oferece o editor de condição à secretaria", pending: "issue #777" do
-    sign_in @secretary
-    get new_ranking_machine_path
-    expect(response).to have_http_status(:ok)
-    expect(response.body).not_to include("create_form_condition(")
+  it "a secretaria muda o seletor pela configuração de ranking, menos a condição" do
+    current, other = %w[Redes Banco].map do |value|
+      Admissions::FormCondition.create!(condition(value).except("form_conditions"))
+    end
+    config = FactoryBot.create(:ranking_config)
+    process = config.ranking_processes.first
+    machine = process.ranking_machine
+    machine.update!(form_condition: current)
+    save = lambda do |user, name|
+      sign_in user
+      put ranking_config_path(config), params: { record: { ranking_processes: { "0" => "", process.id.to_s => {
+        id: process.id.to_s, ranking_machine: { id: machine.id.to_s, name: name, form_condition: other.id.to_s }
+      } } } }
+      machine.reload.slice(:name, :form_condition).values
+    end
+
+    expect(save.call(@secretary, "Seletor A")).to eq(["Seletor A", current])
+    expect(save.call(@coordinator, "Seletor B")).to eq(["Seletor B", other])
+  end
+
+  {
+    "comitê" => [:admission_committee, :duplicate_admission_committee_path],
+    "configuração de ranking" => [:ranking_config, :duplicate_ranking_config_path]
+  }.each do |label, (factory, duplicate_path)|
+    it "a cópia de #{label} leva a condição só para quem pode alterá-la" do
+      current = Admissions::FormCondition.create!(condition("Redes").except("form_conditions"))
+      record = FactoryBot.create(factory, form_condition: current)
+      sign_in @coordinator
+      get public_send(duplicate_path, record)
+      expect(response.body).to include("create_form_condition(", "&quot;Redes&quot;")
+
+      sign_in @secretary
+      get public_send(duplicate_path, record)
+      expect(response).to have_http_status(:ok)
+      expect(response.body).not_to include("Redes")
+      expect(Nokogiri::HTML(response.body).at_css("span.form_condition-input").text).to eq("-")
+    end
+
+    it "a cópia gravada de #{label} também" do
+      current = Admissions::FormCondition.create!(condition("Redes").except("form_conditions"))
+      record = FactoryBot.create(factory, form_condition: current)
+      copy = lambda do |user|
+        sign_in user
+        expect { post public_send(duplicate_path, record) }.to change(record.class, :count).by(1)
+        record.class.order(:id).last
+      end
+
+      expect(copy.call(@coordinator).form_condition.value).to eq("Redes")
+      expect { expect(copy.call(@secretary).form_condition).to be_nil }
+        .not_to change(Admissions::FormCondition, :count)
+      expect(record.reload.form_condition).to eq(current)
+    end
+  end
+
+  {
+    "comitê" => :admission_committee, "seletor de ranking" => :ranking_machine,
+    "configuração de ranking" => :ranking_config
+  }.each do |label, factory|
+    describe "cadastro de #{label}" do
+      before(:each) do
+        @current, @other = %w[Redes Banco].map do |value|
+          Admissions::FormCondition.create!(condition(value).except("form_conditions"))
+        end
+        @record = FactoryBot.create(factory, form_condition: @current)
+      end
+
+      def path_to(action = nil)
+        polymorphic_path([action, @record.model_name.singular_route_key.delete_prefix("admissions_").to_sym].compact,
+          id: @record.id)
+      end
+
+      def new_form
+        polymorphic_path([:new, @record.model_name.singular_route_key.delete_prefix("admissions_").to_sym])
+      end
+
+      def save_with(form_condition)
+        put path_to, params: { record: { name: "Nome novo", form_condition: form_condition } }
+        @record.reload
+      end
+
+      def values
+        {
+          "a condição escolhida" => @other.id.to_s,
+          "o editor com outra condição" => condition("Banco").merge("id" => @other.id.to_s),
+          "a opção Nenhuma" => ""
+        }
+      end
+
+      # O que a tela mostra no campo da condição, sem o editor
+      def shown_condition(body)
+        expect(body).not_to include("create_form_condition(")
+        expect(body).not_to match(/name="record\[form_condition\]\[/)
+        Nokogiri::HTML(body).at_css("span.form_condition-input")&.text&.strip
+      end
+
+      it "a coordenação troca e remove a condição (controle)" do
+        sign_in @coordinator
+        expect(save_with(@other.id.to_s).form_condition).to eq(@other)
+        expect(save_with("").form_condition).to be_nil
+      end
+
+      it "o administrador troca e remove a condição (controle)" do
+        sign_in create_confirmed_user(
+          [FactoryBot.create(:role_administrador)], "condition_admin@ic.uff.br", "Adm"
+        )
+        expect(save_with(@other.id.to_s).form_condition).to eq(@other)
+        expect(save_with("").form_condition).to be_nil
+      end
+
+      ["a condição escolhida", "o editor com outra condição", "a opção Nenhuma"].each do |sent|
+        it "a secretaria grava o nome, e a condição em vigor fica (enviada #{sent})" do
+          sign_in @secretary
+          save_with(values.fetch(sent))
+          expect(@record.name).to eq("Nome novo")
+          expect(@record.form_condition).to eq(@current)
+          expect(@current.reload.value).to eq("Redes")
+        end
+      end
+
+      it "a coordenação edita a condição no formulário (controle)" do
+        sign_in @coordinator
+        get path_to(:edit)
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include("create_form_condition(")
+        get new_form
+        expect(response.body).to include("create_form_condition(")
+      end
+
+      it "a secretaria vê a condição em vigor no formulário, só para leitura" do
+        sign_in @secretary
+        get path_to(:edit)
+        expect(response).to have_http_status(:ok)
+        expect(shown_condition(response.body)).to include("linha = Redes")
+      end
+
+      it "a tela de cadastro novo não oferece o editor de condição à secretaria" do
+        sign_in @secretary
+        get new_form
+        expect(response).to have_http_status(:ok)
+        expect(shown_condition(response.body)).to eq("-")
+      end
+    end
   end
 end

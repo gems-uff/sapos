@@ -14,6 +14,9 @@ class Admissions::RankingMachinesController < ApplicationController
     ]
 
     config.columns = columns
+    # A condição aparece só para leitura a quem não pode alterá-la
+    config.create.show_unauthorized_columns = true
+    config.update.show_unauthorized_columns = true
 
     config.actions.exclude :deleted_records
   end

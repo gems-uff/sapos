@@ -4,6 +4,8 @@
 # frozen_string_literal: true
 
 class Admissions::RankingMachine < ActiveRecord::Base
+  include FormConditionGuardConcern
+
   has_paper_trail
 
   has_many :ranking_processes, dependent: :destroy,

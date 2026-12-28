@@ -4,6 +4,8 @@
 # frozen_string_literal: true
 
 class Admissions::RankingConfig < ActiveRecord::Base
+  include FormConditionGuardConcern
+
   has_paper_trail
 
   POSITION = record_i18n_attr("position")
