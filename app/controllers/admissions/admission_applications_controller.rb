@@ -654,6 +654,14 @@ class Admissions::AdmissionApplicationsController < ApplicationController
         record.errors.add(:base, :update_without_data)
         raise ActiveRecord::RecordNotSaved.new("update without data", record)
       end
+      # A edicao pode abrir so para leitura (edit_form_submittable?). Sem
+      # formulario para quem edita nao ha o que gravar, e o assign_form ainda
+      # criaria, em branco, os formularios que faltam na candidatura.
+      committee_permission_user = can_edit_override ? nil : current_user
+      unless record.editable_form?(can_edit_override:, committee_permission_user:)
+        record.errors.add(:base, :update_not_allowed)
+        raise ActiveRecord::RecordNotSaved.new("update without editable form", record)
+      end
       record.assign_form(
         admission_application_params,
         has_letter_forms: true,
@@ -661,7 +669,7 @@ class Admissions::AdmissionApplicationsController < ApplicationController
         has_rankings: true,
         can_edit_override:,
         check_candidate_permission: false,
-        committee_permission_user: can_edit_override ? nil : current_user
+        committee_permission_user:
       )
     ensure
       params.delete :can_edit_override if params.include? :can_edit_override

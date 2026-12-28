@@ -8,7 +8,8 @@ require "rails_helper"
 # Quais formulários de fase a comissão preenche pela edição da candidatura: os
 # da fase em curso. Os das fases já percorridas ficam para leitura, inclusive o
 # parecer do próprio avaliador, e só a edição total os altera. A tela e a
-# gravação seguem a mesma regra (AdmissionPhase#prepare_application_forms).
+# gravação seguem a mesma regra (AdmissionPhase#prepare_application_forms), e
+# quem não tem formulário nenhum para preencher não grava nada.
 RSpec.describe "Formulários de fase na edição da candidatura", type: :request do
   before(:each) do
     allow(Notifier).to receive(:send_emails)
@@ -245,5 +246,116 @@ RSpec.describe "Formulários de fase na edição da candidatura", type: :request
 
     expect(response).to have_http_status(:redirect)
     expect(valores(@segunda)).to eq(todos("").merge(candidato: ["do candidato"]))
+  end
+
+  # A candidatura está numa fase sem nada que o membro possa preencher. Da
+  # primeira fase ficou a pendência de outro avaliador, que não deu parecer, e
+  # nenhum formulário dela foi criado.
+  describe "sem formulário para preencher" do
+    def candidatura_sem_formulario(membro, **fase)
+      @segunda.update!({ shared_form: nil, member_form: nil, candidate_form: nil, can_edit_candidate: false }.merge(fase))
+      add_committee(@primeira, [membro, professor_user("fases-ausente@ic.uff.br")])
+      add_committee(@segunda, [membro])
+      @inscricao = create_application(@processo, name: "Candidata", fields: { "Dado" => "x" }, admission_phase: @primeira)
+      @primeira.create_pendencies_for_candidate(@inscricao)
+      @inscricao.update!(admission_phase: @segunda)
+      @segunda.create_pendencies_for_candidate(@inscricao)
+    end
+
+    def novo_parecer(membro, fase)
+      { evaluations_attributes: { "0" => {
+        user_id: membro.id, admission_phase_id: fase.id,
+        filled_form_attributes: {
+          enable_submission: "1",
+          fields_attributes: { "0" => { form_field_id: @parecer.fields.first.id, value: "novo" } },
+        },
+      } } }
+    end
+
+    def linhas
+      [
+        Admissions::AdmissionPhaseEvaluation, Admissions::AdmissionPhaseResult,
+        Admissions::FilledForm, Admissions::FilledFormField,
+      ].to_h { |modelo| [modelo.table_name, modelo.count] }
+    end
+
+    # A edição volta para leitura, com o motivo e sem o botão de gravar.
+    def espera_recusa
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include(
+        I18n.t("activerecord.errors.models.admissions/admission_application.update_not_allowed")
+      )
+      expect(response.body).to include("Dado")
+      expect(response.body).not_to match(/type=\\*["']submit/)
+    end
+
+    %i[role_professor role_administrador role_coordenacao role_secretaria].each do |papel|
+      describe "#{papel}, na comissão da fase" do
+        before(:each) do
+          @membro = usuario(papel)
+          sign_in @membro
+        end
+
+        { "sem formulário nenhum" => {}, "só com o formulário do candidato" => :candidate_form }.each do |descricao, form|
+          it "não cria formulário na fase #{descricao}, e diz por que não gravou" do
+            candidatura_sem_formulario(@membro, **(form.present? ? { form => @complemento } : {}))
+            expect(oferecidos).to eq([])
+
+            expect { gravar({ name: "Outro nome" }) }.not_to change { linhas }
+
+            espera_recusa
+            expect(@inscricao.reload.name).to eq("Candidata")
+          end
+        end
+
+        it "controle: grava na fase com parecer, e o formulário nasce preenchido" do
+          candidatura_sem_formulario(@membro, member_form: @parecer)
+
+          gravar(novo_parecer(@membro, @segunda))
+
+          parecer = @inscricao.evaluations.find_by!(admission_phase: @segunda, user: @membro)
+          expect(parecer.filled_form.is_filled).to be(true)
+          expect(parecer.filled_form.fields.map(&:value)).to eq(["novo"])
+        end
+      end
+    end
+
+    describe "o membro das comissões das duas fases" do
+      before(:each) do
+        @membro = usuario(:role_professor)
+        sign_in @membro
+      end
+
+      %i[xhr iframe html].each do |caminho|
+        it "gravando por #{caminho} o parecer que ficou por dar, é recusado com o motivo" do
+          candidatura_sem_formulario(@membro)
+
+          expect { gravar(novo_parecer(@membro, @primeira), caminho: caminho) }.not_to change { linhas }
+
+          espera_recusa
+        end
+      end
+
+      it "controle: grava na fase que só deixa editar o candidato" do
+        candidatura_sem_formulario(@membro, can_edit_candidate: true)
+        campo = @inscricao.filled_form.fields.first
+
+        gravar({ filled_form_attributes: {
+          id: @inscricao.filled_form.id, enable_submission: "1",
+          fields_attributes: { "0" => { id: campo.id, form_field_id: campo.form_field_id, value: "corrigido" } },
+        } })
+
+        expect(campo.reload.value).to eq("corrigido")
+      end
+    end
+
+    it "controle: a edição total grava na mesma fase" do
+      candidatura_sem_formulario(usuario(:role_professor))
+      sign_in create_confirmed_user([FactoryBot.create(:role_administrador)], "fases-gestor@ic.uff.br", "Gestor")
+
+      gravar({ name: "Nome corrigido" }, edicao_total: true)
+
+      expect(@inscricao.reload.name).to eq("Nome corrigido")
+    end
   end
 end
