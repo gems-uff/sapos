@@ -8,8 +8,9 @@ require "rails_helper"
 # Quais formulários de fase a comissão preenche pela edição da candidatura: os
 # da fase em curso. Os das fases já percorridas ficam para leitura, inclusive o
 # parecer do próprio avaliador, e só a edição total os altera. A tela e a
-# gravação seguem a mesma regra (AdmissionPhase#prepare_application_forms), e
-# quem não tem formulário nenhum para preencher não grava nada.
+# gravação seguem a mesma regra (AdmissionPhase#prepare_application_forms). O
+# envio que traz formulário fechado para quem envia é recusado inteiro, com o
+# motivo, e quem não tem formulário nenhum para preencher não grava nada.
 RSpec.describe "Formulários de fase na edição da candidatura", type: :request do
   before(:each) do
     allow(Notifier).to receive(:send_emails)
@@ -96,6 +97,54 @@ RSpec.describe "Formulários de fase na edição da candidatura", type: :request
     patch admission_application_path(@inscricao), xhr: caminho == :xhr, params: params
   end
 
+  # O que o navegador manda da edição aberta agora, sem mudar nada: os campos
+  # habilitados da página, como vieram.
+  def envio_da_pagina(**params)
+    get edit_admission_application_path(@inscricao), params: params
+    expect(response).to have_http_status(:ok)
+    campos = Nokogiri::HTML(response.body)
+      .css("input[name^='record['], textarea[name^='record['], select[name^='record[']")
+      .reject { |campo| campo["type"] == "checkbox" && !campo["checked"] }
+      .reject { |campo| campo.ancestors("fieldset").any? { |grupo| grupo["disabled"] } }
+      .map { |campo| [campo["name"], campo["value"].to_s] }
+    Rack::Utils.parse_nested_query(URI.encode_www_form(campos)).fetch("record", {})
+  end
+
+  # O mesmo envio, com `valor` digitado nos formulários de fase.
+  def digitar(record, valor)
+    record.slice("evaluations_attributes", "results_attributes").each_value do |entradas|
+      entradas.each_value do |entrada|
+        entrada["filled_form_attributes"]["fields_attributes"].each_value { |campo| campo["value"] = valor }
+      end
+    end
+    record
+  end
+
+  def fechado
+    I18n.t("activerecord.errors.models.admissions/admission_application.update_closed_form")
+  end
+
+  # Nada gravado, nem o que a fase em curso aceitaria, e o motivo na tela, que
+  # volta pronta para outro envio.
+  def espera_envio_recusado
+    antes = estado
+    yield
+    expect(estado).to eq(antes)
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include(fechado)
+    expect(response.body).to match(/type=\\*["']submit/)
+  end
+
+  def estado
+    [
+      Admissions::AdmissionApplication.find(@inscricao.id).attributes,
+      Admissions::AdmissionPhaseEvaluation.count, Admissions::AdmissionPhaseResult.count,
+      Admissions::FilledForm.order(:id).pluck(:id, :is_filled, :updated_at),
+      Admissions::FilledFormField.order(:id).pluck(:id, :value, :updated_at),
+      @inscricao.pendencies.order(:id).pluck(:id, :status),
+    ]
+  end
+
   # Os formulários de fase que a tela aberta oferece para preencher, em pares
   # [fase, formulário].
   def oferecidos(**params)
@@ -144,6 +193,18 @@ RSpec.describe "Formulários de fase na edição da candidatura", type: :request
 
         expect(valores(@segunda)).to eq(todos("novo"))
       end
+
+      it "não grava a edição aberta na fase anterior, e grava a página recarregada" do
+        @inscricao.update!(admission_phase: @primeira)
+        aberta = digitar(envio_da_pagina, "digitado")
+        @inscricao.update!(admission_phase: @segunda)
+
+        espera_envio_recusado { gravar(aberta) }
+
+        gravar(digitar(envio_da_pagina, "digitado"))
+        expect(valores(@primeira)).to eq(todos("de antes"))
+        expect(valores(@segunda)).to eq(todos("digitado"))
+      end
     end
   end
 
@@ -155,12 +216,50 @@ RSpec.describe "Formulários de fase na edição da candidatura", type: :request
     end
 
     %i[xhr iframe html].each do |caminho|
-      it "gravando por #{caminho}, só altera os formulários da fase em curso" do
-        gravar(envio([@primeira, @segunda], "novo"), caminho: caminho)
+      it "gravando por #{caminho} formulários das duas fases, não altera nenhum e lê o motivo" do
+        espera_envio_recusado { gravar(envio([@primeira, @segunda], "novo"), caminho: caminho) }
+      end
 
+      it "controle: gravando por #{caminho} o que a página manda, altera os da fase em curso" do
+        gravar(digitar(envio_da_pagina, "novo"), caminho: caminho)
+
+        expect(response.body).not_to include(fechado)
         expect(valores(@primeira)).to eq(todos("de antes"))
         expect(valores(@segunda)).to eq(todos("novo"))
       end
+    end
+
+    { parecer: "o parecer", ficha: "a ficha", candidato: "o formulário do candidato" }.each do |nome, descricao|
+      it "não grava o parecer da fase em curso quando o envio traz também #{descricao} da anterior" do
+        da_anterior = envio([@primeira], "outro", quais: [nome]).transform_values { |entradas| { "9" => entradas["0"] } }
+
+        espera_envio_recusado { gravar(envio([@segunda], "novo", quais: [:parecer]).deep_merge(da_anterior)) }
+      end
+    end
+
+    it "não grava a edição aberta numa fase depois que a candidatura volta à anterior" do
+      aberta = digitar(envio_da_pagina, "digitado")
+      @inscricao.undo_consolidation
+
+      espera_envio_recusado { gravar(aberta) }
+    end
+
+    it "não grava o formulário de inscrição aberto na fase que deixava editá-lo" do
+      @segunda.update!(can_edit_candidate: false)
+      @inscricao.update!(admission_phase: @primeira)
+      inscricao = envio_da_pagina.slice("name", "filled_form_attributes")
+      expect(inscricao.keys).to eq(%w[name filled_form_attributes])
+      @inscricao.update!(admission_phase: @segunda)
+
+      inscricao.each do |chave, valor|
+        espera_envio_recusado { gravar(envio([@segunda], "novo", quais: [:parecer]).merge(chave => valor)) }
+      end
+    end
+
+    it "não grava nada quando o envio traz o formulário do candidato, na fase que não deixa editá-lo" do
+      @segunda.update!(can_edit_candidate: false)
+
+      espera_envio_recusado { gravar(envio([@segunda], "novo")) }
     end
 
     it "controle: na fase que não deixa editar o candidato, preenche o parecer e a ficha" do
@@ -168,7 +267,7 @@ RSpec.describe "Formulários de fase na edição da candidatura", type: :request
 
       expect(oferecidos).to include(*da_fase(@segunda, quais: %i[parecer ficha]))
       expect(oferecidos).not_to include([@segunda, :candidato])
-      gravar(envio([@segunda], "novo"))
+      gravar(digitar(envio_da_pagina, "novo"))
       expect(valores(@segunda)).to eq(todos("novo").merge(candidato: [""]))
     end
 
@@ -225,6 +324,20 @@ RSpec.describe "Formulários de fase na edição da candidatura", type: :request
 
         expect(valores(@primeira)).to eq(todos("corrigido"))
         expect(valores(@segunda)).to eq(todos("corrigido"))
+      end
+
+      it "controle: grava o que a página manda, também a que foi aberta na fase anterior" do
+        gravar(envio_da_pagina(override: true).merge("name" => "Nome corrigido"), edicao_total: true)
+
+        expect(@inscricao.reload.name).to eq("Nome corrigido")
+        expect(valores(@primeira)).to eq(todos("de antes"))
+
+        @inscricao.update!(admission_phase: @primeira)
+        aberta = envio([@primeira], "corrigido")
+        @inscricao.update!(admission_phase: @segunda)
+        gravar(aberta, edicao_total: true)
+
+        expect(valores(@primeira)).to eq(todos("corrigido"))
       end
 
       it "controle: altera os da candidatura já decidida" do

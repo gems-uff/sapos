@@ -6,7 +6,7 @@
 require "rails_helper"
 
 # O membro da comissão está com a edição aberta quando a candidatura é
-# decidida. O servidor recusa o que ele grava em seguida, e a recusa tem de
+# decidida, ou passa para outra fase. O servidor recusa o que ele grava em seguida, e a recusa tem de
 # aparecer: a lista grava por um iframe oculto, onde uma resposta sem corpo não
 # se vê, e em página inteira ela deixaria o navegador em branco. O que o
 # servidor recusa, e de quem, está em
@@ -16,14 +16,14 @@ RSpec.describe "Edição da candidatura pela comissão: gravação depois de dec
 
   before(:each) do
     template = create_admission_template("Inscricao", { "Apelido" => Admissions::FormField::STRING })
-    parecer = create_admission_template("Parecer", { "Nota" => Admissions::FormField::STRING })
+    @parecer = create_admission_template("Parecer", { "Nota" => Admissions::FormField::STRING })
     @process = create_closed_admission_process(template, simple_url: "decidida-#{SecureRandom.hex(4)}")
-    @phase = add_phase(@process, 1, member_form: parecer)
-    membro = professor_user("decidida-membro@ic.uff.br")
-    add_committee(@phase, [membro])
+    @phase = add_phase(@process, 1, member_form: @parecer)
+    @membro = professor_user("decidida-membro@ic.uff.br")
+    add_committee(@phase, [@membro])
     @application = create_application(@process, name: "Ana", admission_phase: @phase)
     @phase.create_pendencies_for_candidate(@application)
-    login_as(membro)
+    login_as(@membro)
   end
 
   def edit_div
@@ -51,6 +51,14 @@ RSpec.describe "Edição da candidatura pela comissão: gravação depois de dec
 
   def notas_gravadas
     @application.evaluations.reload.flat_map { |avaliacao| avaliacao.filled_form.fields.pluck(:value) }
+  end
+
+  def passar_de_fase
+    seguinte = add_phase(@process, 2, member_form: @parecer)
+    add_committee(seguinte, [@membro])
+    @application.update!(admission_phase: seguinte)
+    seguinte.create_pendencies_for_candidate(@application)
+    seguinte
   end
 
   # A aba aberta antes da decisão ainda mostra o link de edição.
@@ -113,6 +121,24 @@ RSpec.describe "Edição da candidatura pela comissão: gravação depois de dec
 
         expect(page).to have_no_selector(".as_form.update")
         expect(page).to have_selector("tr.record", text: "Ana")
+      end
+
+      it "depois que a candidatura passa de fase, diz por que não gravou, e a edição que volta grava na fase nova" do
+        send(abrir)
+        seguinte = nil
+        dar_nota_e_atualizar { seguinte = passar_de_fase }
+
+        expect(page).to have_content(
+          I18n.t("activerecord.errors.models.admissions/admission_application.update_closed_form")
+        )
+        expect(notas_gravadas).to be_empty
+        expect(find(edit_div)).to have_field("Nota", with: "", count: 1)
+
+        dar_nota_e_atualizar
+
+        expect(page).to have_no_selector(edit_div)
+        expect(notas_gravadas.compact).to eq(["9"])
+        expect(@application.evaluations.find { |a| a.filled_form.is_filled }.admission_phase).to eq(seguinte)
       end
 
       it "controle: grava enquanto a candidatura não foi decidida" do

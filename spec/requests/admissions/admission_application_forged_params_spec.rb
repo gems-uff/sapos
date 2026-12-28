@@ -9,8 +9,9 @@ require "rails_helper"
 # parecer. O que a tela nao oferece tem de ser recusado tambem quando chega nos
 # parametros, e a permissao de edicao total (override) e do papel, nao de um
 # campo do formulario. Cada exemplo manda, na mesma requisicao, o parecer do
-# proprio membro -- que tem de ser gravado, senao a recusa do resto nao prova
-# nada -- e uma alteracao que a tela nao oferece.
+# proprio membro e uma alteracao que a tela nao oferece. O envio que traz
+# formulario fechado para quem envia e recusado inteiro; o parecer sozinho, em
+# seguida, tem de ser gravado, senao a recusa nao prova nada.
 RSpec.describe "Admissions::AdmissionApplications com parametros fora do formulario", type: :request do
   before(:each) do
     @template = create_admission_template("Inscricao", { "nota" => Admissions::FormField::NUMBER })
@@ -59,6 +60,19 @@ RSpec.describe "Admissions::AdmissionApplications com parametros fora do formula
     field_of(evaluation.filled_form, "Parecer").value
   end
 
+  def expect_whole_submission_refused
+    expect(@application.evaluations.reload).to eq([@other_evaluation])
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include(
+      I18n.t("activerecord.errors.models.admissions/admission_application.update_closed_form")
+    )
+
+    put admission_application_path(@application), xhr: true, params: {
+      can_edit_override: "", record: { evaluations_attributes: { "0" => own_evaluation_entry } }
+    }
+    expect(own_evaluation_value).to eq "9"
+  end
+
   it "nao altera o parecer de outro membro" do
     # can_edit_override vazio e o que o formulario manda a quem nao tem o papel.
     put admission_application_path(@application), xhr: true, params: {
@@ -68,7 +82,7 @@ RSpec.describe "Admissions::AdmissionApplications com parametros fora do formula
       }
     }
 
-    expect(own_evaluation_value).to eq "9"
+    expect_whole_submission_refused
     expect(field_of(@other_evaluation.filled_form, "Parecer").value).to eq "7"
   end
 
@@ -94,7 +108,7 @@ RSpec.describe "Admissions::AdmissionApplications com parametros fora do formula
       }
     }
 
-    expect(own_evaluation_value).to eq "9"
+    expect_whole_submission_refused
     expect(field_of(@other_evaluation.filled_form, "Parecer").value).to eq "7"
   end
 
@@ -108,7 +122,7 @@ RSpec.describe "Admissions::AdmissionApplications com parametros fora do formula
       evaluations_attributes: { "0" => own_evaluation_entry }
     } }
 
-    expect(own_evaluation_value).to eq "9"
+    expect_whole_submission_refused
     expect(field_of(filled_form, "nota").value).to eq "8"
   end
 
@@ -122,7 +136,7 @@ RSpec.describe "Admissions::AdmissionApplications com parametros fora do formula
       evaluations_attributes: { "0" => own_evaluation_entry }
     } }
 
-    expect(own_evaluation_value).to eq "9"
+    expect_whole_submission_refused
     expect(@application.reload.name).to eq(nome)
     expect(@application.email).to eq(email)
   end

@@ -9,11 +9,12 @@ require "rails_helper"
 # fase atual, enquanto a fase não foi decidida, ou a quem tem a edição total. O
 # Ability é mais largo: basta uma pendência na candidatura, de qualquer fase e
 # já resolvida, para o professor poder alterá-la. A gravação tem de seguir a
-# regra da tela, e não só o Ability. Cada exemplo manda tudo o que um
-# formulário forjado levaria -- nome, campo e arquivo do formulário principal, a
-# carta já entregue marcada para sair, a ficha compartilhada da fase e um
-# parecer -- e confere o que ficou gravado. A recusa volta na própria tela, com
-# o motivo, como a de um formulário inválido (200).
+# regra da tela, e não só o Ability. Cada exemplo manda tudo o que a tela da
+# fase atual leva -- nome, campo e arquivo do formulário principal, a carta já
+# entregue marcada para sair, a ficha compartilhada da fase e o parecer -- e
+# confere o que ficou gravado. Os de recusa mandam também o parecer das outras
+# fases. A recusa volta na própria tela, com o motivo, como a de um formulário
+# inválido (200).
 RSpec.describe "Quem grava pela edição da candidatura", type: :request do
   before(:each) do
     allow(Notifier).to receive(:send_emails)
@@ -62,7 +63,7 @@ RSpec.describe "Quem grava pela edição da candidatura", type: :request do
     { enable_submission: "1", fields_attributes: { "0" => { form_field_id: template.fields.first.id, value: valor } } }
   end
 
-  def envio(usuario)
+  def envio(usuario, fases: [@atual])
     dado = @inscricao.filled_form.fields.first
     {
       name: "Nome Trocado",
@@ -81,7 +82,7 @@ RSpec.describe "Quem grava pela edição da candidatura", type: :request do
         mode: Admissions::AdmissionPhaseResult::SHARED, admission_phase_id: @atual.id,
         filled_form_attributes: formulario_com(@ficha, "resumo forjado"),
       } },
-      evaluations_attributes: [@anterior, @atual, @seguinte].each_with_index.to_h do |fase, i|
+      evaluations_attributes: fases.each_with_index.to_h do |fase, i|
         [i.to_s, {
           user_id: usuario.id, admission_phase_id: fase.id, filled_form_attributes: formulario_com(@parecer, "9"),
         }]
@@ -113,6 +114,21 @@ RSpec.describe "Quem grava pela edição da candidatura", type: :request do
   end
 
   def espera_recusa(usuario, **opcoes)
+    espera_nada_gravado(usuario, record: envio(usuario, fases: [@anterior, @atual, @seguinte]), **opcoes)
+    expect(response.body).to include(recusa)
+    espera_formulario_fechado
+  end
+
+  # A edição está aberta para quem envia, mas o envio traz formulário que não
+  # está.
+  def espera_envio_recusado(usuario, record)
+    espera_nada_gravado(usuario, record: record)
+    expect(response.body).to include(
+      I18n.t("activerecord.errors.models.admissions/admission_application.update_closed_form")
+    )
+  end
+
+  def espera_nada_gravado(usuario, **opcoes)
     dado = @inscricao.filled_form.fields.first.value
     banco = estado_do_banco
 
@@ -121,8 +137,6 @@ RSpec.describe "Quem grava pela edição da candidatura", type: :request do
     expect(gravado(dado)).to eq([])
     expect(estado_do_banco).to eq(banco)
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include(recusa)
-    espera_formulario_fechado
   end
 
   def recusa
@@ -309,9 +323,16 @@ RSpec.describe "Quem grava pela edição da candidatura", type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(gravado).to eq(%i[nome formulario anexo carta_removida ficha parecer])
-      expect(@inscricao.evaluations.where(admission_phase: @atual).map(&:user)).to eq([@membro])
-      fases = @inscricao.evaluations.filter_map { |avaliacao| avaliacao.admission_phase if avaliacao.filled_form.is_filled }
-      expect(fases).to eq([@atual])
+      expect(@inscricao.evaluations.map { |avaliacao| [avaliacao.admission_phase, avaliacao.user] })
+        .to eq([[@atual, @membro]])
+    end
+
+    it "nao grava nada quando o envio traz tambem o parecer de outra fase" do
+      pendencia(@membro, @anterior)
+
+      [@anterior, @seguinte].each do |fase|
+        espera_envio_recusado(@membro, envio(@membro, fases: [@atual, fase]))
+      end
     end
 
     it "com pendencia tambem da fase anterior, grava na atual" do
@@ -325,10 +346,19 @@ RSpec.describe "Quem grava pela edição da candidatura", type: :request do
     it "grava so a ficha e o parecer quando a fase nao deixa editar o candidato" do
       @atual.update!(can_edit_candidate: false)
 
-      gravar(@membro)
+      gravar(@membro, record: envio(@membro).slice(:results_attributes, :evaluations_attributes))
 
       expect(response).to have_http_status(:ok)
       expect(gravado).to eq(%i[ficha parecer])
+    end
+
+    it "nao grava nada quando o envio traz o formulario ou as cartas que a fase nao deixa editar" do
+      @atual.update!(can_edit_candidate: false)
+
+      espera_envio_recusado(@membro, envio(@membro))
+      %i[name filled_form_attributes letter_requests_attributes].each do |parte|
+        espera_envio_recusado(@membro, envio(@membro).slice(parte, :evaluations_attributes))
+      end
     end
 
     it "grava na candidatura cuja consolidacao deu erro" do

@@ -883,20 +883,49 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
   # (_candidate_forms). Os rankings so se editam na edicao total, que ja abre o
   # principal.
   def editable_form?(can_edit_override: false, committee_permission_user: nil)
-    return true if self.can_edit_main_form?(can_edit_override:)
-    return false if self.admission_phase.nil?
+    self.can_edit_main_form?(can_edit_override:) ||
+      editable_phase_forms(can_edit_override:, committee_permission_user:).any?
+  end
 
-    self.admission_process.phases.order(:order).each do |process_phase|
-      app_forms = process_phase.admission_phase.prepare_application_forms(
-        self, can_edit_override:, committee_permission_user:
-      )
-      return true if app_forms[:phase_forms].any? { |phase_form| phase_form[:can_edit_form] }
-      break if app_forms[:latest_available_phase]
+  # Se o envio traz formulario que quem o manda, sem a edicao total, nao pode
+  # editar agora: o principal, com o nome, o e-mail e as cartas, o de uma fase,
+  # ou o de um ranking. A tela nao manda campo do que mostra para leitura; o
+  # envio assim vem, em geral, da pagina aberta antes de a candidatura mudar de
+  # fase. O assign_form descartaria o formulario calado, e quem recusa o envio
+  # inteiro, antes dele, e o controller.
+  def closed_form_submitted?(params, check_candidate_permission: false, committee_permission_user: nil)
+    params = params.to_h.with_indifferent_access
+    return true if params[:rankings_attributes].present?
+    if !self.can_edit_main_form?(check_candidate_permission:) &&
+        params.values_at(:name, :email, :filled_form_attributes, :letter_requests_attributes).any?(&:present?)
+      return true
     end
-    false
+
+    editable = editable_phase_forms(check_candidate_permission:, committee_permission_user:)
+    [:results, :evaluations].any? do |field|
+      forms = editable.select { |phase_form| phase_form[:field] == field }
+      nested_entries(params[:"#{field}_attributes"]).any? do |entry|
+        entry[:filled_form_attributes].present? &&
+          forms.none? { |phase_form| phase_form_entry?(entry, phase_form) }
+      end
+    end
   end
 
   private
+    # Os formularios de fase que quem edita pode preencher, da primeira fase a
+    # atual, que e ate onde a tela os mostra.
+    def editable_phase_forms(**permissions)
+      return [] if self.admission_phase.nil?
+
+      editable = []
+      self.admission_process.phases.order(:order).each do |process_phase|
+        app_forms = process_phase.admission_phase.prepare_application_forms(self, **permissions)
+        editable.concat(app_forms[:phase_forms].select { |phase_form| phase_form[:can_edit_form] })
+        break if app_forms[:latest_available_phase]
+      end
+      editable
+    end
+
     def nested_entries(entries)
       Admissions::FilledForm.nested_entries(entries)
     end
@@ -913,18 +942,20 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
       end
     end
 
-    # A entrada dos parametros que corresponde ao objeto do formulario de fase:
-    # pelo id, quando vem, ou pela fase e pelo modo (ou membro), quando nao vem.
     def phase_form_params(entries, phase_form)
+      nested_entries(entries).find { |entry| phase_form_entry?(entry, phase_form) }
+    end
+
+    # Se a entrada dos parametros corresponde ao objeto do formulario de fase:
+    # pelo id, quando vem, ou pela fase e pelo modo (ou membro), quando nao vem.
+    def phase_form_entry?(entry, phase_form)
       object = phase_form[:object]
-      nested_entries(entries).find do |entry|
-        next entry[:id].to_s == object.id.to_s if entry[:id].present?
-        next false if entry[:admission_phase_id].to_s != object.admission_phase_id.to_s
-        if phase_form[:field] == :evaluations
-          entry[:user_id].to_s == object.user_id.to_s
-        else
-          entry[:mode] == object.mode
-        end
+      return entry[:id].to_s == object.id.to_s if entry[:id].present?
+      return false if entry[:admission_phase_id].to_s != object.admission_phase_id.to_s
+      if phase_form[:field] == :evaluations
+        entry[:user_id].to_s == object.user_id.to_s
+      else
+        entry[:mode] == object.mode
       end
     end
 
