@@ -665,7 +665,7 @@ class Admissions::AdmissionApplicationsController < ApplicationController
       # A pagina aberta antes de a candidatura mudar de fase ainda manda o que
       # deixou de ser editavel. Gravar so o resto perderia calado o que a pessoa
       # digitou: nada e gravado, e a edicao volta com o motivo.
-      if !can_edit_override && record.closed_form_submitted?(admission_application_params, committee_permission_user:)
+      if record.closed_form_submitted?(admission_application_params, can_edit_override:, committee_permission_user:)
         record.errors.add(:base, :update_closed_form)
         raise ActiveRecord::RecordNotSaved.new("update with closed form", record)
       end

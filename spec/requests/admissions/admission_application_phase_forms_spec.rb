@@ -10,7 +10,8 @@ require "rails_helper"
 # parecer do próprio avaliador, e só a edição total os altera. A tela e a
 # gravação seguem a mesma regra (AdmissionPhase#prepare_application_forms). O
 # envio que traz formulário fechado para quem envia é recusado inteiro, com o
-# motivo, e quem não tem formulário nenhum para preencher não grava nada.
+# motivo, também na edição total quando a candidatura não está mais na fase do
+# formulário; e quem não tem formulário nenhum para preencher não grava nada.
 RSpec.describe "Formulários de fase na edição da candidatura", type: :request do
   before(:each) do
     allow(Notifier).to receive(:send_emails)
@@ -92,20 +93,22 @@ RSpec.describe "Formulários de fase na edição da candidatura", type: :request
   # O navegador grava por três caminhos: xhr, o iframe da lista e a página
   # inteira.
   def gravar(record, caminho: :html, edicao_total: false)
-    params = { can_edit_override: (edicao_total ? "1" : ""), record: record }
+    total = edicao_total ? "1" : ""
+    params = { can_edit_override: total, override: total, record: record }
     params[:iframe] = "true" if caminho == :iframe
     patch admission_application_path(@inscricao), xhr: caminho == :xhr, params: params
   end
 
   # O que o navegador manda da edição aberta agora, sem mudar nada: os campos
-  # habilitados da página, como vieram.
-  def envio_da_pagina(**params)
+  # habilitados da página, como vieram. Na edição total cada formulário só vai
+  # inteiro com a caixa "Habilitar" dele marcada (`habilitar`).
+  def envio_da_pagina(habilitar: false, **params)
     get edit_admission_application_path(@inscricao), params: params
     expect(response).to have_http_status(:ok)
     campos = Nokogiri::HTML(response.body)
       .css("input[name^='record['], textarea[name^='record['], select[name^='record[']")
-      .reject { |campo| campo["type"] == "checkbox" && !campo["checked"] }
-      .reject { |campo| campo.ancestors("fieldset").any? { |grupo| grupo["disabled"] } }
+      .reject { |campo| campo["type"] == "checkbox" && !campo["checked"] && !(habilitar && campo["class"] == "filled-form-toggle") }
+      .reject { |campo| !habilitar && campo.ancestors("fieldset").any? { |grupo| grupo["disabled"] } }
       .map { |campo| [campo["name"], campo["value"].to_s] }
     Rack::Utils.parse_nested_query(URI.encode_www_form(campos)).fetch("record", {})
   end
@@ -340,6 +343,28 @@ RSpec.describe "Formulários de fase na edição da candidatura", type: :request
         expect(valores(@primeira)).to eq(todos("corrigido"))
       end
 
+      it "controle: grava o que a página manda com todos os formulários habilitados e preenchidos" do
+        enviado = digitar(envio_da_pagina(habilitar: true, override: true), "corrigido")
+        expect(enviado["results_attributes"].size + enviado["evaluations_attributes"].size).to eq(6)
+
+        gravar(enviado, edicao_total: true)
+
+        expect(response).to have_http_status(:redirect)
+        expect(valores(@primeira)).to eq(todos("corrigido"))
+        expect(valores(@segunda)).to eq(todos("corrigido"))
+      end
+
+      it "não grava a edição aberta numa fase depois que a candidatura volta à anterior, e grava a recarregada" do
+        aberta = digitar(envio_da_pagina(habilitar: true, override: true), "digitado")
+        @inscricao.undo_consolidation
+
+        espera_envio_recusado { gravar(aberta.merge("name" => "Outro nome"), edicao_total: true) }
+
+        gravar(digitar(envio_da_pagina(habilitar: true, override: true), "digitado"), edicao_total: true)
+        expect(valores(@primeira)).to eq(todos("digitado"))
+        expect(valores(@segunda)).to eq(todos(""))
+      end
+
       it "controle: altera os da candidatura já decidida" do
         @inscricao.update!(status: Admissions::AdmissionApplication::APPROVED)
 
@@ -347,6 +372,90 @@ RSpec.describe "Formulários de fase na edição da candidatura", type: :request
 
         expect(valores(@primeira)).to eq(todos("corrigido"))
         expect(valores(@segunda)).to eq(todos("corrigido"))
+      end
+    end
+  end
+
+  describe "a edição total aberta antes de a candidatura voltar de fase" do
+    before(:each) do
+      candidatura_na_segunda_fase(usuario(:role_professor))
+      sign_in create_confirmed_user([FactoryBot.create(:role_administrador)], "fases-gestor@ic.uff.br", "Gestor")
+    end
+
+    def total_habilitada
+      digitar(envio_da_pagina(habilitar: true, override: true), "digitado")
+    end
+
+    %i[xhr iframe html].each do |caminho|
+      it "gravando por #{caminho}, é recusada com o motivo" do
+        aberta = total_habilitada
+        @inscricao.undo_consolidation
+
+        espera_envio_recusado { gravar(aberta, caminho: caminho, edicao_total: true) }
+      end
+    end
+
+    { parecer: "o parecer", ficha: "a ficha", candidato: "o formulário do candidato" }.each do |nome, descricao|
+      it "não grava o nome quando o envio traz também #{descricao} da fase desfeita" do
+        da_desfeita = envio([@segunda], "digitado", quais: [nome])
+        @inscricao.undo_consolidation
+
+        espera_envio_recusado { gravar(da_desfeita.merge(name: "Outro nome"), edicao_total: true) }
+      end
+    end
+
+    it "não grava quando a candidatura volta para antes das fases" do
+      aberta = total_habilitada
+      2.times { @inscricao.undo_consolidation }
+      expect(@inscricao.reload.admission_phase).to be_nil
+
+      espera_envio_recusado { gravar(aberta, edicao_total: true) }
+    end
+
+    it "não grava o resultado da consolidação que foi desfeita" do
+      @primeira.update!(consolidation_form: create_consolidation_template("Consolidacao", { "Media" => code_field("{{ 5 }}") }))
+      create_phase_result(@inscricao, @primeira, Admissions::AdmissionPhaseResult::CONSOLIDATION, fields: { "Media" => "5" })
+      aberta = total_habilitada
+      @inscricao.undo_consolidation
+
+      espera_envio_recusado do
+        gravar(aberta.merge("results_attributes" => aberta["results_attributes"].select { |_, entrada|
+          entrada["mode"] == Admissions::AdmissionPhaseResult::CONSOLIDATION
+        }), edicao_total: true)
+      end
+    end
+
+    # A caixa "Habilitar" desligada diz que o formulário não faz parte do
+    # envio: dele só vão os campos escondidos, e nada do que foi digitado se
+    # perde.
+    it "controle: grava o que foi habilitado, se o da fase desfeita não foi" do
+      aberta = envio_da_pagina(override: true).merge(envio([@primeira], "corrigido", quais: [:parecer]))
+      @inscricao.undo_consolidation
+
+      gravar(aberta.merge("name" => "Nome corrigido"), edicao_total: true)
+
+      expect(@inscricao.reload.name).to eq("Nome corrigido")
+      expect(valores(@primeira)[:parecer]).to eq(["corrigido"])
+    end
+
+    [
+      ["com a consolidação em Erro", ->(i) { i.update!(status: Admissions::AdmissionApplication::ERROR) }],
+      ["já decidida", ->(i) { i.update!(status: Admissions::AdmissionApplication::REPROVED) }],
+      ["antes das fases", ->(i) { i.update!(admission_phase: nil) }],
+      ["que voltou à primeira fase", ->(i) { i.undo_consolidation }],
+    ].each do |situacao, mudar|
+      it "controle: grava todos os formulários que a página da candidatura #{situacao} oferece" do
+        mudar.call(@inscricao)
+        aberta = total_habilitada
+        fases = oferecidos(override: true).map(&:first).uniq
+
+        gravar(aberta.merge("name" => "Nome corrigido"), edicao_total: true)
+
+        expect(response).to have_http_status(:redirect)
+        expect(@inscricao.reload.name).to eq("Nome corrigido")
+        [@primeira, @segunda].each do |fase|
+          expect(valores(fase)).to eq(todos(fases.include?(fase) ? "digitado" : { @primeira => "de antes", @segunda => "" }[fase]))
+        end
       end
     end
   end

@@ -881,25 +881,27 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
       editable_phase_forms(can_edit_override:, committee_permission_user:).any?
   end
 
-  # Se o envio traz formulario que quem o manda, sem a edicao total, nao pode
-  # editar agora: o principal, com o nome, o e-mail e as cartas, o de uma fase,
-  # ou o de um ranking. A tela nao manda campo do que mostra para leitura; o
-  # envio assim vem, em geral, da pagina aberta antes de a candidatura mudar de
-  # fase. O assign_form descartaria o formulario calado, e quem recusa o envio
-  # inteiro, antes dele, e o controller.
-  def closed_form_submitted?(params, check_candidate_permission: false, committee_permission_user: nil)
+  # Se o envio traz formulario que quem o manda nao pode editar agora: o
+  # principal, com o nome, o e-mail e as cartas, o de uma fase, ou o de um
+  # ranking. A edicao total abre todos os formularios das fases percorridas, e
+  # so fica fechado para ela o da fase em que a candidatura nao esta mais (a
+  # consolidacao foi desfeita). A tela nao manda campo do que mostra para
+  # leitura; o envio assim vem, em geral, da pagina aberta antes de a
+  # candidatura mudar de fase. O assign_form descartaria o formulario calado, e
+  # quem recusa o envio inteiro, antes dele, e o controller.
+  def closed_form_submitted?(params, can_edit_override: false, check_candidate_permission: false, committee_permission_user: nil)
     params = params.to_h.with_indifferent_access
-    return true if params[:rankings_attributes].present?
-    if !self.can_edit_main_form?(check_candidate_permission:) &&
+    return true if !can_edit_override && params[:rankings_attributes].present?
+    if !self.can_edit_main_form?(can_edit_override:, check_candidate_permission:) &&
         params.values_at(:name, :email, :filled_form_attributes, :letter_requests_attributes).any?(&:present?)
       return true
     end
 
-    editable = editable_phase_forms(check_candidate_permission:, committee_permission_user:)
+    editable = editable_phase_forms(can_edit_override:, check_candidate_permission:, committee_permission_user:)
     [:results, :evaluations].any? do |field|
       forms = editable.select { |phase_form| phase_form[:field] == field }
       nested_entries(params[:"#{field}_attributes"]).any? do |entry|
-        entry[:filled_form_attributes].present? &&
+        form_submitted?(entry[:filled_form_attributes], can_disable_submission: can_edit_override) &&
           forms.none? { |phase_form| phase_form_entry?(entry, phase_form) }
       end
     end
@@ -922,6 +924,15 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
 
     def nested_entries(entries)
       Admissions::FilledForm.nested_entries(entries)
+    end
+
+    # Se os parametros de um formulario o submetem. Na edicao total a tela manda
+    # os campos escondidos de todos, e a caixa "Habilitar" desligada
+    # (enable_submission) diz que o formulario nao faz parte do envio.
+    def form_submitted?(attributes, can_disable_submission:)
+      return false if attributes.blank?
+
+      !can_disable_submission || attributes[:enable_submission] == "1" || attributes[:fields_attributes].present?
     end
 
     # Remover o pedido de carta e acrescentar outro da no mesmo que trocar o
