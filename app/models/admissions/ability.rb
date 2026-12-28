@@ -87,6 +87,9 @@ module Admissions::Ability
       can :manage, ADMISSION_PROCESS_CONFIG
       can :read, ADMISSION_FORM_CONFIG
       can :manage, ADMISSION_COMMITTEE
+      # Só altera o comitê que já existe. A cópia entra na negação pelo nome:
+      # duplicate é apelido de update, que ela mantém.
+      cannot [:create, :duplicate, :destroy], Admissions::AdmissionCommittee
       can [:read, :update], Admissions::AdmissionApplication
       can :read, ADMISSION_FILLED_MODELS
       can [:read, :destroy], ADMISSION_FORM_EVALUATION

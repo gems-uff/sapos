@@ -1653,9 +1653,9 @@ student_enrollment: can? (nada)
   app_sem: = classe
   accessible_by: {demais} => [app_compartilhada app_outro app_pendente app_sem] 4/4; {assertion_pdf create custom_report custom_report_generate delete destroy destroy_existing download edit_professor effect enroll export field_search generate_assertion generate_report_without_watermark invite manage mark nested new override_report_signature_type override_signature_assertion_pdf override_signature_grades_report_pdf override_signature_transcript_pdf photo post_grades read_advisement_pendencies reset_report save_enroll search set_effected show_effect undo update_all_fields} => [] 0/4
 -- Admissions::AdmissionCommittee
-  classe: (tudo)
+  classe: tudo menos: create delete destroy destroy_existing duplicate new
   comissao: = classe
-  accessible_by: {todas} => [comissao +1 sem rótulo] 2/2
+  accessible_by: {demais} => [comissao +1 sem rótulo] 2/2; {create delete destroy destroy_existing duplicate new} => [] 0/2
 -- Admissions::AdmissionCommitteeMember
   classe: (tudo)
   membro: = classe

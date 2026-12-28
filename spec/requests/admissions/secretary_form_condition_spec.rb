@@ -8,8 +8,8 @@ require "rails_helper"
 # A condição do comitê, do seletor e da configuração de ranking e do relatório é
 # configuração do edital, feita pela coordenação ou pelo administrador, que têm
 # permissão sobre FormCondition. A secretaria gerencia esses cadastros no resto
-# -- no comitê, o nome e os membros -- e vê a condição em vigor, só para leitura
-# (issue #777).
+# e vê a condição em vigor, só para leitura (issue #777). O comitê ela só altera:
+# criar e copiar estão em secretary_committee_spec.rb.
 RSpec.describe "Condição de comitê, de ranking e de relatório para a secretaria", type: :request do
   before(:each) do
     @secretary = create_confirmed_user([FactoryBot.create(:role_secretaria)], "condition_secretary@ic.uff.br", "Sec")
@@ -54,9 +54,8 @@ RSpec.describe "Condição de comitê, de ranking e de relatório para a secreta
     expect(committee.form_condition.value).to eq("Redes")
   end
 
-  it "a secretaria cria o comitê e o seletor sem a condição" do
+  it "a secretaria cria o seletor sem a condição" do
     sign_in @secretary
-    expect(create_committee("Comitê").form_condition).to be_nil
     expect(create_machine("Seletor").form_condition).to be_nil
   end
 
@@ -80,38 +79,33 @@ RSpec.describe "Condição de comitê, de ranking e de relatório para a secreta
     expect(save.call(@coordinator, "Seletor B")).to eq(["Seletor B", other])
   end
 
-  {
-    "comitê" => [:admission_committee, :duplicate_admission_committee_path],
-    "configuração de ranking" => [:ranking_config, :duplicate_ranking_config_path]
-  }.each do |label, (factory, duplicate_path)|
-    it "a cópia de #{label} leva a condição só para quem pode alterá-la" do
-      current = Admissions::FormCondition.create!(condition("Redes").except("form_conditions"))
-      record = FactoryBot.create(factory, form_condition: current)
-      sign_in @coordinator
-      get public_send(duplicate_path, record)
-      expect(response.body).to include("create_form_condition(", "&quot;Redes&quot;")
+  it "a cópia da configuração de ranking leva a condição só para quem pode alterá-la" do
+    current = Admissions::FormCondition.create!(condition("Redes").except("form_conditions"))
+    config = FactoryBot.create(:ranking_config, form_condition: current)
+    sign_in @coordinator
+    get duplicate_ranking_config_path(config)
+    expect(response.body).to include("create_form_condition(", "&quot;Redes&quot;")
 
-      sign_in @secretary
-      get public_send(duplicate_path, record)
-      expect(response).to have_http_status(:ok)
-      expect(response.body).not_to include("Redes")
-      expect(Nokogiri::HTML(response.body).at_css("span.form_condition-input").text).to eq("-")
+    sign_in @secretary
+    get duplicate_ranking_config_path(config)
+    expect(response).to have_http_status(:ok)
+    expect(response.body).not_to include("Redes")
+    expect(Nokogiri::HTML(response.body).at_css("span.form_condition-input").text).to eq("-")
+  end
+
+  it "a cópia gravada da configuração de ranking também" do
+    current = Admissions::FormCondition.create!(condition("Redes").except("form_conditions"))
+    config = FactoryBot.create(:ranking_config, form_condition: current)
+    copy = lambda do |user|
+      sign_in user
+      expect { post duplicate_ranking_config_path(config) }.to change(Admissions::RankingConfig, :count).by(1)
+      Admissions::RankingConfig.order(:id).last
     end
 
-    it "a cópia gravada de #{label} também" do
-      current = Admissions::FormCondition.create!(condition("Redes").except("form_conditions"))
-      record = FactoryBot.create(factory, form_condition: current)
-      copy = lambda do |user|
-        sign_in user
-        expect { post public_send(duplicate_path, record) }.to change(record.class, :count).by(1)
-        record.class.order(:id).last
-      end
-
-      expect(copy.call(@coordinator).form_condition.value).to eq("Redes")
-      expect { expect(copy.call(@secretary).form_condition).to be_nil }
-        .not_to change(Admissions::FormCondition, :count)
-      expect(record.reload.form_condition).to eq(current)
-    end
+    expect(copy.call(@coordinator).form_condition.value).to eq("Redes")
+    expect { expect(copy.call(@secretary).form_condition).to be_nil }
+      .not_to change(Admissions::FormCondition, :count)
+    expect(config.reload.form_condition).to eq(current)
   end
 
   # O relatório montado na tela do processo seletivo usa o mesmo formulário e
@@ -236,11 +230,13 @@ RSpec.describe "Condição de comitê, de ranking e de relatório para a secreta
         expect(shown_condition(response.body)).to include("linha = Redes")
       end
 
-      it "a tela de cadastro novo não oferece o editor de condição à secretaria" do
-        sign_in @secretary
-        get new_form
-        expect(response).to have_http_status(:ok)
-        expect(shown_condition(response.body)).to eq("-")
+      unless factory == :admission_committee
+        it "a tela de cadastro novo não oferece o editor de condição à secretaria" do
+          sign_in @secretary
+          get new_form
+          expect(response).to have_http_status(:ok)
+          expect(shown_condition(response.body)).to eq("-")
+        end
       end
     end
   end
