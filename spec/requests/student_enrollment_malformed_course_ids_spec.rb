@@ -6,8 +6,9 @@
 require "rails_helper"
 
 # course_ids chega como disciplina => { selected, professor }. Em outro formato,
-# o permit deixa passar a lista de linhas e a linha sem o id da disciplina, e a
-# conversão para par disciplina/dados levanta TypeError.
+# o permit deixa passar a lista de linhas, e a conversão para par
+# disciplina/dados levanta TypeError. A linha sem o id da disciplina é recusada
+# como pedido fora da oferta.
 RSpec.describe "Disciplinas sob demanda em formato inesperado no envio", type: :request do
   before(:each) do
     level = FactoryBot.create(:level)
@@ -59,10 +60,11 @@ RSpec.describe "Disciplinas sob demanda em formato inesperado no envio", type: :
     expect(CourseClass.count).to eq(0)
   end
 
-  it "não responde erro interno à linha sem o id da disciplina", pending: "issue #817" do
+  it "recusa a linha sem o id da disciplina" do
     submit(selected: "1", professor: @first.id.to_s)
 
-    expect(response.status).to be < 500
+    expect(response).to have_http_status(:ok)
+    expect(flash[:alert]).to eq(I18n.t("student_enrollment.enroll.errors.not_offered"))
     expect(CourseClass.count).to eq(0)
   end
 end

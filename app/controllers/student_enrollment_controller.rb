@@ -263,6 +263,10 @@ class StudentEnrollmentController < ApplicationController
     #
     # O id da turma é lido como o banco o lê: "012", "12abc" e o 12 do JSON são
     # a turma 12, que sem isso entraria mais de uma vez no pedido.
+    #
+    # A disciplina sob demanda aparece uma vez, com o id como a página o
+    # escreve. O pedido que foge disso é recusado inteiro: não há como saber
+    # qual professor o aluno quis.
     def prepare_course_class_ids
       course_class_ids = (enrollment_request_params[:course_class_ids] || [])
         .compact_blank.map { |id| id.to_s.to_i.to_s }
@@ -271,6 +275,7 @@ class StudentEnrollmentController < ApplicationController
       course_class_ids.each do |course_class_id|
         raise_not_offered unless class_offered?(course_class_id)
       end
+      raise_not_offered unless on_demand_ids_canonical?
 
       on_demand = on_demand_course_ids.to_h.filter_map do |course_id, data|
         next if data[:selected] != "1"
@@ -283,6 +288,7 @@ class StudentEnrollmentController < ApplicationController
         raise_not_offered unless on_demand_offered?(*pair)
         pair
       end
+      raise_not_offered if on_demand_repeated?(on_demand, course_class_ids)
 
       on_demand.each do |course_id, professor_id|
         course_class = find_or_create_course_class_in_this_semester(
@@ -373,6 +379,22 @@ class StudentEnrollmentController < ApplicationController
         year: @semester.year, semester: @semester.semester
       )
       course_class.present? && already_requested?(course_class.id)
+    end
+
+    # Lê o que chegou, e não o que o permit deixou passar: ele descarta calado
+    # a linha cujo id não é número, e o resto do pedido seria gravado sem ela.
+    def on_demand_ids_canonical?
+      ids = params[:enrollment_request][:course_ids].try(:keys) || []
+      ids.all? { |id| id == id.to_i.to_s }
+    end
+
+    # A disciplina chega pela linha dela ou como turma já aberta.
+    def on_demand_repeated?(on_demand, course_class_ids)
+      course_ids = on_demand.map(&:first) + CourseClass
+        .joins(course: :course_type)
+        .where(id: course_class_ids, course_types: { on_demand: true })
+        .pluck(:course_id)
+      course_ids.uniq.size < course_ids.size
     end
 
     def raise_not_offered
