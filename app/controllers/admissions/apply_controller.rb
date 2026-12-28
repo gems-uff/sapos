@@ -247,16 +247,35 @@ class Admissions::ApplyController < Admissions::ProcessBaseController
     # formulario que deixou de estar aberto: o de inscricao, com as cartas, ou
     # o da fase que passou. O envio e recusado inteiro, com o motivo e sem
     # mensagem ao candidato, como na edicao interna: gravar so o resto perderia
-    # calado o que ele digitou. O nome e o e-mail ficam fora da conta porque a
-    # edicao os ignora sempre (submitted_params).
+    # calado o que ele digitou.
     def check_closed_form
-      submitted = admission_application_params.except(:name, :email)
-      return if !@admission_application.closed_form_submitted?(submitted, check_candidate_permission: true)
+      return if !@admission_application.closed_form_submitted?(edited_params, check_candidate_permission: true)
 
-      redirect_to admission_apply_path(
-        admission_id: @admission_process.simple_id,
-        id: @admission_application.token
-      ), alert: I18n.t("errors.admissions.closed_form")
+      refuse_submission(I18n.t("errors.admissions.closed_form"))
+    end
+
+    # Nada e gravado, e a pagina volta com o motivo e com o que o candidato
+    # digitou: nos campos, se o formulario ainda esta aberto para ele, ou numa
+    # area junto do motivo, para copiar. A resposta sai deste mesmo pedido, sem
+    # redirecionar: guardar o digitado para o pedido seguinte seria grava-lo.
+    # Sem formulario aberto, a pagina que volta e a da inscricao.
+    def refuse_submission(reason)
+      flash.now[:alert] = reason
+      editable = @admission_application.candidate_can_edit.present? &&
+        @admission_application.editable_form?(check_candidate_permission: true)
+      refilled = editable && @admission_application.refill_form(edited_params, check_candidate_permission: true)
+      @refused_submission = Admissions::RefusedSubmission.new(
+        @admission_application, edited_params, refilled:, shown: true, check_candidate_permission: true
+      )
+      prepare_edit_update_application
+      prepare_admission_application_fields
+      render(editable ? :edit : :show)
+    end
+
+    # O que a edicao aceita: o nome e o e-mail ela ignora sempre
+    # (submitted_params).
+    def edited_params
+      admission_application_params.except(:name, :email)
     end
 
     def prepare_edit_update_application(creating: false)
@@ -305,6 +324,8 @@ class Admissions::ApplyController < Admissions::ProcessBaseController
 
     def check_if_process_is_open_to_edit
       if @admission_application.candidate_can_edit.blank?
+        return refuse_submission(I18n.t("errors.admissions.closed_process")) if action_name == "update" && submitted_record?
+
         redirect_to admission_apply_path(
           admission_id: @admission_process.simple_id,
           id: @admission_application.token
@@ -326,8 +347,7 @@ class Admissions::ApplyController < Admissions::ProcessBaseController
     # O formulario principal, quando a tela o oferece ao candidato, e sempre
     # submetido (submitted_form).
     def submitted_params(creating:)
-      submitted = admission_application_params
-      submitted = submitted.except(:name, :email) unless creating
+      submitted = creating ? admission_application_params : edited_params
       if @admission_application.can_edit_main_form?(check_candidate_permission: true)
         submitted[:filled_form_attributes] = submitted_form(submitted[:filled_form_attributes])
       end

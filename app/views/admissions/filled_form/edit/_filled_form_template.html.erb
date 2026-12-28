@@ -1,5 +1,8 @@
 <%
   can_disable_submission ||= false
+  # O formulário que volta com o que foi digitado, depois de um envio recusado,
+  # volta habilitado, como estava: desligado, a pessoa o gravaria sem ele.
+  refilled = filled_form.object.refilled.present?
   # O campo sincronizado com o e-mail da candidatura vem como somente leitura
   # para quem nao troca o e-mail por esta tela (ver _candidate_forms).
   locked_email = local_assigns.fetch(:locked_email, false)
@@ -39,7 +42,7 @@
           for: "#{filled_class}-toggle",
           title: "Habilita parte do formulário com suas validações e resolução de pendências para esta submissão" %>
       </dt>
-      <dd> <%= filled_form.check_box :enable_submission, checked: false, autocomplete: "off",
+      <dd> <%= filled_form.check_box :enable_submission, checked: refilled, autocomplete: "off",
         class: "filled-form-toggle", data: { filled_class: }, id: "#{filled_class}-toggle" %> </dd>
     </dl>
   </li>
@@ -47,7 +50,7 @@
   <%= filled_form.hidden_field :enable_submission, value: "1" %>
 <% end %>
 <% if can_disable_submission %>
-  <fieldset id="<%= filled_class %>-fieldset" class="filled-form-fieldset" disabled>
+  <fieldset id="<%= filled_class %>-fieldset" class="filled-form-fieldset"<%= " disabled" unless refilled %>>
 <% end %>
 <% groups.each do |gfield, gtag, fields| %>
   <% if gfield.present? %>

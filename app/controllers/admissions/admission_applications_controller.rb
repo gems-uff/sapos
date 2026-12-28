@@ -633,6 +633,31 @@ class Admissions::AdmissionApplicationsController < ApplicationController
       params[:record] = {} unless params[:record].is_a?(ActionController::Parameters)
       super
       @show_reupload_files_notice = @record.discard_unsaved_uploads if !successful?
+      return_refused_submission if @update_refused
+    end
+
+    # A recusa vem antes de o envio chegar ao registro, e a edicao voltaria com
+    # o que esta no banco. Nos formularios que ela traz abertos, o que a pessoa
+    # digitou volta para o campo, e o resto vai para junto do motivo
+    # (_form_messages). As permissoes sao as da tela que volta (_custom_forms).
+    # Nada daqui e gravado.
+    def return_refused_submission
+      return if params[:record].blank?
+
+      submitted = admission_application_params
+      permissions = @override.present? ? { can_edit_override: true } : { committee_permission_user: current_user }
+      refilled = edit_form_submittable? && @record.refill_form(submitted, **permissions)
+      @refused_submission = Admissions::RefusedSubmission.new(
+        @record, submitted, refilled:, shown: edit_form_open?, reader: current_ability, **permissions
+      )
+    end
+
+    # Recusa a gravacao inteira, antes de qualquer atribuicao: segue o caminho
+    # do active_scaffold para o registro que nao foi gravado.
+    def refuse_update(record, reason)
+      @update_refused = true
+      record.errors.add(:base, reason)
+      raise ActiveRecord::RecordNotSaved.new(reason.to_s, record)
     end
 
     def before_update_save(record)
@@ -643,31 +668,27 @@ class Admissions::AdmissionApplicationsController < ApplicationController
       # A mesma regra com que a tela abre o formulario (_custom_forms). O
       # Ability, que ja foi conferido, e mais largo: para o professor basta uma
       # pendencia na candidatura, de qualquer fase e ja resolvida. A recusa vem
-      # antes de qualquer atribuicao e segue o caminho do active_scaffold para o
-      # registro que nao foi gravado: a edicao volta com o motivo. O 403 sem
-      # corpo nao aparece para quem edita, porque a lista grava por um iframe.
+      # antes de qualquer atribuicao, e a edicao volta com o motivo e com o que
+      # foi digitado (refuse_update). O 403 sem corpo nao aparece para quem
+      # edita, porque a lista grava por um iframe.
       unless can_edit_override || Array(update_authorized?(record)).first
-        record.errors.add(:base, :update_not_allowed)
-        raise ActiveRecord::RecordNotSaved.new("update not allowed", record)
+        refuse_update(record, :update_not_allowed)
       end
       if params[:record].blank?
-        record.errors.add(:base, :update_without_data)
-        raise ActiveRecord::RecordNotSaved.new("update without data", record)
+        refuse_update(record, :update_without_data)
       end
       # A edicao pode abrir so para leitura (edit_form_submittable?). Sem
       # formulario para quem edita nao ha o que gravar, e o assign_form ainda
       # criaria, em branco, os formularios que faltam na candidatura.
       committee_permission_user = can_edit_override ? nil : current_user
       unless record.editable_form?(can_edit_override:, committee_permission_user:)
-        record.errors.add(:base, :update_not_allowed)
-        raise ActiveRecord::RecordNotSaved.new("update without editable form", record)
+        refuse_update(record, :update_not_allowed)
       end
       # A pagina aberta antes de a candidatura mudar de fase ainda manda o que
       # deixou de ser editavel. Gravar so o resto perderia calado o que a pessoa
       # digitou: nada e gravado, e a edicao volta com o motivo.
       if record.closed_form_submitted?(admission_application_params, can_edit_override:, committee_permission_user:)
-        record.errors.add(:base, :update_closed_form)
-        raise ActiveRecord::RecordNotSaved.new("update with closed form", record)
+        refuse_update(record, :update_closed_form)
       end
       record.assign_form(
         admission_application_params,

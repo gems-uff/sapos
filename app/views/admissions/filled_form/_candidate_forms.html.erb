@@ -27,6 +27,10 @@
 
 <% if show_letter_forms %>
   <% admission_application.letter_requests.each do |letter_request| %>
+    <%# O pedido novo que volta de um envio recusado so tem os campos dele, como
+        a linha acrescentada na tela: o formulario da carta criaria outro
+        pedido, vazio, na gravacao seguinte. %>
+    <% next if admission_application.refilled? && letter_request.new_record? %>
     <% letter_request.filled_form.prepare_missing_fields %>
     <% letter_request.filled_form.sync_fields_before(letter_request) %>
     <%= render partial: "admissions/filled_form/show_or_edit_filled_form", locals: {

@@ -97,6 +97,19 @@ pt-BR:
           one: "O pedido de carta de recomendação para %{recommenders} não foi enviado: o sistema não conseguiu enviar o e-mail. O pedido será enviado de novo na próxima vez que a inscrição for salva; se o problema continuar, procure a secretaria do programa."
           other: "Os pedidos de carta de recomendação para %{recommenders} não foram enviados: o sistema não conseguiu enviar os e-mails. Os pedidos serão enviados de novo na próxima vez que a inscrição for salva; se o problema continuar, procure a secretaria do programa."
 
+    refused_submission:
+      title: "O que você digitou e não foi gravado"
+      not_saved: "Nada do que está nesta área foi gravado, e ela não volta no próximo envio. Copie daqui o que ainda precisar."
+      unnamed: "De formulário que não aparece para você nesta página:"
+      files: "Escolha de novo o arquivo de:"
+      file_field: "%{field}, em %{form}"
+      file: "Arquivo escolhido: %{name}"
+      remove_file: "Remover arquivo: marcado"
+      letter: "Carta de %{name}"
+      blank: "(em branco)"
+      checked: "Marcado"
+      unchecked: "Desmarcado"
+
     letters:
       show:
         title: "Carta de Recomendação"
@@ -126,7 +139,7 @@ pt-BR:
       unauthorized_application: "Acesso não autorizado à inscrição %{token}. Por favor, use a opção de recuperar inscrição para acessá-la por este navegador."
       invalid_captcha: "reCAPTCHA inválido"
       empty_submission: "Nenhuma alteração foi recebida. Por favor, tente enviar novamente."
-      closed_form: "Nada foi gravado: o envio trazia formulário que não está mais aberto para edição. A inscrição pode ter mudado de fase depois que a página foi aberta. Confira abaixo a situação dela e, se houver formulário aberto, preencha-o de novo."
+      closed_form: "Nada foi gravado: o envio trazia formulário que não está mais aberto para edição. A inscrição pode ter mudado de fase depois que a página foi aberta. O que você digitou em formulário ainda aberto continua nele; o resto, se houver, está abaixo, para copiar."
       invalid_email_change: "O link de confirmação da troca de e-mail não é válido ou já venceu. Para trocar o e-mail da inscrição, altere-o de novo no formulário."
 
   notifications:

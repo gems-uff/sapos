@@ -1,0 +1,43 @@
+<%# O que a pessoa digitou numa gravação recusada e a página não devolve nos
+    campos (Admissions::RefusedSubmission), como texto para copiar. Todo valor
+    veio no envio e sai escapado: nada de html_safe nem raw aqui. Sem campo de
+    formulário: a área não volta para o servidor. %>
+<% if @refused_submission&.any? %>
+  <div class="refused-submission">
+    <% if @refused_submission.forms.any? || @refused_submission.unnamed.any? %>
+      <h5><%= t "admissions.refused_submission.title" %></h5>
+      <p><%= t "admissions.refused_submission.not_saved" %></p>
+      <% @refused_submission.forms.each do |form| %>
+        <div class="refused-form">
+          <strong class="refused-form-name"><%= form.name %></strong>
+          <dl>
+            <% form.fields.each do |label, value| %>
+              <dt><%= label %></dt>
+              <dd><%= value %></dd>
+            <% end %>
+          </dl>
+        </div>
+      <% end %>
+      <% if @refused_submission.unnamed.any? %>
+        <div class="refused-unnamed">
+          <strong><%= t "admissions.refused_submission.unnamed" %></strong>
+          <ul>
+            <% @refused_submission.unnamed.each do |value| %>
+              <li><%= value %></li>
+            <% end %>
+          </ul>
+        </div>
+      <% end %>
+    <% end %>
+    <% if @refused_submission.files.any? %>
+      <div class="refused-files">
+        <strong><%= t "admissions.refused_submission.files" %></strong>
+        <ul>
+          <% @refused_submission.files.each do |field| %>
+            <li><%= field %></li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+  </div>
+<% end %>

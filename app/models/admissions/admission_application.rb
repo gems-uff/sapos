@@ -193,7 +193,9 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
     process = self.admission_process
     if process.has_letters
       min_letters = process.min_letters.to_i
-      new_letters = min_letters - self.letter_requests.count
+      # O pedido que voltou preenchido (refill_form) so existe em memoria.
+      letters = refilled? ? self.letter_requests.reject(&:marked_for_destruction?).size : self.letter_requests.count
+      new_letters = min_letters - letters
       if new_letters > 0
         new_letters.times do
           self.letter_requests.new
@@ -429,6 +431,36 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
     check_candidate_permission: false,
     committee_permission_user: nil
   )
+    submitted_forms = fill_forms(
+      params, has_letter_forms:, has_phases:, has_rankings:,
+      can_edit_override:, check_candidate_permission:, committee_permission_user:
+    )
+    if self.valid?
+      submitted_forms.each do |form|
+        pendency_success = form[:pendency_success]
+        next if pendency_success.blank?
+        Admissions::AdmissionPendency.where(pendency_success).update_all(
+          status: Admissions::AdmissionPendency::OK
+        )
+      end
+    else
+      restore_filled_marks(submitted_forms)
+    end
+  end
+
+  # Poe na candidatura, em memoria, o que o envio traz, e devolve os
+  # formularios submetidos, cada um ja marcado como preenchido, com a marca
+  # que tinha antes (was_filled).
+  def fill_forms(
+    params,
+    has_letter_forms: false,
+    has_phases: false,
+    has_rankings: false,
+    can_edit_override: false,
+    check_candidate_permission: false,
+    committee_permission_user: nil,
+    refilling: false
+  )
     # Os parametros so alcancam o que a tela oferece a quem submete. Cada
     # formulario de fase vai para o objeto que prepare_application_forms marca
     # como editavel, e o resto e descartado; o formulario principal, com o nome
@@ -449,17 +481,18 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
     if self.can_edit_main_form?(can_edit_override:, check_candidate_permission:)
       if params[:filled_form_attributes].present?
         params[:filled_form_attributes] = sanitize_filled_form_params(
-          self.filled_form, params[:filled_form_attributes], always_submitted:
+          self.filled_form, params[:filled_form_attributes], always_submitted:, refilling:
         )
       end
       if params[:letter_requests_attributes].present?
         # Quem responde a carta e o recomendador. Pela tela interna, o
         # formulario da carta ainda nao respondida so e de quem tem a edicao
         # total, que a preenche no lugar dele; os demais editam a ja
-        # respondida (_candidate_forms oferece a mesma coisa).
+        # respondida (_candidate_forms oferece a mesma coisa). O da carta de
+        # pedido novo ainda nao tem modelo para voltar preenchido.
         params[:letter_requests_attributes] = sanitize_nested_filled_forms(
-          params[:letter_requests_attributes], self.letter_requests, always_submitted:
-        ) { |letter_request| can_edit_override || letter_request&.answered? }
+          params[:letter_requests_attributes], self.letter_requests, always_submitted:, refilling:
+        ) { |letter_request| refilling && letter_request.nil? ? false : can_edit_override || letter_request&.answered? }
         if !check_candidate_permission && !can_edit_override
           params[:letter_requests_attributes] =
             keep_unanswered_letter_requests(params[:letter_requests_attributes])
@@ -478,7 +511,6 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
     end
     self.assign_attributes(params)
     all_forms = []
-    all_phase_forms = []
     if self.filled_form.try(:enable_submission) == "1"
       self.filled_form.prepare_missing_fields
       self.filled_form.sync_fields_after(self)
@@ -556,7 +588,7 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
             filled_form.fields.reset
             phase_form[:object].assign_attributes(
               filled_form_attributes: sanitize_filled_form_params(
-                filled_form, entry[:filled_form_attributes], always_submitted:
+                filled_form, entry[:filled_form_attributes], always_submitted:, refilling:
               )
             )
             filled_form.prepare_missing_fields
@@ -565,7 +597,6 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
           next if phase_form[:object].filled_form.try(:enable_submission) != "1"
           phase_form[:was_filled] = phase_form[:object].filled_form.is_filled
           phase_form[:object].filled_form.is_filled = true
-          all_phase_forms << phase_form
           all_forms << phase_form
         end
         break if app_forms[:latest_available_phase]
@@ -586,19 +617,35 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
       end
     end
 
-    if self.valid?
-      all_phase_forms.each do |phase_form|
-        pendency_success = phase_form[:pendency_success]
-        next if pendency_success.blank?
-        Admissions::AdmissionPendency.where(pendency_success).update_all(
-          status: Admissions::AdmissionPendency::OK
-        )
-      end
-    else
-      all_forms.each do |form|
-        form[:object].filled_form.is_filled = form[:was_filled]
-      end
-    end
+    all_forms
+  end
+  private :fill_forms
+
+  # Poe em memoria, sem gravar nem validar, o que o envio recusado trazia para
+  # os formularios que quem o mandou pode editar agora: a pagina volta com eles
+  # como a pessoa os deixou. E o mesmo caminho da gravacao (fill_forms): o que
+  # a gravacao nao aceitaria tambem nao volta. Ficam de fora o arquivo, que o
+  # navegador so manda de novo se a pessoa o escolher, e o ranking, que a
+  # pagina le do banco (ordered_rankings). Responde se o envio coube: o que
+  # cita registro que nao existe mais nao cabe, e a candidatura fica como esta
+  # gravada.
+  def refill_form(params, can_edit_override: false, check_candidate_permission: false, committee_permission_user: nil)
+    params = Admissions::RefusedSubmission.plain(params.to_h).except(:rankings_attributes)
+    submitted_forms = fill_forms(
+      params, has_letter_forms: !check_candidate_permission, has_phases: self.admission_phase.present?,
+      can_edit_override:, check_candidate_permission:, committee_permission_user:, refilling: true
+    )
+    restore_filled_marks(submitted_forms)
+    submitted_forms.each { |form| form[:object].filled_form.refilled = true }
+    @refilled = true
+  rescue ActiveRecord::RecordNotFound
+    reload
+    false
+  end
+
+  # Se a candidatura tem em memoria o que veio num envio recusado.
+  def refilled?
+    @refilled.present?
   end
 
   def update_student(student, field_objects: nil, only_photo: false)
@@ -872,13 +919,13 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
     end
   end
 
-  # Se a edicao interna tem algum formulario que quem edita pode preencher: o
+  # Se a edicao tem algum formulario que quem a abre pode preencher: o
   # principal, com as cartas, ou o de uma das fases que a tela mostra
   # (_candidate_forms). Os rankings so se editam na edicao total, que ja abre o
   # principal.
-  def editable_form?(can_edit_override: false, committee_permission_user: nil)
-    self.can_edit_main_form?(can_edit_override:) ||
-      editable_phase_forms(can_edit_override:, committee_permission_user:).any?
+  def editable_form?(can_edit_override: false, check_candidate_permission: false, committee_permission_user: nil)
+    self.can_edit_main_form?(can_edit_override:, check_candidate_permission:) ||
+      editable_phase_forms(can_edit_override:, check_candidate_permission:, committee_permission_user:).any?
   end
 
   # Se o envio traz formulario que quem o manda nao pode editar agora: o
@@ -907,19 +954,40 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
     end
   end
 
-  private
-    # Os formularios de fase que quem edita pode preencher, da primeira fase a
-    # atual, que e ate onde a tela os mostra.
-    def editable_phase_forms(**permissions)
-      return [] if self.admission_phase.nil?
+  # Os formularios de fase que a tela mostra a quem a abre, da primeira fase a
+  # atual (_candidate_forms), com can_edit_form nos que ele pode preencher.
+  def phase_forms(**permissions)
+    return [] if self.admission_phase.nil?
 
-      editable = []
-      self.admission_process.phases.order(:order).each do |process_phase|
-        app_forms = process_phase.admission_phase.prepare_application_forms(self, **permissions)
-        editable.concat(app_forms[:phase_forms].select { |phase_form| phase_form[:can_edit_form] })
-        break if app_forms[:latest_available_phase]
-      end
-      editable
+    shown = []
+    self.admission_process.phases.order(:order).each do |process_phase|
+      app_forms = process_phase.admission_phase.prepare_application_forms(self, **permissions)
+      shown.concat(app_forms[:phase_forms])
+      break if app_forms[:latest_available_phase]
+    end
+    shown
+  end
+
+  # Se a entrada dos parametros corresponde ao objeto do formulario de fase:
+  # pelo id, quando vem, ou pela fase e pelo modo (ou membro), quando nao vem.
+  def phase_form_entry?(entry, phase_form)
+    object = phase_form[:object]
+    return entry[:id].to_s == object.id.to_s if entry[:id].present?
+    return false if entry[:admission_phase_id].to_s != object.admission_phase_id.to_s
+    if phase_form[:field] == :evaluations
+      entry[:user_id].to_s == object.user_id.to_s
+    else
+      entry[:mode] == object.mode
+    end
+  end
+
+  private
+    def restore_filled_marks(submitted_forms)
+      submitted_forms.each { |form| form[:object].filled_form.is_filled = form[:was_filled] }
+    end
+
+    def editable_phase_forms(**permissions)
+      phase_forms(**permissions).select { |phase_form| phase_form[:can_edit_form] }
     end
 
     def nested_entries(entries)
@@ -951,25 +1019,13 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
       nested_entries(entries).find { |entry| phase_form_entry?(entry, phase_form) }
     end
 
-    # Se a entrada dos parametros corresponde ao objeto do formulario de fase:
-    # pelo id, quando vem, ou pela fase e pelo modo (ou membro), quando nao vem.
-    def phase_form_entry?(entry, phase_form)
-      object = phase_form[:object]
-      return entry[:id].to_s == object.id.to_s if entry[:id].present?
-      return false if entry[:admission_phase_id].to_s != object.admission_phase_id.to_s
-      if phase_form[:field] == :evaluations
-        entry[:user_id].to_s == object.user_id.to_s
-      else
-        entry[:mode] == object.mode
-      end
-    end
-
-    def sanitize_filled_form_params(filled_form, attributes, always_submitted:)
+    def sanitize_filled_form_params(filled_form, attributes, always_submitted:, refilling: false)
       attributes = attributes.except(:form_template_id, :is_filled)
       attributes[:enable_submission] = "1" if always_submitted
       if attributes.key?(:fields_attributes)
         attributes[:fields_attributes] =
           Admissions::FilledForm.submitted_fields(attributes[:fields_attributes])
+        attributes[:fields_attributes] = refilled_fields(filled_form, attributes[:fields_attributes]) if refilling
       end
       if filled_form&.persisted?
         attributes[:id] = filled_form.id
@@ -979,14 +1035,26 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
       attributes
     end
 
-    def sanitize_nested_filled_forms(entries, owners, always_submitted:)
+    # As linhas de campo que voltam para a pagina: sem o arquivo novo (a remocao
+    # do gravado volta marcada), e com o id da linha ja gravada do campo. A
+    # pagina aberta antes de a linha nascer manda o campo sem id, e devolve-lo
+    # assim criaria uma segunda linha na gravacao seguinte.
+    def refilled_fields(filled_form, entries)
+      stored = filled_form.nil? ? {} : filled_form.fields.select(&:persisted?).index_by { |field| field.form_field_id.to_s }
+      entries.map do |entry|
+        field = stored[entry[:form_field_id].to_s] if entry[:id].blank?
+        entry.except(:file).merge(field ? { id: field.id } : {})
+      end
+    end
+
+    def sanitize_nested_filled_forms(entries, owners, always_submitted:, refilling: false)
       nested_entries(entries).map do |entry|
         next entry if entry[:filled_form_attributes].blank?
         owner = owners.find { |o| o.persisted? && o.id.to_s == entry[:id].to_s } if entry[:id].present?
         next entry.except(:filled_form_attributes) if block_given? && !yield(owner)
         entry.merge(
           filled_form_attributes: sanitize_filled_form_params(
-            owner&.filled_form, entry[:filled_form_attributes], always_submitted:
+            owner&.filled_form, entry[:filled_form_attributes], always_submitted:, refilling:
           )
         )
       end

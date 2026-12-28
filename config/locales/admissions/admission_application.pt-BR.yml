@@ -63,7 +63,7 @@ pt-BR:
             other: É permitido indicar no máximo %{count} pessoas
           update_not_allowed: "Nada foi gravado: esta candidatura não está aberta para a sua edição. Ela pode ter mudado de fase ou já ter sido decidida."
           update_without_data: "Nada foi gravado: o envio chegou sem nenhum campo preenchível."
-          update_closed_form: "Nada foi gravado: o envio trazia formulário que não está mais aberto para a sua edição. A candidatura pode ter mudado de fase depois que a página foi aberta. Confira abaixo o que está aberto agora e preencha de novo."
+          update_closed_form: "Nada foi gravado: o envio trazia formulário que não está mais aberto para a sua edição. A candidatura pode ter mudado de fase depois que a página foi aberta. O que você digitou em formulário ainda aberto continua nele; o resto, se houver, está abaixo, para copiar."
 
   active_scaffold:
     admissions/admission_application:

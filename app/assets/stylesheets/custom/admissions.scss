@@ -113,3 +113,29 @@
 .reupload-notice {
   color: purple;
 }
+
+// O que foi digitado numa gravação recusada, para copiar. O texto mantém as
+// quebras de linha com que foi escrito.
+.active-scaffold .refused-submission {
+  margin: 10px 0;
+  padding: 10px;
+  border: 1px solid #c60;
+  background: #fff8e6;
+  color: #333;
+
+  dl,
+  ul {
+    margin: 5px 0 10px 15px;
+  }
+
+  dt {
+    font-weight: bold;
+  }
+
+  dd,
+  .refused-unnamed li {
+    margin: 0 0 5px 15px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}

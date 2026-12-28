@@ -33,6 +33,7 @@
             title_key: "errors.admissions.invalid_basic",
             field_prefix: "filled_form.fields",
           } %>
+          <%= render partial: "admissions/filled_form/refused_submission" %>
         </div>
         <%= render partial: "admissions/filled_form/candidate_forms", locals: {
           form: form,

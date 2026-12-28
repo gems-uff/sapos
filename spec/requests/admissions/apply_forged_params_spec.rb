@@ -95,8 +95,8 @@ RSpec.describe "Admissions::ApplyController com parametros fora do formulario", 
     # fase atual, sozinho, e gravado.
     def expect_whole_submission_refused
       expect(field_of(@candidate.filled_form, "Comprovante").value).to eq ""
-      expect(response).to redirect_to(apply_path_for(@application))
-      expect(flash[:alert]).to eq I18n.t("errors.admissions.closed_form")
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include I18n.t("errors.admissions.closed_form")
 
       put apply_path_for(@application), params: { record: { results_attributes: { "0" => candidate_form_entry } } }
       expect(field_of(@candidate.filled_form, "Comprovante").value).to eq "enviado"

@@ -15,6 +15,10 @@ class Admissions::FilledForm < ActiveRecord::Base
 
   attr_accessor :enable_submission
 
+  # Ligado por AdmissionApplication#refill_form no formulario que volta com o
+  # que veio no envio recusado, para a tela o mostrar como a pessoa o deixou.
+  attr_accessor :refilled
+
   has_one :admission_application, dependent: :restrict_with_exception,
     class_name: "Admissions::AdmissionApplication"
   has_one :letter_request, dependent: :restrict_with_exception,

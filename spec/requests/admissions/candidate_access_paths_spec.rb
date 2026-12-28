@@ -126,8 +126,8 @@ RSpec.describe "Acesso do candidato a inscricao", type: :request do
             params: { record: { name: "Outro Nome" } }
         end.not_to change { @app.reload.name }
 
-        expect(response).to redirect_to(admission_apply_path(admission_id: @fechado.simple_id, id: @app.token))
-        expect(flash[:alert]).to eq(I18n.t("errors.admissions.closed_process"))
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include(I18n.t("errors.admissions.closed_process"))
       end
     end
   end

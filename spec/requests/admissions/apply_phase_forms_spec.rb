@@ -82,14 +82,14 @@ RSpec.describe "Formulários de fase na página do candidato", type: :request do
   end
 
   # Nada gravado, nem o que a fase em curso aceitaria, nenhuma mensagem de
-  # inscrição alterada, e o motivo na página da inscrição.
+  # inscrição alterada, e o motivo na página que volta. O que ela traz do que foi
+  # digitado está em apply_refused_form_spec.rb.
   def espera_envio_recusado(record)
     antes = estado
     gravar(record)
     expect(estado).to eq(antes)
     expect(Notifier).not_to have_received(:send_emails)
-    expect(response).to redirect_to(pagina)
-    follow_redirect!
+    expect(response).to have_http_status(:ok)
     expect(response.body).to include(fechado)
   end
 

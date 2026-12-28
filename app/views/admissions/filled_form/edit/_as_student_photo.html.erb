@@ -9,7 +9,8 @@
     field.object.file.blank?
   basename = options[:name][..-("file".size + 3)]
   data_url = ""
-  if field.object.file.file.present? && field.object.file.file.file.respond_to?(:medium_hash)
+  # Com a remocao marcada, o campo volta sem a foto, como o clique o deixa.
+  if !field.object.remove_file? && field.object.file.file.present? && field.object.file.file.file.respond_to?(:medium_hash)
     data_url = download_url(field.object.file.medium_hash)
   end
   file_id = "file_#{SecureRandom.random_number(1_000_000)}"

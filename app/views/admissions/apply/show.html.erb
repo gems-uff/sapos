@@ -7,6 +7,7 @@
       <% if flash[:alert] %>
         <div id="error_login"><%= flash[:alert] %></div>
       <% end %>
+      <%= render partial: "admissions/filled_form/refused_submission" %>
 
       <div>
         <%= toggable_area(t("admissions.apply.show.title"), id: "main-section") do %>

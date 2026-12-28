@@ -536,6 +536,14 @@ cada uma explica o porquê no próprio cabeçalho:
   coluna, o que o `super` vê. Quem atualizar o CarrierWave confere os dois
   fatos em `spec/models/admissions/filled_form_field_file_outside_spec.rb`
   (as buscas contadas e o autosave com `remove_file`).
+- active_scaffold, campo de arquivo que volta marcado para remoção:
+  `ApplicationHelper#carrierwave_marked_for_removal` copia a marcação do
+  campo que o bridge `carrierwave` da gem desenha (`bridges/carrierwave/form_ui.rb`)
+  no estado em que o `active_scaffold.js` o deixa depois do clique em
+  "Remover arquivo": arquivo escondido, `remove_<coluna>` marcado, escolha de
+  outro à vista. A gem só desenha o campo sem a marca. Quem atualizar o
+  active_scaffold compara os dois e roda
+  `spec/features/admission_refused_submission_spec.rb`.
 - Prawn: `prawn-grouping.rb`, cópia de patch de terceiro que usa `state.page` e
   `@bounding_box`. Suspeito num upgrade do Prawn, não do Rails.
 - prawn-table: `prawn_actual_text.rb` (`prepend` no `draw_content` privado de

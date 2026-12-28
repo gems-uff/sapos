@@ -183,6 +183,7 @@ module ApplicationHelper
     # Based on https://github.com/activescaffold/active_scaffold/blob/master/lib/active_scaffold/bridges/carrierwave/form_ui.rb
     record = options[:object]
     carrierwave = record.send(column.name.to_s)
+    return carrierwave_marked_for_removal(column, options, carrierwave) if record.send("remove_#{column.name}?") && carrierwave.file.present?
     content = get_column_value(record, column) if carrierwave.file.present?
     active_scaffold_file_with_content(column, options, content, "remove_", "carrierwave_controls") do
       cache_field_options = {
@@ -193,6 +194,25 @@ module ApplicationHelper
         # < Change
       }
       hidden_field(:record, "#{column.name}_cache", cache_field_options)
+    end
+  end
+
+  # O campo cujo arquivo gravado a pessoa ja mandou remover, num envio recusado
+  # (AdmissionApplication#refill_form): igual ao que o clique em "Remover
+  # arquivo" deixa na pagina (active_scaffold.js), com o arquivo escondido, a
+  # marca feita e a escolha de outro a vista. A gem so desenha o campo sem a
+  # marca.
+  def carrierwave_marked_for_removal(column, options, carrierwave)
+    options = active_scaffold_input_text_options(options.merge(column.options))
+    required = options.delete(:required)
+    content_tag(:div, class: "carrierwave_controls file-input-controls", data: { required: }) do
+      concat(content_tag(:div, style: "display: none") do
+        concat link_to(carrierwave.file.filename, download_url(carrierwave.medium_hash))
+        concat " | "
+        concat hidden_field_tag(options[:name].sub(/\[#{column.name}\]\z/, "[remove_#{column.name}]"), "true", id: nil, class: "remove_file")
+        concat link_to(as_(:remove_file), "#", class: "remove-file-btn")
+      end)
+      concat file_field(:record, column.name, options)
     end
   end
 

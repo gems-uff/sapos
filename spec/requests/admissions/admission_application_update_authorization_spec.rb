@@ -155,11 +155,18 @@ RSpec.describe "Quem grava pela edição da candidatura", type: :request do
   end
 
   # O formulário volta como a tela de edição o mostra a quem não pode abri-lo:
-  # sem as respostas, os pedidos de carta nem o que o envio trazia.
+  # sem campo, sem as respostas nem os pedidos de carta. O que o envio trazia
+  # só aparece na área do que foi digitado e não foi gravado.
   def espera_formulario_fechado
     expect(response.body).to include("Acesso inválido")
-    ["de antes", "forjado", "Nome Trocado", "Recomendador", "recomendador@example.com", "record[", "record\\["]
+    ["de antes", "Recomendador", "recomendador@example.com", "record[", "record\\["]
       .each { |texto| expect(response.body).not_to include(texto) }
+    return if request.params[:iframe]
+
+    pagina = pagina_devolvida
+    pagina.at_css(".refused-submission").remove
+    expect(pagina.text).to include("Acesso inválido")
+    ["forjado", "Nome Trocado"].each { |texto| expect(pagina.to_html).not_to include(texto) }
   end
 
   def espera_tela_fechada(usuario)

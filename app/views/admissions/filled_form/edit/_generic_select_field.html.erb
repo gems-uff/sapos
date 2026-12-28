@@ -8,9 +8,12 @@
   # na tela sem nada barrando ate o servidor. Onde nao ha opcao em branco o
   # atributo e inocuo, porque o select nunca fica vazio.
   other_options[:required] = "required" if configuration["required"]
+  # A opcao padrao toma o lugar do valor do campo; no formulario que volta de um
+  # envio recusado (AdmissionApplication#refill_form) vale o que foi escolhido.
+  refilled = field.object.filled_form&.refilled.present?
   if configuration["default_check"]
     if values[configuration["default"]].present?
-      options[:selected] = configuration["default"]
+      options[:selected] = configuration["default"] unless refilled
       if !configuration["required"]
         options[:include_blank] = true
       else

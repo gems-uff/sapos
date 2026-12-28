@@ -1,7 +1,10 @@
 <%
   values = form_field.get_values_map("values")
   options = {}
-  options[:checked] = configuration["default"] if configuration["default"].present?
+  # A opcao padrao toma o lugar do valor do campo; no formulario que volta de um
+  # envio recusado (AdmissionApplication#refill_form) vale o que foi escolhido.
+  refilled = field.object.filled_form&.refilled.present?
+  options[:checked] = configuration["default"] if configuration["default"].present? && !refilled
   values = values.map { |k, v| [v, k] }
   field_id = "radio_#{SecureRandom.random_number(1_000_000)}"
 %>
