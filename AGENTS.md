@@ -376,6 +376,17 @@ cada uma explica o porquê no próprio cabeçalho:
   O método redefinido mantém a visibilidade da gem: público, ele vira ação em
   todo controller que inclui o módulo, e o
   `spec/config/initializer_action_methods_spec.rb` acusa.
+- active_scaffold, envoltório da resposta: `active_scaffold_adapter.rb`
+  (`prepend` em `ActiveScaffold::ActionController`, no `process_action`). O
+  link que abre dentro da lista ou em janela pede em `adapter` o envoltório da
+  resposta. O SAPOS aceita dois, os que o JavaScript da gem manda
+  (`_list_inline_adapter` e `_popup_adapter`); fora deles a resposta sai sem
+  envoltório, como a do pedido comum. O módulo da gem
+  entra em `ActionController::Base` por `prepend`, num `on_load` que roda
+  depois do nosso; por isso o `prepend` é nele, e não na Base. Ao atualizar a
+  gem, confira se o JavaScript segue mandando só esses dois nomes e se é ainda
+  o `render` desse módulo que os lê. `spec/requests/scaffold_adapter_spec.rb`
+  percorre as listas.
 - active_scaffold, id de campo de formulário: `active_scaffold_input_id.rb`
   (`prepend` em `Helpers::FormColumnHelpers#active_scaffold_input_options`).
   O id que a gem gera passa pelo `clean_id` dela: só letra, dígito, `-` e
