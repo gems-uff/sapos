@@ -91,8 +91,8 @@ RSpec.describe "Admissions::ApplyController com parametros fora do formulario", 
       }
     end
 
-    # O envio com formulario de fase que o candidato nao edita e recusado
-    # inteiro; o da fase atual, sozinho, e gravado.
+    # O envio com formulario que o candidato nao edita e recusado inteiro; o da
+    # fase atual, sozinho, e gravado.
     def expect_whole_submission_refused
       expect(field_of(@candidate.filled_form, "Comprovante").value).to eq ""
       expect(response).to redirect_to(apply_path_for(@application))
@@ -140,7 +140,7 @@ RSpec.describe "Admissions::ApplyController com parametros fora do formulario", 
         results_attributes: { "0" => candidate_form_entry }
       } }
 
-      expect(field_of(@candidate.filled_form, "Comprovante").value).to eq "enviado"
+      expect_whole_submission_refused
       expect(field_of(filled_form, "Nome social").value).to eq "Ana"
     end
   end

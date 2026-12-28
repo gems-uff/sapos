@@ -8,8 +8,8 @@ require "rails_helper"
 # Quais formulários de fase o candidato preenche pela página da inscrição: o da
 # fase em curso, enquanto ela não tem resultado. Os das fases já percorridas
 # ficam para leitura, mesmo na fase que deixa o candidato editar: ela abre o
-# formulário de inscrição. O envio que traz formulário de fase fechado é
-# recusado inteiro, com o motivo. A regra da comissão, na edição interna, está
+# formulário de inscrição. O envio que traz formulário fechado, de fase ou de
+# inscrição, é recusado inteiro, com o motivo. A regra da comissão, na edição interna, está
 # em admission_application_phase_forms_spec.rb.
 RSpec.describe "Formulários de fase na página do candidato", type: :request do
   before(:each) do
@@ -152,6 +152,48 @@ RSpec.describe "Formulários de fase na página do candidato", type: :request do
       gravar(envio_da_pagina("novo"))
 
       espera_gravado("de antes", "de antes", "novo")
+    end
+  end
+
+  # A página aberta quando a inscrição ainda deixava editar o formulário
+  # principal, e gravada depois que ela passou a uma fase que não o deixa.
+  describe "o formulário de inscrição que a fase em curso não deixa editar" do
+    before(:each) { @segunda.update!(candidate_can_edit: false) }
+
+    def aberta_antes(**inscricao)
+      @inscricao.update!(inscricao)
+      envio_da_pagina("novo").tap { @inscricao.update!(admission_phase: @segunda) }
+    end
+
+    it "não grava a página aberta antes das fases, e grava a recarregada" do
+      aberta = aberta_antes(admission_phase: nil)
+      expect(aberta.keys).to eq(["filled_form_attributes"])
+
+      espera_envio_recusado(aberta)
+
+      gravar(envio_da_pagina("novo"))
+      espera_gravado("de antes", "de antes", "novo")
+      expect(Notifier).to have_received(:send_emails).once
+    end
+
+    it "não grava nada quando o envio traz também o formulário da fase em curso" do
+      principal = aberta_antes(admission_phase: nil)
+
+      espera_envio_recusado(envio_da_pagina("novo").merge(principal))
+    end
+
+    it "não grava o pedido de carta" do
+      espera_envio_recusado(letter_requests_attributes: { "0" => { name: "Recomendador", email: "carta@example.com" } })
+      expect(@inscricao.letter_requests.count).to eq(0)
+    end
+
+    it "controle: grava o formulário de inscrição na fase que o deixa editar" do
+      @segunda.update!(candidate_can_edit: true)
+
+      gravar(aberta_antes(admission_phase: nil))
+
+      espera_gravado("novo", "de antes", "de antes")
+      expect(Notifier).to have_received(:send_emails).once
     end
   end
 

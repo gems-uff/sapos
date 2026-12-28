@@ -12,7 +12,7 @@ class Admissions::ApplyController < Admissions::ProcessBaseController
   before_action :check_if_process_is_open_to_edit, only: [:edit, :update]
   before_action :prepare_new_admission_application, only: [:new, :create]
   before_action :check_submitted_record, only: [:create, :update]
-  before_action :check_closed_phase_form, only: [:update]
+  before_action :check_closed_form, only: [:update]
 
   active_scaffold :active_scaffold_workaround # Load helpers
 
@@ -244,11 +244,13 @@ class Admissions::ApplyController < Admissions::ProcessBaseController
     end
 
     # A pagina aberta antes de a inscricao mudar de fase ainda manda o
-    # formulario da fase que passou. O envio e recusado inteiro, com o motivo,
-    # como na edicao interna: gravar so o resto perderia calado o que o
-    # candidato digitou.
-    def check_closed_phase_form
-      submitted = admission_application_params.slice(:results_attributes)
+    # formulario que deixou de estar aberto: o de inscricao, com as cartas, ou
+    # o da fase que passou. O envio e recusado inteiro, com o motivo e sem
+    # mensagem ao candidato, como na edicao interna: gravar so o resto perderia
+    # calado o que ele digitou. O nome e o e-mail ficam fora da conta porque a
+    # edicao os ignora sempre (submitted_params).
+    def check_closed_form
+      submitted = admission_application_params.except(:name, :email)
       return if !@admission_application.closed_form_submitted?(submitted, check_candidate_permission: true)
 
       redirect_to admission_apply_path(
