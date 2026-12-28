@@ -4,6 +4,19 @@
 # frozen_string_literal: true
 
 module VersionsHelper
+  # As colunas que o detalhe da versão não mostra, pelo nome inteiro; tudo o
+  # mais aparece. Coluna nova que dê acesso a alguma coisa entra aqui, e a que
+  # sair do esquema fica: a versão antiga ainda a guarda (hashed_password, salt).
+  HIDDEN_CREDENTIALS = %w[
+    encrypted_password reset_password_token confirmation_token unlock_token
+    invitation_token access_token token email_change_digest hashed_password salt
+  ].freeze
+  HIDDEN_NOISE = %w[
+    created_at updated_at sign_in_count current_sign_in_at last_sign_in_at
+    current_sign_in_ip last_sign_in_ip remember_created_at
+  ].freeze
+  HIDDEN_ATTRIBUTES = (HIDDEN_CREDENTIALS + HIDDEN_NOISE).freeze
+
   def item_type_column(record, column)
     I18n.t("activerecord.models.#{record.item_type.underscore}.one")
   end
@@ -40,20 +53,49 @@ module VersionsHelper
   end
 
   def old_version_show_column(record, column)
-    if record.object.present?
-      property_list = ""
-      raw_property_list = record.object.split("\n")
+    return if record.object.blank?
 
-      for property in raw_property_list
-        if !property.end_with?(": ") &&
-          !property.include?("password") &&
-          !property.include?("_at") &&
-          !property.include?("sign_in")
-          # a string do objeto inicia com um ---
-          property_list += (property + "<br>") if property != "---"
-        end
-      end
-      html_escape(property_list).gsub("&lt;br&gt;", "<br>").html_safe
-    end
+    lines = version_attributes(record.object)
+    return I18n.t("activerecord.attributes.version.old_version_unreadable") if lines.nil?
+
+    content_tag(:div, lines.join("\n"), style: "white-space: pre-wrap;")
   end
+
+  private
+    # O objeto da versão é lido pelos nós do YAML, sem montar os valores: versão
+    # antiga pode citar classe que não existe mais. Nil quando não é YAML de um
+    # registro.
+    def version_attributes(yaml)
+      document = Psych.parse(yaml)
+      return unless document && document.root.is_a?(Psych::Nodes::Mapping)
+
+      repeated = document.grep(Psych::Nodes::Scalar).select(&:anchor).index_by(&:anchor)
+      version_mapping_lines(document.root, repeated)
+    rescue Psych::SyntaxError
+      nil
+    end
+
+    def version_mapping_lines(mapping, repeated)
+      mapping.children.each_slice(2).filter_map do |key, node|
+        name = version_value(key, repeated).delete_prefix(":")
+        next if HIDDEN_ATTRIBUTES.include?(name)
+
+        value = version_value(node, repeated)
+        "#{name}: #{value}" if value.present?
+      end
+    end
+
+    def version_value(node, repeated)
+      case node
+      when Psych::Nodes::Scalar
+        node.plain && %w[~ null].include?(node.value) ? "" : node.value
+      when Psych::Nodes::Mapping
+        version_mapping_lines(node, repeated).join(", ")
+      when Psych::Nodes::Sequence
+        node.children.map { |child| version_value(child, repeated) }.join(", ")
+      else
+        # O valor repetido no registro (a mesma data em duas colunas)
+        repeated[node.anchor]&.value.to_s
+      end
+    end
 end

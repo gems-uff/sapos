@@ -18,6 +18,7 @@ pt-BR:
         label: "%{event} de %{type}"
         object: "Objeto Anterior"
         old_version: "Versão Antiga"
+        old_version_unreadable: "Não foi possível ler esta versão."
         relationship_object: "Objeto de Relacionamento"
         user: "Usuário"
         whodunnit: "Usuário"
