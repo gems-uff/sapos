@@ -126,6 +126,7 @@ pt-BR:
       unauthorized_application: "Acesso não autorizado à inscrição %{token}. Por favor, use a opção de recuperar inscrição para acessá-la por este navegador."
       invalid_captcha: "reCAPTCHA inválido"
       empty_submission: "Nenhuma alteração foi recebida. Por favor, tente enviar novamente."
+      closed_form: "Nada foi gravado: o envio trazia formulário que não está mais aberto para edição. A inscrição pode ter mudado de fase depois que a página foi aberta. Confira abaixo a situação dela e, se houver formulário aberto, preencha-o de novo."
       invalid_email_change: "O link de confirmação da troca de e-mail não é válido ou já venceu. Para trocar o e-mail da inscrição, altere-o de novo no formulário."
 
   notifications:

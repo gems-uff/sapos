@@ -838,12 +838,6 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
     self.token.to_s[..5]
   end
 
-  def can_edit_itself
-    return true if self.admission_phase_id.nil?
-    return false if !self.admission_phase.candidate_can_edit
-    !END_OF_PHASE_STATUSES.include?(self.status)
-  end
-
   # FilledForm#discard_unsaved_uploads em todos os formularios da candidatura
   # que estao na memoria: o que nao foi carregado nao recebeu envio. Chama
   # todos antes de responder; parar no primeiro que descartou deixaria em cache

@@ -12,6 +12,7 @@ class Admissions::ApplyController < Admissions::ProcessBaseController
   before_action :check_if_process_is_open_to_edit, only: [:edit, :update]
   before_action :prepare_new_admission_application, only: [:new, :create]
   before_action :check_submitted_record, only: [:create, :update]
+  before_action :check_closed_phase_form, only: [:update]
 
   active_scaffold :active_scaffold_workaround # Load helpers
 
@@ -240,6 +241,20 @@ class Admissions::ApplyController < Admissions::ProcessBaseController
         new_admission_apply_path(admission_id: @admission_process.simple_id)
       end
       redirect_to target, alert: I18n.t("errors.admissions.empty_submission")
+    end
+
+    # A pagina aberta antes de a inscricao mudar de fase ainda manda o
+    # formulario da fase que passou. O envio e recusado inteiro, com o motivo,
+    # como na edicao interna: gravar so o resto perderia calado o que o
+    # candidato digitou.
+    def check_closed_phase_form
+      submitted = admission_application_params.slice(:results_attributes)
+      return if !@admission_application.closed_form_submitted?(submitted, check_candidate_permission: true)
+
+      redirect_to admission_apply_path(
+        admission_id: @admission_process.simple_id,
+        id: @admission_application.token
+      ), alert: I18n.t("errors.admissions.closed_form")
     end
 
     def prepare_edit_update_application(creating: false)

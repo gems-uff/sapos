@@ -8,8 +8,9 @@ require "spec_helper"
 # O formulario publico so oferece ao candidato o que ele pode preencher, mas os
 # parametros que chegam ao update sao outra coisa: o que a tela nao oferece tem
 # de ser recusado pelo servidor. Cada exemplo manda, na mesma requisicao, uma
-# alteracao legitima -- que tem de ser gravada, senao a recusa do resto nao
-# prova nada -- e uma que a tela nao oferece.
+# alteracao legitima e uma que a tela nao oferece. A legitima tem de ser
+# gravada, junto ou, quando o envio e recusado inteiro, sozinha em seguida,
+# senao a recusa do resto nao prova nada.
 RSpec.describe "Admissions::ApplyController com parametros fora do formulario", type: :request do
   include AdmissionsScenarioHelpers
 
@@ -90,6 +91,17 @@ RSpec.describe "Admissions::ApplyController com parametros fora do formulario", 
       }
     end
 
+    # O envio com formulario de fase que o candidato nao edita e recusado
+    # inteiro; o da fase atual, sozinho, e gravado.
+    def expect_whole_submission_refused
+      expect(field_of(@candidate.filled_form, "Comprovante").value).to eq ""
+      expect(response).to redirect_to(apply_path_for(@application))
+      expect(flash[:alert]).to eq I18n.t("errors.admissions.closed_form")
+
+      put apply_path_for(@application), params: { record: { results_attributes: { "0" => candidate_form_entry } } }
+      expect(field_of(@candidate.filled_form, "Comprovante").value).to eq "enviado"
+    end
+
     it "nao altera a consolidacao de uma fase anterior" do
       put apply_path_for(@application), params: { record: {
         results_attributes: {
@@ -98,7 +110,7 @@ RSpec.describe "Admissions::ApplyController com parametros fora do formulario", 
         }
       } }
 
-      expect(field_of(@candidate.filled_form, "Comprovante").value).to eq "enviado"
+      expect_whole_submission_refused
       expect(field_of(@consolidation.filled_form, "Nota").value).to eq "5"
     end
 
@@ -110,7 +122,7 @@ RSpec.describe "Admissions::ApplyController com parametros fora do formulario", 
         }
       } }
 
-      expect(field_of(@candidate.filled_form, "Comprovante").value).to eq "enviado"
+      expect_whole_submission_refused
       expect(field_of(@shared.filled_form, "Entrevista").value).to eq "6"
     end
 

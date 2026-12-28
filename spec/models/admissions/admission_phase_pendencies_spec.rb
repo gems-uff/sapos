@@ -285,10 +285,27 @@ RSpec.describe Admissions::AdmissionPhase, "pendências e formulários", type: :
         expect(result[:phase_forms].none? { |form| form[:can_edit_form] }).to be true
       end
 
-      it "deixa o candidato editar o próprio formulário quando a fase permite, mesmo decidida" do
-        @phase.update!(candidate_can_edit: true)
-        result = @phase.prepare_application_forms(@application, check_candidate_permission: true)
-        expect(result[:phase_forms][0][:can_edit_form]).to be true
+      context "com a fase deixando o candidato editar" do
+        before(:each) { @phase.update!(candidate_can_edit: true) }
+
+        it "libera o formulário dele na fase em curso" do
+          result = @phase.prepare_application_forms(@application, check_candidate_permission: true)
+          expect(result[:phase_forms][0][:can_edit_form]).to be true
+        end
+
+        Admissions::AdmissionApplication::END_OF_PHASE_STATUSES.each do |status|
+          it "não libera nada na candidatura em #{status}" do
+            @application.update!(status: status)
+            result = @phase.prepare_application_forms(@application, check_candidate_permission: true)
+            expect(result[:phase_forms].map { |form| form[:can_edit_form] }).to eq([false])
+          end
+        end
+
+        it "não libera nada na fase anterior à da candidatura" do
+          @application.update!(admission_phase: add_phase(@process, 2, name: "Entrevista", candidate_can_edit: true))
+          result = @phase.prepare_application_forms(@application, check_candidate_permission: true)
+          expect(result[:phase_forms].map { |form| form[:can_edit_form] }).to eq([false])
+        end
       end
     end
 

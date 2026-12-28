@@ -291,24 +291,6 @@ RSpec.describe Admissions::AdmissionApplication, "consolidação de fase", type:
     end
   end
 
-  describe "#can_edit_itself" do
-    it "pode enquanto está na candidatura" do
-      expect(application_with_grade("8", phase: nil).can_edit_itself).to be true
-    end
-
-    it "não pode quando a fase não deixa o candidato editar" do
-      expect(application_with_grade("8").can_edit_itself).to be false
-    end
-
-    it "pode na fase que deixa, até a decisão" do
-      @phase.update!(candidate_can_edit: true)
-      application = application_with_grade("8")
-      expect(application.can_edit_itself).to be true
-      application.update!(status: Admissions::AdmissionApplication::REPROVED)
-      expect(application.can_edit_itself).to be false
-    end
-  end
-
   describe "#candidate_can_edit" do
     it "não devolve ação para inscrição não enviada em processo fechado" do
       expect(create_application(@process, filled: false).candidate_can_edit).to be_nil
