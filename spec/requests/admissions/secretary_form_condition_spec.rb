@@ -5,11 +5,12 @@
 
 require "rails_helper"
 
-# A condição do comitê, do seletor e da configuração de ranking é configuração do
-# edital, feita pela coordenação ou pelo administrador, que têm permissão sobre
-# FormCondition. A secretaria gerencia esses cadastros no resto -- no comitê, o
-# nome e os membros -- e vê a condição em vigor, só para leitura (issue #777).
-RSpec.describe "Condição de comitê e de seletor de ranking para a secretaria", type: :request do
+# A condição do comitê, do seletor e da configuração de ranking e do relatório é
+# configuração do edital, feita pela coordenação ou pelo administrador, que têm
+# permissão sobre FormCondition. A secretaria gerencia esses cadastros no resto
+# -- no comitê, o nome e os membros -- e vê a condição em vigor, só para leitura
+# (issue #777).
+RSpec.describe "Condição de comitê, de ranking e de relatório para a secretaria", type: :request do
   before(:each) do
     @secretary = create_confirmed_user([FactoryBot.create(:role_secretaria)], "condition_secretary@ic.uff.br", "Sec")
     @coordinator = create_confirmed_user([FactoryBot.create(:role_coordenacao)], "condition_coord@ic.uff.br", "Coord")
@@ -113,9 +114,50 @@ RSpec.describe "Condição de comitê e de seletor de ranking para a secretaria"
     end
   end
 
+  # O relatório montado na tela do processo seletivo usa o mesmo formulário e
+  # fica só na sessão
+  describe "relatório configurável do processo seletivo" do
+    before(:each) do
+      @current = Admissions::FormCondition.create!(condition("Redes").except("form_conditions"))
+      @template = create_admission_template("Inscrição", { "linha" => Admissions::FormField::STRING })
+      @process = create_closed_admission_process(@template, simple_url: "secretary-condition")
+      { "Ana" => "Redes", "Bia" => "Banco" }.each do |name, value|
+        create_application(@process, name: name, fields: { "linha" => value })
+      end
+    end
+
+    # Os candidatos do relatório montado com a condição
+    def names_in_report
+      post custom_report_generate_admission_processes_path, params: { record: {
+        name: "Relatório", group_column_tabular: Admissions::AdmissionReportConfig::MERGE,
+        form_condition: @current.id.to_s
+      } }
+      expect(flash[:info]).to eq("Relatório configurado")
+      get complete_xls_admission_process_path(@process, format: :xlsx)
+      cells = xlsx_representation(response.body)
+      %w[Ana Bia].select { |name| cells.include?(name) }
+    end
+
+    it "a coordenação filtra o relatório pela condição (controle)" do
+      sign_in @coordinator
+      get custom_report_admission_processes_path
+      expect(response.body).to include("create_form_condition(")
+      expect(names_in_report).to eq(%w[Ana])
+    end
+
+    it "a secretaria monta o relatório sem o editor de condição" do
+      sign_in @secretary
+      get custom_report_admission_processes_path
+      expect(response).to have_http_status(:ok)
+      expect(response.body).not_to include("create_form_condition(")
+      expect(names_in_report).to eq(%w[Ana Bia])
+    end
+  end
+
   {
     "comitê" => :admission_committee, "seletor de ranking" => :ranking_machine,
-    "configuração de ranking" => :ranking_config
+    "configuração de ranking" => :ranking_config,
+    "configuração de relatório" => :admission_report_config
   }.each do |label, factory|
     describe "cadastro de #{label}" do
       before(:each) do

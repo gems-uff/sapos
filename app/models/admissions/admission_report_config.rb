@@ -4,6 +4,8 @@
 # frozen_string_literal: true
 
 class Admissions::AdmissionReportConfig < ActiveRecord::Base
+  include FormConditionGuardConcern
+
   has_paper_trail
 
   COLUMN = record_i18n_attr("group_column_tabulars.column")

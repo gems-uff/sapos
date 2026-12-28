@@ -13,6 +13,9 @@ class Admissions::AdmissionReportConfigsController < ApplicationController
     ]
 
     config.columns = columns
+    # A condição aparece só para leitura a quem não pode alterá-la
+    config.create.show_unauthorized_columns = true
+    config.update.show_unauthorized_columns = true
 
     config.columns[:form_template].form_ui = :record_select
     config.columns[:form_template].options[:params] = {
