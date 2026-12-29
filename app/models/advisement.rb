@@ -25,8 +25,10 @@ class Advisement < ApplicationRecord
 
   after_create :notify_advisor
 
+  # O active_scaffold calcula este rótulo ao redesenhar o formulário recusado,
+  # que pode estar sem matrícula ou sem orientador.
   def to_label
-    "#{enrollment.enrollment_number} - #{professor.name}"
+    [enrollment&.enrollment_number, professor&.name].compact.join(" - ")
   end
 
   # defines if an certain advisement is active (An active advisement is
@@ -105,11 +107,12 @@ class Advisement < ApplicationRecord
   end
 
   def verify_research_area_with_advisors
+    return if professor.blank?
     return if enrollment.blank? || enrollment.research_area.blank?
     return if professor.research_areas.include?(enrollment.research_area)
 
     has_research_area = enrollment_advisements.any? do |a|
-      a.professor.research_areas.include?(enrollment.research_area)
+      a.professor.present? && a.professor.research_areas.include?(enrollment.research_area)
     end
 
     errors.add(:base, :research_area_different_from_professors) unless has_research_area

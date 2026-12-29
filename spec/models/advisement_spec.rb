@@ -244,6 +244,28 @@ RSpec.describe Advisement, type: :model do
         expect(co_advisement).to have(0).errors_on(:base)
       end
 
+      describe "with a professor missing" do
+        before(:each) do
+          level = FactoryBot.create(:level)
+          @enrollment = FactoryBot.create(:enrollment, level: level, research_area: FactoryBot.create(:research_area))
+          @out_of_area = create_accredited_professor(level)
+        end
+
+        it "should only ask for the professor" do
+          advisement = Advisement.new(enrollment: @enrollment, main_advisor: true)
+          expect(advisement).to have_error(:blank).on(:professor)
+          expect(advisement.errors.details[:base]).not_to include(error: :research_area_different_from_professors)
+        end
+
+        # O subform da matrícula valida cada linha contra as outras, e uma
+        # delas pode ter vindo sem professor.
+        it "should still check the area when another advisement of the enrollment has no professor" do
+          advisement = @enrollment.advisements.build(professor: @out_of_area, main_advisor: true)
+          @enrollment.advisements.build(main_advisor: false)
+          expect(advisement).to have_error(:research_area_different_from_professors).on(:base)
+        end
+      end
+
       # O defeito de enrollment_has_authorized_advisor, nesta regra: relidas do
       # banco, as orientações traziam a em edição com o professor antigo, e
       # trocar pela tela de Orientações o único orientador da área por outro
@@ -300,6 +322,13 @@ RSpec.describe Advisement, type: :model do
         advisement.enrollment = Enrollment.new(enrollment_number: enrollment_number)
         advisement.professor = Professor.new(name: professor_name)
         expect(advisement.to_label).to eql("#{enrollment_number} - #{professor_name}")
+      end
+      it "should show only what is filled in" do
+        enrollment = Enrollment.new(enrollment_number: "123")
+        professor = Professor.new(name: "professor")
+        expect(Advisement.new(enrollment: enrollment).to_label).to eql("123")
+        expect(Advisement.new(professor: professor).to_label).to eql("professor")
+        expect(Advisement.new.to_label).to eql("")
       end
     end
     describe "co_advisor_list" do

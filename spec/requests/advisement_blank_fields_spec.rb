@@ -6,8 +6,8 @@
 require "rails_helper"
 
 # Matrícula e orientador são obrigatórios, e a validação recusa a falta deles.
-# Dois métodos do Advisement usam a associação sem conferir se ela veio: to_label,
-# que a edição recusada chama ao redesenhar o formulário, e
+# Dois métodos do Advisement usam a associação e têm de aceitar que ela não veio:
+# to_label, que a edição recusada chama ao redesenhar o formulário, e
 # verify_research_area_with_advisors, que roda na própria validação.
 RSpec.describe "Orientacao com campo obrigatorio em branco", type: :request do
   before(:each) do
@@ -47,19 +47,19 @@ RSpec.describe "Orientacao com campo obrigatorio em branco", type: :request do
     espera_recusa_por_campo_em_branco
   end
 
-  it "recusa a edicao com a matricula em branco", pending: "issue #811" do
+  it "recusa a edicao com a matricula em branco" do
     editar(enrollment: "")
 
     espera_recusa_por_campo_em_branco
   end
 
-  it "recusa a edicao com o orientador em branco", pending: "issue #811" do
+  it "recusa a edicao com o orientador em branco" do
     editar(professor: "")
 
     espera_recusa_por_campo_em_branco
   end
 
-  it "recusa criar sem orientador em matricula com area de pesquisa", pending: "issue #811" do
+  it "recusa criar sem orientador em matricula com area de pesquisa" do
     criar_sem_orientador(FactoryBot.create(:enrollment, research_area: FactoryBot.create(:research_area)))
 
     espera_recusa_por_campo_em_branco
