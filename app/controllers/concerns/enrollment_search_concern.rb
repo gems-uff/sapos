@@ -135,11 +135,14 @@ module EnrollmentSearchConcern
       end
     end
 
+    # O desligamento é gravado no último dia do mês, e a matrícula ainda é
+    # ativa nele. O dia é o de Brasília: Time.current iria ao banco em UTC, onde
+    # a noite do último dia já é o mês seguinte.
     def custom_condition_for_active_column(column, value, like_pattern)
       query_inactive_enrollment = "
         select enrollment_id
         from dismissals
-        where DATE(dismissals.date) <= DATE(?)
+        where dismissals.date < ?
       "
       case value
       when "not_active" then
@@ -149,7 +152,7 @@ module EnrollmentSearchConcern
       else
         return nil
       end
-      [sql, Time.current]
+      [sql, Date.current]
     end
 
     def custom_condition_for_course_class_year_semester_column(

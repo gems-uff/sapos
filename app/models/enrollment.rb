@@ -104,6 +104,8 @@ class Enrollment < ApplicationRecord
     result[0]["grade"].to_f / result[0]["credits"].to_f
   end
 
+  # A matrícula desligada conta até o último dia do mês do desligamento, que é a
+  # data gravada.
   def self.with_delayed_phases_on(date, phases)
     date = Date.current if date.nil?
     phases = Phase.all if phases.nil?
@@ -116,10 +118,8 @@ class Enrollment < ApplicationRecord
         phase_id: phases_ids
       })
       .where(PhaseCompletion.arel_table[:due_date].lt(date))
-      .where(
-        Dismissal.arel_table[:date].gt(date)
-        .or(Dismissal.arel_table[:enrollment_id].eq(nil))
-      ).references(:dismissals).map(&:id).uniq
+      .where("dismissals.enrollment_id IS NULL OR dismissals.date >= ?", date)
+      .references(:dismissals).map(&:id).uniq
   end
 
   def delayed_phases(options = {})
