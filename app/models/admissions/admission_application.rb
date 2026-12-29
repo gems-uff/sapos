@@ -754,14 +754,15 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
       process_value = process.send(attrib)
       next if process_value.blank?
       enrollment_value = enrollment.send(attrib)
-      if enrollment_value.present? && process_value != enrollment_value
+      enrollment.assign_attributes(attrib => process_value)
+      # Compara com o que ficou na matrícula, que leva a admissão ao dia 1 do mês.
+      if enrollment_value.present? && enrollment.send(attrib) != enrollment_value
         message = "#{enrollment.class.record_i18n_attr(attrib)} alterado."
         value_s = attrib != :admission_date ? enrollment_value.to_label :
           I18n.localize(enrollment_value, format: :default)
         message += " Valor anterior: #{value_s}"
         update_log << message
       end
-      enrollment.assign_attributes(attrib => process_value)
     end
     if process.enrollment_number_field.present?
       field_objects ||= self.fields_hash

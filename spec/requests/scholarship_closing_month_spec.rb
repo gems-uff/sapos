@@ -102,15 +102,15 @@ RSpec.describe "Mês do fim da bolsa", type: :request do
   end
 
   describe "o desligamento, pela tela" do
-    # A tela manda mês e ano, e o desligamento é gravado no dia 1. Devolve o
-    # desfecho, para que a falha diga qual foi sem imprimir a página.
+    # A tela manda mês e ano, e o desligamento é gravado no último dia do mês.
+    # Devolve o desfecho, para que a falha diga qual foi sem imprimir a página.
     def desligar(mes)
       entrar
       post dismissals_path, params: { record: {
         enrollment: @matricula.id.to_s, dismissal_reason: FactoryBot.create(:dismissal_reason).id.to_s,
         "date(1i)" => "2026", "date(2i)" => mes.to_s, "date(3i)" => "1", obs: ""
       } }
-      return :aceito if Dismissal.exists?(enrollment_id: @matricula.id, date: Date.new(2026, mes, 1))
+      return :aceito if Dismissal.find_by(enrollment_id: @matricula.id)&.date == Date.new(2026, mes, -1)
       recusa = I18n.t("activerecord.errors.models.dismissal.enrollment_has_scholarship")
       response.body.include?(recusa) ? :recusado_pela_bolsa : :outro_desfecho
     end

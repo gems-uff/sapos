@@ -55,10 +55,10 @@ RSpec.describe "Enrollments features", type: :feature do
     @record = @enrollment1
 
     @destroy_all << @dismissal_reason1 = FactoryBot.create(:dismissal_reason, name: "Reprovado", thesis_judgement: "Reprovado")
-    @destroy_all << FactoryBot.create(:dismissal, enrollment: @enrollment3, date: 1.day.ago, dismissal_reason: @dismissal_reason1)
+    @destroy_all << FactoryBot.create(:dismissal, enrollment: @enrollment3, date: 1.month.ago, dismissal_reason: @dismissal_reason1)
 
     @destroy_all << @dismissal_reason2 = FactoryBot.create(:dismissal_reason, name: "Aprovado", thesis_judgement: DismissalReason::APPROVED)
-    @destroy_all << FactoryBot.create(:dismissal, enrollment: @enrollment2, date: 1.day.ago, dismissal_reason: @dismissal_reason2)
+    @destroy_all << FactoryBot.create(:dismissal, enrollment: @enrollment2, date: 1.month.ago, dismissal_reason: @dismissal_reason2)
 
     @destroy_all << @professor1 = FactoryBot.create(:professor, name: "Erica", cpf: "3")
     @destroy_all << FactoryBot.create(:advisement_authorization, professor: @professor1, level: @level2)

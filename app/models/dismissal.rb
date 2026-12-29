@@ -22,7 +22,7 @@ class Dismissal < ApplicationRecord
   validate :if_enrollment_has_not_scholarship
   validate :enrollment_keeps_accredited_advisor
 
-  month_year_date :date
+  month_year_date :date, at: :end_of_month
 
   # O desligamento guarda mês e ano: o dia gravado é convenção, não se imprime.
   def to_label

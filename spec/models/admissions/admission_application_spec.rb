@@ -184,7 +184,7 @@ RSpec.describe Admissions::AdmissionProcess, type: :model do
 
       it "takes the admission date of the process" do
         application.update_enrollment(enrollment)
-        expect(enrollment.admission_date).to eq Date.new(2021, 12, 31)
+        expect(enrollment.admission_date).to eq Date.new(2021, 12, 1)
       end
 
       it "logs nothing when the date of the enrollment already matches" do

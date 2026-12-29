@@ -75,7 +75,7 @@ RSpec.describe "Desligamento pela edição da matrícula", type: :feature, js: t
 
       expect(page).to have_no_css(".as_form")
       expect(enrollment.reload.dismissal).to have_attributes(
-        date: Date.current.beginning_of_month, dismissal_reason: dismissal_reason
+        date: Date.current.end_of_month, dismissal_reason: dismissal_reason
       )
     end
 
@@ -89,7 +89,7 @@ RSpec.describe "Desligamento pela edição da matrícula", type: :feature, js: t
       click_button_and_wait "Atualizar"
 
       expect(page).to have_no_css(".as_form")
-      expect(enrollment.reload.dismissal.date).to eq(Date.current.beginning_of_month)
+      expect(enrollment.reload.dismissal.date).to eq(Date.current.end_of_month)
     end
 
     it "recusa com o motivo quando a bolsa da matrícula continua depois do mês" do

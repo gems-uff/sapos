@@ -113,7 +113,7 @@ RSpec.describe Dismissal, type: :model do
           expect(dismissal).to be_valid
         end
 
-        # O desligamento só guarda mês e ano, e a tela o grava no dia 1.
+        # O desligamento só guarda mês e ano: basta um dia do mês em comum.
         it "is valid when the accreditation starts in the middle of the dismissal month" do
           AdvisementAuthorization.find_by!(start_date: Date.new(2022, 1, 1)).update!(start_date: Date.new(2022, 1, 15))
           dismissal.date = Date.new(2022, 1, 1)

@@ -8,8 +8,16 @@ module MonthYearConcern
   extend ActiveSupport::Concern
 
   class_methods do
-    def month_year_date(attribute)
+    # +at+ diz em que ponta do mês a data é gravada: :beginning_of_month, a de
+    # início, ou :end_of_month, a de fim. Vale já na atribuição, e não só ao
+    # validar, porque outra validação do mesmo salvamento pode ler a data antes:
+    # a matrícula valida os trancamentos novos antes do desligamento novo.
+    #
+    # O normalizes também ajusta o valor comparado em where(coluna: data) e no
+    # arel_table da coluna. Para comparar com um dia qualquer, use SQL.
+    def month_year_date(attribute, at: nil)
       @month_years << attribute
+      normalizes attribute, with: ->(date) { date.public_send(at) } if at
     end
 
     def defined_month_years

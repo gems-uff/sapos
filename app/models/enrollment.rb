@@ -55,7 +55,7 @@ class Enrollment < ApplicationRecord
   after_save :create_phase_completions
   after_create :create_user!
 
-  month_year_date :admission_date
+  month_year_date :admission_date, at: :beginning_of_month
 
 
   def to_label
