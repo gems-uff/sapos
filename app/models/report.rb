@@ -37,9 +37,9 @@ class Report < ApplicationRecord
   # A linha em carrier_wave_files fica. A storage identifica o arquivo pelo
   # MD5 do conteudo, entao bytes iguais -- a declaracao gerada aqui e o mesmo
   # PDF anexado a uma inscricao -- sao UMA linha, com mais de um dono; quem a
-  # apagava daqui apagava o anexo do outro. Nenhum ponto de escrita decide
-  # se a linha ainda tem dono: isso e do coletor de orfaos (#597), o unico
-  # que apaga, depois de varrer todas as colunas que referenciam a tabela.
+  # apagava daqui apagava o anexo do outro. Nada na aplicacao apaga a linha,
+  # nem a que ficou sem dono: ver
+  # config/initializers/carrierwave_activerecord_safe_delete.rb.
   #
   # Zerar a referencia vale mesmo quando ela aponta para linha que nao existe
   # (#696): e o que havia para consertar, e nao ha mais nada a fazer com ela.

@@ -13,8 +13,8 @@ require "rails_helper"
 # escrita a mao na rake e ninguem notaria.
 #
 # A linha em carrier_wave_files fica em todos os exemplos: a storage deduplica
-# pelo conteudo, a linha pode ter outro dono, e so o coletor de orfaos (#597)
-# apaga -- ver Report#release_file!.
+# pelo conteudo, a linha pode ter outro dono, e nada na aplicacao a apaga --
+# ver Report#release_file!.
 RSpec.describe "maintenance:remove_expired_reports", type: :task do
   before(:all) do
     require "rake"

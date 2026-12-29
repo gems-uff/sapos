@@ -100,10 +100,10 @@ RSpec.describe Report, type: :model do
   # #invalidate! e a rotina de limpeza (#696) passam pelo mesmo metodo. O que
   # ele garante e que a linha em carrier_wave_files NAO e apagada: a storage
   # deduplica pelo conteudo, a mesma linha pode ser o anexo de uma inscricao,
-  # e quem apaga e so o coletor de orfaos (#597). Se alguem reintroduzir o
-  # delete aqui, e este exemplo que cai.
+  # e nada na aplicacao a apaga. Se alguem reintroduzir o delete aqui, e este
+  # exemplo que cai.
   describe "#release_file!" do
-    it "desliga o report do arquivo e deixa a linha para o coletor" do
+    it "desliga o report do arquivo e deixa a linha guardada" do
       file = CarrierWave::Storage::ActiveRecord::ActiveRecordFile.create!(
         original_filename: "documento.pdf", content_type: "application/pdf",
         binary: "conteudo", medium_hash: SecureRandom.hex(16)

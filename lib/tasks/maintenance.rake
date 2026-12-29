@@ -27,9 +27,9 @@ namespace :maintenance do
     Rails.logger.info "[Reports] #{Time.current.to_fs} Removing expired reports from DB"
     # O corte da validade e Report.expiry_cutoff, nao uma data repetida aqui: o
     # download ja recusa o documento vencido (#631), e esta rotina so desliga o
-    # documento do arquivo -- o armazenamento e liberado pelo coletor de orfaos
-    # (ver Report#release_file!). As duas decisoes tem de concordar sobre qual
-    # documento esta vencido.
+    # documento do arquivo -- a linha do arquivo fica guardada, e o armazenamento
+    # nao e liberado (ver Report#release_file!). As duas decisoes tem de
+    # concordar sobre qual documento esta vencido.
     expired_reports = Report.expired.where.not(carrierwave_file_id: nil)
 
     expired_reports.find_each(&:release_file!)
