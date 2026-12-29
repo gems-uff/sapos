@@ -84,7 +84,9 @@ class Enrollment < ApplicationRecord
       )
       .where(class_enrollments: { grade_not_count_in_gpr: [0, nil] })
       .select("sum(credits*grade) as grade, sum(credits) as credits")
-    return if result[0]["credits"].blank?
+    # Sem disciplina que conte para o CR a soma vem nula; só com as de zero
+    # crédito, vem zero. Nos dois casos não há média a calcular.
+    return if result[0]["credits"].to_i.zero?
 
     result[0]["grade"].to_f / result[0]["credits"].to_f
   end
@@ -99,7 +101,7 @@ class Enrollment < ApplicationRecord
       )
       .where(class_enrollments: { grade_not_count_in_gpr: [0, nil] })
       .select("sum(credits*grade) as grade, sum(credits) as credits")
-    return if result[0]["credits"].blank?
+    return if result[0]["credits"].to_i.zero? # como em gpr_by_semester
 
     result[0]["grade"].to_f / result[0]["credits"].to_f
   end

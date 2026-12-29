@@ -7,7 +7,8 @@ require "rails_helper"
 
 # O CR é a soma de créditos * nota dividida pela soma dos créditos
 # (Enrollment#gpr_by_semester e #total_gpr). Quando as disciplinas com nota somam
-# zero crédito a divisão é 0.0 / 0.0, e o documento imprime "NaN".
+# zero crédito não há média (a divisão 0.0 / 0.0 daria "NaN"), e o documento sai
+# sem CR, como o de quem ainda não tem disciplina que conte para ele.
 RSpec.describe "CR de disciplinas que somam zero credito", type: :request do
   include_context "consulta somente-leitura na conexao do teste"
 
@@ -49,13 +50,13 @@ RSpec.describe "CR de disciplinas que somam zero credito", type: :request do
     expect(boletim).to include("DISCCR")
   end
 
-  it "o boletim nao imprime NaN no lugar do CR", pending: "issue #813" do
+  it "o boletim nao imprime NaN no lugar do CR" do
     aprovar_em_disciplina_de(0)
 
     expect(boletim).not_to include("NaN")
   end
 
-  it "nao ha CR a calcular, nem do semestre nem total", pending: "issue #813" do
+  it "nao ha CR a calcular, nem do semestre nem total" do
     aprovar_em_disciplina_de(0)
 
     expect([@matricula.gpr_by_semester(2020, 1), @matricula.total_gpr]).to eq([nil, nil])

@@ -659,6 +659,36 @@ RSpec.describe Enrollment, type: :model do
           expect((enrollment.total_gpr * 10).round).to eq(817)
         end
       end
+
+      describe "with a course of zero credits" do
+        before(:each) do
+          @enrollment_with_zero = FactoryBot.create(:enrollment, student: @student, level: @level)
+          @scored = FactoryBot.create(:course_type, has_score: true)
+          approve(credits: 0, grade: 100, semester: "1")
+        end
+
+        def approve(credits:, grade:, semester:)
+          course = FactoryBot.create(:course, credits: credits, course_type: @scored)
+          course_class = FactoryBot.create(:course_class, year: "2021", semester: semester, course: course, professor: @professor)
+          FactoryBot.create(:class_enrollment, enrollment: @enrollment_with_zero, course_class: course_class,
+                            grade: grade, situation: ClassEnrollment::APPROVED)
+        end
+
+        it "should have a total but no gpr in the semester that sums zero credits" do
+          approve(credits: 4, grade: 80, semester: "2")
+
+          expect(@enrollment_with_zero.gpr_by_semester(2021, 1)).to be_nil
+          expect(@enrollment_with_zero.gpr_by_semester(2021, 2)).to eq(80)
+          expect(@enrollment_with_zero.total_gpr).to eq(80)
+        end
+
+        it "should not change the gpr of the other courses of the semester" do
+          approve(credits: 4, grade: 80, semester: "1")
+
+          expect(@enrollment_with_zero.gpr_by_semester(2021, 1)).to eq(80)
+          expect(@enrollment_with_zero.total_gpr).to eq(80)
+        end
+      end
     end
   end
   describe "Scenario 4: course classes" do
