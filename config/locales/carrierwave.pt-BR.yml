@@ -15,7 +15,7 @@ pt-BR:
       content_type_allowlist_error: "não aceita arquivos do tipo %{content_type}; tipos aceitos: %{allowed_types}"
       content_type_denylist_error: "não aceita arquivos do tipo %{content_type}"
       processing_error: "tem um arquivo que não pôde ser processado; talvez não seja uma imagem"
-      min_size_error: "exige um arquivo maior que %{min_size}"
+      min_size_error: "exige um arquivo de pelo menos %{min_size}"
       max_size_error: "exige um arquivo menor que %{max_size}"
       min_width_error: "exige uma imagem com largura maior que %{min_width}px"
       max_width_error: "exige uma imagem com largura menor que %{max_width}px"

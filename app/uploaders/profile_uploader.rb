@@ -16,12 +16,20 @@ class ProfileUploader < FormFileUploader
     %w(image/jpeg image/gif image/png)
   end
 
+  # O arquivo vazio nao tem conteudo que denuncie o tipo e passa nas duas
+  # listas; quem o recusa e o tamanho minimo. O maximo fica no Student
+  # (photo_size_within_limit), com a mensagem dele. O fim explicito e
+  # necessario: o CarrierWave le o max da faixa, que 1.. nao tem.
+  def size_range
+    1..Float::INFINITY
+  end
+
   # O motivo por que o envio direto recusaria um arquivo que outro uploader ja
   # guardou, ou nil se ele seria aceito. O retrieve_from_store! so busca o
-  # arquivo, sem passar pelas listas: quem o usa com arquivo de outro uploader
-  # pergunta aqui antes. Quem confere e o proprio cache!, numa instancia
-  # descartavel e sobre um arquivo em disco, como no envio: o de zero byte que
-  # so esta na memoria o cache! ignora, sem passar pelas listas.
+  # arquivo, sem conferir listas nem tamanho: quem o usa com arquivo de outro
+  # uploader pergunta aqui antes. Quem confere e o proprio cache!, numa
+  # instancia descartavel e sobre um arquivo em disco, como no envio: o de zero
+  # byte que so esta na memoria o cache! ignora, sem conferir nada.
   def refusal_reason(stored_file)
     trial = self.class.new(model, mounted_as)
     Tempfile.create("foto", binmode: true) do |tempfile|

@@ -7,8 +7,8 @@ require "rails_helper"
 
 # A foto que o candidato envia no formulario de inscricao passa ao aluno no
 # mapeamento. O campo do formulario aceita mais formatos (documentos, outras
-# imagens) do que a foto do aluno; na passagem valem as listas do envio direto
-# da foto (ProfileUploader). O arquivo recusado nao chega ao aluno, o motivo
+# imagens) do que a foto do aluno; na passagem valem as listas e o tamanho minimo
+# do envio direto da foto (ProfileUploader). O arquivo recusado nao chega ao aluno, o motivo
 # fica na observacao que o formulario de mapeamento oferece, e o resto do
 # mapeamento segue.
 RSpec.describe "Foto da candidatura no mapeamento em aluno", type: :request do
@@ -79,7 +79,6 @@ RSpec.describe "Foto da candidatura no mapeamento em aluno", type: :request do
     "PNG" => ["retrato.png", "image/png", nil],
     "JPEG" => ["retrato.jpg", "image/jpeg", "\xFF\xD8\xFF\xE0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00\xFF\xD9".b],
     "GIF" => ["retrato.gif", "image/gif", "GIF89a\x01\x00\x01\x00\x00\x00\x00;".b],
-    "zero byte, com extensao aceita" => ["vazio.png", "image/png", ""],
   }.each do |caso, (nome, tipo, conteudo)|
     it "leva ao aluno a foto que o envio direto aceita (controle): #{caso}" do
       conteudo ||= imagem
@@ -104,6 +103,7 @@ RSpec.describe "Foto da candidatura no mapeamento em aluno", type: :request do
     "tipo fora da lista, com extensao aceita" => ["documento.png", "application/pdf", "%PDF-1.4\n"],
     "um byte, com extensao fora da lista" => ["um.pdf", "application/pdf", "x"],
     "zero byte, com extensao fora da lista" => ["vazio.pdf", "application/pdf", ""],
+    "zero byte, com extensao aceita" => ["vazio.png", "image/png", ""],
   }.each do |caso, (nome, tipo, conteudo)|
     it "mapeia o aluno sem a foto que o envio direto recusa, com o motivo na observacao: #{caso}" do
       application = candidatura_com_foto(nome, tipo, conteudo)
