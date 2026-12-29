@@ -544,6 +544,17 @@ cada uma explica o porquê no próprio cabeçalho:
   outro à vista. A gem só desenha o campo sem a marca. Quem atualizar o
   active_scaffold compara os dois e roda
   `spec/features/admission_refused_submission_spec.rb`.
+- cocoon, linha removida que volta do servidor, em JavaScript:
+  `app/assets/javascripts/form_widgets/cocoon_removed_rows.js`. O `cocoon.js`
+  esconde a linha que volta marcada para remoção
+  (`.remove_fields.existing.destroyed`) em `$(document).on("ready ...")`,
+  evento que o jQuery 3 não dispara; aqui ela é escondida em `$(function)`.
+  Sem isso, a formação ou o pedido de carta que o candidato removeu reaparece
+  quando o servidor recusa o envio. Quem atualizar o cocoon confere se ele
+  ainda marca a linha com essas classes e com `data-wrapper-class`; o arquivo
+  sai quando o cocoon a esconder em `$(document).ready` ou deixar de ser
+  usado. Os exemplos de recusa de
+  `spec/features/admission_apply_removed_row_spec.rb` cobram isso.
 - Prawn: `prawn-grouping.rb`, cópia de patch de terceiro que usa `state.page` e
   `@bounding_box`. Suspeito num upgrade do Prawn, não do Rails.
 - prawn-table: `prawn_actual_text.rb` (`prepend` no `draw_content` privado de
