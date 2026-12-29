@@ -31,6 +31,7 @@ RSpec.describe "Matriz de campos: professores", type: :request do
   it_behaves_like "matriz de campos", "professores", "admissions/filled_form_field_scholarities"
   it_behaves_like "matriz de campos", "professores", "admissions/filled_form_fields"
   it_behaves_like "matriz de campos", "professores", "admissions/filled_forms"
+  it_behaves_like "matriz de campos", "professores", "admissions/form_conditions"
   it_behaves_like "matriz de campos", "professores", "admissions/form_fields"
   it_behaves_like "matriz de campos", "professores", "admissions/form_templates"
   it_behaves_like "matriz de campos", "professores", "admissions/letter_requests"

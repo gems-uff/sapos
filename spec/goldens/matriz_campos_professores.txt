@@ -87,6 +87,8 @@
   professor sem professor vinculado: não lê
 == admissions/filled_forms | ff_resultado_app_sem
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: não lê
+== admissions/form_conditions | condicao
+  professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: não lê
 == admissions/form_fields | (primeiro Admissions::FormField)
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: não lê
 == admissions/form_templates | (primeiro Admissions::FormTemplate)

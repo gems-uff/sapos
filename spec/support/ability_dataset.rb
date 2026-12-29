@@ -518,5 +518,10 @@ module AbilityDataset
       FactoryBot.create(:filled_form_field_scholarity, filled_form_field: campo_escolaridade),
       "escolaridade"
     )
+
+    # Seleção: condição de formulário. Solta: ligada ao comitê, ao ranking ou à
+    # fase, mudaria a quem eles se aplicam. Dá a esses cadastros uma condição para
+    # onde trocar.
+    label(FactoryBot.create(:form_condition), "condicao")
   end
 end

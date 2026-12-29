@@ -50,11 +50,7 @@ module FieldMatrix
   # controllers declaram active_scaffold_workaround só para carregar os helpers,
   # e a tabela dele não tem dado nem rota. O que essas duas telas públicas gravam
   # (candidatura e carta) é coberto pelos specs delas.
-  #
-  # admissions/form_conditions entra na última leva.
-  SEM_REGISTRO = %w[
-    admissions/apply admissions/form_conditions admissions/letters
-  ].freeze
+  SEM_REGISTRO = %w[admissions/apply admissions/letters].freeze
 
   GESTAO = [
     "administrador", "coordenacao", "secretaria", "professor e coordenador, atuando como coordenação",

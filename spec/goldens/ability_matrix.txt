@@ -118,7 +118,8 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/1
 -- Admissions::FormCondition
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  condicao: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::FormField
   classe: (nada)
   accessible_by: {todas} => [] 0/7
@@ -417,7 +418,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/198
+  accessible_by: {todas} => [] 0/199
 
 == desconhecido
 pendency: can? (nada)
@@ -523,7 +524,8 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/1
 -- Admissions::FormCondition
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  condicao: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::FormField
   classe: (nada)
   accessible_by: {todas} => [] 0/7
@@ -822,7 +824,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/198
+  accessible_by: {todas} => [] 0/199
 
 == administrador
 pendency: can? (tudo)
@@ -928,7 +930,8 @@ student_enrollment: can? tudo menos: enroll save_enroll show
   accessible_by: {demais} => [escolaridade] 1/1; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/1
 -- Admissions::FormCondition
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  condicao: = classe
+  accessible_by: {todas} => [condicao] 1/1
 -- Admissions::FormField
   classe: (tudo)
   accessible_by: {todas} => [+7 sem rótulo] 7/7
@@ -1227,7 +1230,7 @@ student_enrollment: can? tudo menos: enroll save_enroll show
   accessible_by: {todas} => [+10 sem rótulo] 10/10
 -- Version
   classe: tudo menos: add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column
-  accessible_by: {demais} => [+198 sem rótulo] 198/198; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/198
+  accessible_by: {demais} => [+199 sem rótulo] 199/199; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/199
 
 == coordenacao
 pendency: can? academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
@@ -1333,7 +1336,8 @@ student_enrollment: can? (nada)
   accessible_by: {demais} => [escolaridade] 1/1; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/1
 -- Admissions::FormCondition
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  condicao: = classe
+  accessible_by: {todas} => [condicao] 1/1
 -- Admissions::FormField
   classe: (tudo)
   accessible_by: {todas} => [+7 sem rótulo] 7/7
@@ -1632,7 +1636,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [+10 sem rótulo] 10/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/198
+  accessible_by: {todas} => [] 0/199
 
 == secretaria
 pendency: can? academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
@@ -1738,7 +1742,8 @@ student_enrollment: can? (nada)
   accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [escolaridade] 1/1; {demais} => [] 0/1
 -- Admissions::FormCondition
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  condicao: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::FormField
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [+7 sem rótulo] 7/7; {demais} => [] 0/7
@@ -2037,7 +2042,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/198
+  accessible_by: {todas} => [] 0/199
 
 == professor (sem lançamento de nota)
 pendency: can? academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
@@ -2143,7 +2148,8 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/1
 -- Admissions::FormCondition
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  condicao: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::FormField
   classe: (nada)
   accessible_by: {todas} => [] 0/7
@@ -2442,7 +2448,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/198
+  accessible_by: {todas} => [] 0/199
 
 == professor (nota no semestre corrente)
 pendency: can? academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
@@ -2548,7 +2554,8 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/1
 -- Admissions::FormCondition
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  condicao: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::FormField
   classe: (nada)
   accessible_by: {todas} => [] 0/7
@@ -2847,7 +2854,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/198
+  accessible_by: {todas} => [] 0/199
 
 == professor (nota em todo semestre)
 pendency: can? academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
@@ -2953,7 +2960,8 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/1
 -- Admissions::FormCondition
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  condicao: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::FormField
   classe: (nada)
   accessible_by: {todas} => [] 0/7
@@ -3252,7 +3260,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/198
+  accessible_by: {todas} => [] 0/199
 
 == professor sem professor vinculado
 pendency: can? academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
@@ -3358,7 +3366,8 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/1
 -- Admissions::FormCondition
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  condicao: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::FormField
   classe: (nada)
   accessible_by: {todas} => [] 0/7
@@ -3657,7 +3666,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/198
+  accessible_by: {todas} => [] 0/199
 
 == professor e coordenador, atuando como coordenação
 pendency: can? academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
@@ -3763,7 +3772,8 @@ student_enrollment: can? (nada)
   accessible_by: {demais} => [escolaridade] 1/1; {add_existing create delete destroy destroy_existing duplicate edit edit_associated execute_now new new_existing notify set_invalid set_requested set_valid update update_column} => [] 0/1
 -- Admissions::FormCondition
   classe: (tudo)
-  accessible_by: {todas} => [] 0/0
+  condicao: = classe
+  accessible_by: {todas} => [condicao] 1/1
 -- Admissions::FormField
   classe: (tudo)
   accessible_by: {todas} => [+7 sem rótulo] 7/7
@@ -4062,7 +4072,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [+10 sem rótulo] 10/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/198
+  accessible_by: {todas} => [] 0/199
 
 == professor e coordenador, atuando como professor
 pendency: can? academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
@@ -4168,7 +4178,8 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/1
 -- Admissions::FormCondition
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  condicao: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::FormField
   classe: (nada)
   accessible_by: {todas} => [] 0/7
@@ -4467,7 +4478,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/198
+  accessible_by: {todas} => [] 0/199
 
 == aluno
 pendency: can? (nada)
@@ -4573,7 +4584,8 @@ student_enrollment: can? enroll save_enroll show
   accessible_by: {todas} => [] 0/1
 -- Admissions::FormCondition
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  condicao: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::FormField
   classe: (nada)
   accessible_by: {todas} => [] 0/7
@@ -4872,7 +4884,7 @@ student_enrollment: can? enroll save_enroll show
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/198
+  accessible_by: {todas} => [] 0/199
 
 == aluno sem aluno vinculado
 pendency: can? (nada)
@@ -4978,7 +4990,8 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/1
 -- Admissions::FormCondition
   classe: (nada)
-  accessible_by: {todas} => [] 0/0
+  condicao: = classe
+  accessible_by: {todas} => [] 0/1
 -- Admissions::FormField
   classe: (nada)
   accessible_by: {todas} => [] 0/7
@@ -5277,7 +5290,7 @@ student_enrollment: can? (nada)
   accessible_by: {todas} => [] 0/10
 -- Version
   classe: (nada)
-  accessible_by: {todas} => [] 0/198
+  accessible_by: {todas} => [] 0/199
 
 == ações em String que divergem do Symbol (#905), por usuário
 visitante: nenhuma

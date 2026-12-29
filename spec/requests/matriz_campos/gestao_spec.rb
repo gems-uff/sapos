@@ -30,6 +30,7 @@ RSpec.describe "Matriz de campos: gestão", type: :request do
   it_behaves_like "matriz de campos", "gestao", "admissions/filled_form_field_scholarities"
   it_behaves_like "matriz de campos", "gestao", "admissions/filled_form_fields"
   it_behaves_like "matriz de campos", "gestao", "admissions/filled_forms"
+  it_behaves_like "matriz de campos", "gestao", "admissions/form_conditions"
   it_behaves_like "matriz de campos", "gestao", "admissions/form_fields"
   it_behaves_like "matriz de campos", "gestao", "admissions/form_templates"
   it_behaves_like "matriz de campos", "gestao", "admissions/letter_requests"
