@@ -42,16 +42,12 @@ class DismissalsController < ApplicationController
     end
   end
 
+  # Com ano e mês, os desligamentos do mês; só com o ano, os do ano. O mês sem o
+  # ano não filtra.
   def self.condition_for_date_column(column, value, like_pattern)
-    unless value.blank? || value["year"].to_i == 0
-      date = Date.new(value["year"].to_i, value["month"].to_i, value["day"].to_i)
-      next_year = date.next_year
-      ["dismissals.id IN (
-        SELECT dismissals.id
-        FROM enrollments
-        JOIN dismissals ON enrollments.id = dismissals.enrollment_id
-        WHERE dismissals.date >= ? AND dismissals.date < ?
-      )", date, next_year]
-    end
+    return if value.blank? || value["year"].to_i == 0
+    first_day = Date.new(value["year"].to_i, value["month"].presence&.to_i || 1)
+    following = value["month"].present? ? first_day.next_month : first_day.next_year
+    ["dismissals.date >= ? AND dismissals.date < ?", first_day, following]
   end
 end

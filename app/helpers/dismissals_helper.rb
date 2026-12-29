@@ -7,7 +7,7 @@
 module DismissalsHelper
   def date_search_column(record, options)
     month_year_widget record, options, :date, required: false, multiparameter: false,
-    date_options: { discard_month: true, prefix: options[:name] }
+    date_options: { prefix: options[:name] }
   end
 
   def level_search_column(record, options)

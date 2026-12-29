@@ -143,6 +143,12 @@ RSpec.describe "Dismissal features", type: :feature do
       expect(page.all("tr td.enrollment-column").map(&:text)).to eq ["M03 - Carol"]
     end
 
+    it "should be able to search by dismissal month" do
+      select_month_year("search_date", 2.years.ago.at_beginning_of_month.to_date)
+      click_button_and_wait "Buscar"
+      expect(page.all("tr td.enrollment-column").map(&:text)).to eq ["M03 - Carol"]
+    end
+
     it "should be able to search by dismissal reason" do
       expect(page.all("select#search_dismissal_reason option").map(&:text)).to eq ["Selecione uma opção", "Reprovado", "Titulação"]
       find(:select, "search_dismissal_reason").find(:option, text: "Reprovado").select_option
