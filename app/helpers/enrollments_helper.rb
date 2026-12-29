@@ -71,10 +71,8 @@ module EnrollmentsHelper
     :custom_field_attributes
   )
 
-  # overriding dismissal date to_label
   def dismissal_column(record, input_name)
-    I18n.localize(record.dismissal.to_label.to_date, format: :monthyear) if
-      record.present? && record.dismissal.present?
+    record.dismissal.to_label if record.present? && record.dismissal.present?
   end
 
   # display the "user_type" field as a dropdown with options

@@ -24,8 +24,9 @@ class Dismissal < ApplicationRecord
 
   month_year_date :date
 
+  # O desligamento guarda mês e ano: o dia gravado é convenção, não se imprime.
   def to_label
-    date.to_fs
+    I18n.l(date, format: :monthyear) if date
   end
 
   def enrollment_admission_date
