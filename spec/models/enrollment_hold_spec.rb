@@ -42,6 +42,27 @@ RSpec.describe EnrollmentHold, type: :model do
     it { should validate_presence_of(:number_of_semesters) }
 
     describe "base" do
+      # O trancamento do primeiro semestre de 2026 termina em 31/07/2026, e o do
+      # segundo de 2027, em 29/02/2028. O desligamento guarda mês e ano e vale
+      # pelo mês inteiro.
+      def hold_dismissed_on(date, semester:)
+        enrollment = FactoryBot.create(:enrollment, admission_date: Date.new(2024, 3, 1))
+        FactoryBot.create(:dismissal, enrollment: enrollment, date: date)
+        EnrollmentHold.new(
+          enrollment: enrollment.reload, year: semester == 1 ? 2026 : 2027, semester: semester, number_of_semesters: 1
+        )
+      end
+
+      context "should be valid when" do
+        it "ends in the dismissal month" do
+          expect(hold_dismissed_on(Date.new(2026, 7, 1), semester: 1)).to be_valid
+          expect(hold_dismissed_on(Date.new(2028, 2, 1), semester: 2)).to be_valid
+        end
+
+        it "ends before the dismissal month" do
+          expect(hold_dismissed_on(Date.new(2026, 8, 1), semester: 1)).to be_valid
+        end
+      end
       context "should have error when" do
         it "year-semester is before enrollment admission date" do
           @destroy_later << e = FactoryBot.create(:enrollment)
@@ -59,6 +80,11 @@ RSpec.describe EnrollmentHold, type: :model do
           enrollment_hold.semester = 1
           enrollment_hold.number_of_semesters = 20
           expect(enrollment_hold).to have_error(:after_dismissal_date).on :base
+        end
+
+        it "ends in the month after the dismissal month" do
+          expect(hold_dismissed_on(Date.new(2026, 6, 1), semester: 1)).to have_error(:after_dismissal_date).on :base
+          expect(hold_dismissed_on(Date.new(2028, 1, 1), semester: 2)).to have_error(:after_dismissal_date).on :base
         end
 
         it "exist class enrollment in enrollment hold period" do
