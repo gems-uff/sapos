@@ -555,6 +555,13 @@ cada uma explica o porquê no próprio cabeçalho:
   sai quando o cocoon a esconder em `$(document).ready` ou deixar de ser
   usado. Os exemplos de recusa de
   `spec/features/admission_apply_removed_row_spec.rb` cobram isso.
+- active_scaffold, `.size()` do jQuery, em JavaScript:
+  `app/assets/javascripts/jquery_size.js` repõe em `jQuery.fn` o método que o
+  jQuery 3 tirou. O `create_associated_record_form` da gem o chama ao inserir a
+  linha do "Adicionar Existente" num subformulário, e sem ele a linha não
+  entra. Quem atualizar o active_scaffold procura `.size()` nos assets dele: se
+  só houver `.length`, o arquivo sai. `spec/features/subform_add_existing_spec.rb`
+  cobra isso.
 - Prawn: `prawn-grouping.rb`, cópia de patch de terceiro que usa `state.page` e
   `@bounding_box`. Suspeito num upgrade do Prawn, não do Rails.
 - prawn-table: `prawn_actual_text.rb` (`prepend` no `draw_content` privado de
