@@ -43,11 +43,13 @@ class DismissalsController < ApplicationController
   end
 
   # Com ano e mês, os desligamentos do mês; só com o ano, os do ano. O mês sem o
-  # ano não filtra.
+  # ano não filtra, nem o mês ou o ano impossíveis, que só chegam pela URL.
   def self.condition_for_date_column(column, value, like_pattern)
     return if value.blank? || value["year"].to_i == 0
-    first_day = Date.new(value["year"].to_i, value["month"].presence&.to_i || 1)
-    following = value["month"].present? ? first_day.next_month : first_day.next_year
+    month = value["month"].presence&.to_i
+    return unless month.nil? || month.between?(1, 12)
+    first_day = Date.new(value["year"].to_i, month || 1)
+    following = month ? first_day.next_month : first_day.next_year
     ["dismissals.date >= ? AND dismissals.date < ?", first_day, following]
   end
 end

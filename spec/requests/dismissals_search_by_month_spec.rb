@@ -63,4 +63,20 @@ RSpec.describe "Busca de desligamentos por mês", type: :request do
     expect(achados(ano: "", mes: "4")).to eq(todos)
     expect(achados(ano: "", mes: "")).to eq(todos)
   end
+
+  # O select só manda de 1 a 12; o resto chega pela URL.
+  ["13", "0", "-1", "abc"].each do |mes|
+    it "não filtra com o mês impossível #{mes}, com ou sem ano" do
+      expect(achados(ano: "2026", mes: mes)).to eq(todos)
+      expect(achados(ano: "", mes: mes)).to eq(todos)
+    end
+  end
+
+  %w[abc 0].each do |ano|
+    it "não filtra com o ano impossível #{ano}, com ou sem mês" do
+      expect(achados(ano: ano, mes: "4")).to eq(todos)
+      expect(achados(ano: ano, mes: "")).to eq(todos)
+      expect(achados(ano: ano, mes: "13")).to eq(todos)
+    end
+  end
 end
