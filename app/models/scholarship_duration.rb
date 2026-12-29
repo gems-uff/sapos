@@ -108,6 +108,9 @@ class ScholarshipDuration < ApplicationRecord
   def student_has_other_scholarship_duration
     return false if enrollment.nil?
     return false if scholarship.nil?
+    # A falta da data de início é da validação de presença: sem ela não há
+    # período a comparar. Sem a data limite, vale o que as outras datas provam.
+    return false if start_date.nil?
     # Se a bolsa é mais antiga que a atual    scholarship.start_date < start_date
     # -> scholarship.cancel_date não é nulo -> scholarhsip.cancel < start_date
     # -> scholarship.cancel_date é nulo -> schoarslhip.end_date < start_date
@@ -128,7 +131,7 @@ class ScholarshipDuration < ApplicationRecord
         end
       else # se a bolsa é futura
         if cancel_date.nil?
-          return true if scholarship.start_date <= end_date
+          return true if end_date.present? && scholarship.start_date <= end_date
         else
           return true if scholarship.start_date <= cancel_date
         end
@@ -154,8 +157,10 @@ class ScholarshipDuration < ApplicationRecord
     )
   end
 
+  # Sem alguma das datas, como em student_has_other_scholarship_duration.
   def if_scholarship_is_not_with_another_student
     return if scholarship.nil?
+    return if start_date.nil?
     durations = ScholarshipDuration.where(scholarship_id: scholarship.id)
     durations = durations.where.not(id: self.id) if self.id.present?
     scholarships_with_student = durations.all
@@ -175,7 +180,7 @@ class ScholarshipDuration < ApplicationRecord
         end
       else # se a bolsa é futura
         if cancel_date.nil?
-          if scholarship.start_date <= end_date
+          if end_date.present? && scholarship.start_date <= end_date
             errors.add(
               :end_date, :scholarship_start_date_after_end_or_cancel_date
             )

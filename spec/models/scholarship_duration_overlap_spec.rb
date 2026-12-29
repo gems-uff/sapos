@@ -41,6 +41,20 @@ RSpec.describe ScholarshipDuration, "sobreposição de alocações", type: :mode
     alocacao.errors.map { |erro| [erro.attribute, erro.options[:message] || erro.type] }
   end
 
+  # Com data em branco há também o erro da obrigatoriedade; aqui só interessa o
+  # da sobreposição. A falta da data tem de estar entre os erros.
+  def sobreposicao(inicio, fim, encerramento: nil)
+    todos = erros(inicio, fim, encerramento: encerramento)
+    expect(todos).to include([inicio.nil? ? :start_date : :end_date, :blank])
+    todos & [
+      [:enrollment, :enrollment_and_scholarship_uniqueness],
+      [:start_date, :start_date_before_scholarship_end_date],
+      [:start_date, :start_date_before_scholarship_cancel_date],
+      [:end_date, :scholarship_start_date_after_end_or_cancel_date],
+      [:cancel_date, :scholarship_start_date_after_end_or_cancel_date]
+    ]
+  end
+
   describe "aluno que já tem outra bolsa" do
     before(:each) do
       @novo_aluno = @aluno
@@ -122,6 +136,23 @@ RSpec.describe ScholarshipDuration, "sobreposição de alocações", type: :mode
 
         expect(@existente).to be_valid
       end
+
+      # Falta a data: quem a cobra é a obrigatoriedade, e o conflito só aparece
+      # quando as datas preenchidas bastam para prová-lo.
+      it "não acusa sobreposição sem a data de início" do
+        expect(sobreposicao(nil, mes(8))).to be_empty
+        expect(sobreposicao(nil, mes(8), encerramento: mes(5))).to be_empty
+      end
+
+      it "não acusa sobreposição sem a data limite, com início anterior ao da existente" do
+        expect(sobreposicao(mes(1), nil)).to be_empty
+        expect(sobreposicao(mes(1), nil, encerramento: mes(3))).to be_empty
+      end
+
+      it "acusa, mesmo sem a data limite, a sobreposição que o início ou o encerramento provam" do
+        expect(sobreposicao(mes(5), nil)).to eq(recusa)
+        expect(sobreposicao(mes(1), nil, encerramento: mes(5))).to eq(recusa)
+      end
     end
 
     context "com a existente de abril a junho, encerrada em maio" do
@@ -133,6 +164,17 @@ RSpec.describe ScholarshipDuration, "sobreposição de alocações", type: :mode
 
       it "aceita a que começa no mês seguinte ao encerramento" do
         expect(erros(mes(6), mes(8))).to be_empty
+      end
+    end
+
+    describe "com duas existentes" do
+      # Sem a data limite, a futura não se compara, e a conferência segue para a
+      # próxima: a nova começa dentro da de abril a junho.
+      it "recusa, sem a data limite, pela mais antiga cadastrada depois da futura" do
+        alocar(mes(8), mes(9))
+        alocar(mes(4), mes(6))
+
+        expect(sobreposicao(mes(5), nil)).to eq(recusa)
       end
     end
   end
@@ -200,6 +242,23 @@ RSpec.describe ScholarshipDuration, "sobreposição de alocações", type: :mode
 
         expect(@existente).to be_valid
       end
+
+      # Falta a data: quem a cobra é a obrigatoriedade, e o conflito só aparece
+      # quando as datas preenchidas bastam para prová-lo.
+      it "não acusa sobreposição sem a data de início" do
+        expect(sobreposicao(nil, mes(8))).to be_empty
+        expect(sobreposicao(nil, mes(8), encerramento: mes(5))).to be_empty
+      end
+
+      it "não acusa sobreposição sem a data limite, com início anterior ao da existente" do
+        expect(sobreposicao(mes(1), nil)).to be_empty
+        expect(sobreposicao(mes(1), nil, encerramento: mes(3))).to be_empty
+      end
+
+      it "acusa, mesmo sem a data limite, a sobreposição que o início ou o encerramento provam" do
+        expect(sobreposicao(mes(5), nil)).to eq(comeca_antes_do_fim)
+        expect(sobreposicao(mes(1), nil, encerramento: mes(5))).to eq(encerra_depois_do_comeco)
+      end
     end
 
     context "com a existente de abril a junho, encerrada em maio" do
@@ -245,6 +304,15 @@ RSpec.describe ScholarshipDuration, "sobreposição de alocações", type: :mode
         alocar(mes(4), mes(6))
 
         expect(erros(mes(5), mes(12), encerramento: mes(11)).size).to eq(1)
+      end
+
+      # Sem a data limite, a futura não se compara, e a conferência segue para a
+      # próxima: a nova começa dentro da de abril a junho.
+      it "recusa, sem a data limite, pela mais antiga cadastrada depois da futura" do
+        alocar(mes(8), mes(9))
+        alocar(mes(4), mes(6))
+
+        expect(sobreposicao(mes(5), nil)).to eq(comeca_antes_do_fim)
       end
     end
   end

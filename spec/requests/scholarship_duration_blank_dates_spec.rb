@@ -5,10 +5,10 @@
 
 require "rails_helper"
 
-# As duas validações de sobreposição de bolsa comparam as datas da alocação sem
-# conferir se vieram preenchidas (student_has_other_scholarship_duration e
-# if_scholarship_is_not_with_another_student). Só quando o aluno ou a bolsa já
-# tem outra alocação há com o que comparar, e a data em branco quebra a conta.
+# As duas validações de sobreposição de bolsa comparam as datas da alocação
+# (student_has_other_scholarship_duration e
+# if_scholarship_is_not_with_another_student) e têm de aceitar a que não veio. Só
+# quando o aluno ou a bolsa já tem outra alocação há com o que comparar.
 RSpec.describe "Alocacao de bolsa com data obrigatoria em branco", type: :request do
   before(:each) do
     sign_in create_confirmed_user([FactoryBot.create(:role_administrador)], "adm-alocacao@ic.uff.br", "Adm")
@@ -69,13 +69,13 @@ RSpec.describe "Alocacao de bolsa com data obrigatoria em branco", type: :reques
   end
 
   em_branco.each do |campo, datas|
-    it "recusa #{campo} em branco quando a bolsa ja teve outro aluno", pending: "issue #812" do
+    it "recusa #{campo} em branco quando a bolsa ja teve outro aluno" do
       alocar(@bolsa, nova_matricula, *datas)
 
       espera_recusa_por_campo_em_branco
     end
 
-    it "recusa #{campo} em branco quando o aluno ja teve outra bolsa", pending: "issue #812" do
+    it "recusa #{campo} em branco quando o aluno ja teve outra bolsa" do
       alocar(nova_bolsa, @matricula, *datas)
 
       espera_recusa_por_campo_em_branco
@@ -101,7 +101,7 @@ RSpec.describe "Alocacao de bolsa com data obrigatoria em branco", type: :reques
       expect(@segunda.reload.start_date).to eq(Date.new(2026, 8, 1))
     end
 
-    it "recusa a data de inicio em branco", pending: "issue #812" do
+    it "recusa a data de inicio em branco" do
       editar(nil, Date.new(2026, 8, 1))
 
       expect(response).to have_http_status(:ok)
