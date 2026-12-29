@@ -14,6 +14,8 @@ class ResearchAreasController < ApplicationController
     config.columns[:professor_research_areas].includes = {
       professors: :professor_research_areas
     }
+    # Sem "Adicionar Existente", como no formulário de professores.
+    config.columns[:professor_research_areas].allow_add_existing = false
 
     config.columns = [:name, :code, :professor_research_areas, :available]
     config.list.columns = [:name, :code, :research_lines, :available]

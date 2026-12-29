@@ -45,7 +45,6 @@ Rails.application.routes.draw do
 
   resources :professor_research_areas do
     concerns :active_scaffold
-    record_select_routes
   end
 
   resources :class_enrollments do
@@ -97,7 +96,6 @@ Rails.application.routes.draw do
 
   resources :professor_research_lines do
     concerns :active_scaffold
-    record_select_routes
   end
 
   resources :course_research_lines do
@@ -185,7 +183,6 @@ Rails.application.routes.draw do
 
   resources :affiliation do
     concerns :active_scaffold
-    record_select_routes
   end
 
   resources :professors do
@@ -258,7 +255,6 @@ Rails.application.routes.draw do
 
   resources :student_majors do
     concerns :active_scaffold
-    record_select_routes
   end
 
   resources :custom_variables do

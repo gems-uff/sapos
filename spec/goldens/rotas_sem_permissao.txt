@@ -106,7 +106,6 @@ GET /professor_research_areas/new_existing professor_research_areas#new_existing
 POST /professor_research_areas/add_existing professor_research_areas#add_existing | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
 GET /professor_research_areas/:id/edit_associated professor_research_areas#edit_associated | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
 DELETE /professor_research_areas/:id/destroy_existing professor_research_areas#destroy_existing | visitante: ação inexistente | papel desconhecido: ação inexistente | sem papel nenhum: ação inexistente
-GET /professor_research_areas/browse professor_research_areas#browse | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
 GET /professor_research_areas professor_research_areas#index | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
 POST /professor_research_areas professor_research_areas#create | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
 GET /professor_research_areas/new professor_research_areas#new | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
@@ -314,7 +313,6 @@ GET /professor_research_lines/new_existing professor_research_lines#new_existing
 POST /professor_research_lines/add_existing professor_research_lines#add_existing | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
 GET /professor_research_lines/:id/edit_associated professor_research_lines#edit_associated | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
 DELETE /professor_research_lines/:id/destroy_existing professor_research_lines#destroy_existing | visitante: ação inexistente | papel desconhecido: ação inexistente | sem papel nenhum: ação inexistente
-GET /professor_research_lines/browse professor_research_lines#browse | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
 GET /professor_research_lines professor_research_lines#index | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
 POST /professor_research_lines professor_research_lines#create | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
 GET /professor_research_lines/new professor_research_lines#new | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
@@ -681,7 +679,6 @@ GET /affiliation/new_existing affiliation#new_existing | visitante: ação inexi
 POST /affiliation/add_existing affiliation#add_existing | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
 GET /affiliation/:id/edit_associated affiliation#edit_associated | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
 DELETE /affiliation/:id/destroy_existing affiliation#destroy_existing | visitante: ação inexistente | papel desconhecido: ação inexistente | sem papel nenhum: ação inexistente
-GET /affiliation/browse affiliation#browse | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
 GET /affiliation affiliation#index | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
 POST /affiliation affiliation#create | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
 GET /affiliation/new affiliation#new | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
@@ -1002,7 +999,6 @@ GET /student_majors/new_existing student_majors#new_existing | visitante: ação
 POST /student_majors/add_existing student_majors#add_existing | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
 GET /student_majors/:id/edit_associated student_majors#edit_associated | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
 DELETE /student_majors/:id/destroy_existing student_majors#destroy_existing | visitante: ação inexistente | papel desconhecido: ação inexistente | sem papel nenhum: ação inexistente
-GET /student_majors/browse student_majors#browse | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
 GET /student_majors student_majors#index | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
 POST /student_majors student_majors#create | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado
 GET /student_majors/new student_majors#new | visitante: 302 /users/sign_in | papel desconhecido: negado | sem papel nenhum: negado

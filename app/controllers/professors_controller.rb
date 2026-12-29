@@ -57,6 +57,11 @@ class ProfessorsController < ApplicationController
     config.columns[:professor_research_areas].includes = {
       research_areas: :professor_research_areas
     }
+    # Sem "Adicionar Existente": ele oferece as linhas sem professor, que só vêm
+    # de dado antigo, e nem a afiliação nem a área têm seletor. O rótulo da área
+    # sem professor derruba o formulário.
+    config.columns[:professor_research_areas].allow_add_existing = false
+    config.columns[:affiliations].allow_add_existing = false
     config.columns[:identity_expedition_date].form_ui = :date_picker
     config.columns[:identity_expedition_date].options = {
       data: CustomVariable.past_calendar_range

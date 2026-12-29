@@ -16,6 +16,4 @@ class ProfessorResearchLinesController < ApplicationController
 
     config.actions.exclude :deleted_records
   end
-
-  record_select
 end
