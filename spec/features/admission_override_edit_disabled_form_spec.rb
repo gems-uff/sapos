@@ -127,9 +127,8 @@ RSpec.describe "Candidatura: edicao administrativa com formulario desabilitado",
   end
 
   # Uma lista de caixas cujas opcoes vem de SQL pode chegar sem opcao nenhuma,
-  # e o check_count dela nao pode estourar: no jQuery 1.x, uma excecao num
-  # ready trava a fila, e os scripts dos campos seguintes nao rodam. O toggle
-  # do formulario nao depende dessa fila (handler delegado).
+  # e os scripts dos campos seguintes, que rodam no ready, tem de rodar mesmo
+  # assim. O toggle do formulario nao depende do ready (handler delegado).
   def string_e_caixas(sql_das_opcoes:)
     fields = {
       "Nome social" => Admissions::FormField::STRING

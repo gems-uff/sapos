@@ -331,13 +331,14 @@ dentro de `node_modules/codemirror` passa batido.
 a pasta era descartável.
 
 O jQuery não é dependência JS nesse sentido: vem da gem `jquery-rails`, que
-traz as três séries, e quem escolhe a série é o `//= require jquery` do
-`application.js`. Trocar a série é trocar de biblioteca, não subir gem, e o
-`cocoon` depende da atual: o `cocoon.js` esconde as linhas marcadas para
-remoção em `$(document).on("ready ...")`, evento que o jQuery 3 não dispara.
-Sem ele, a formação ou o pedido de carta que o candidato removeu reaparece
-quando o servidor recusa o envio. Quem acusa são os exemplos de recusa do
-`spec/features/admission_apply_removed_row_spec.rb`.
+traz as três séries, e quem escolhe a série é o `//= require jquery3` do
+`application.js`. Trocar a série é trocar de biblioteca, não subir gem: as gems
+de JavaScript podem chamar o que a série nova tirou. Duas chamam o que o
+jQuery 3 não tem, e cada uma tem um contorno em `app/assets/javascripts/`: o
+`cocoon` (`form_widgets/cocoon_removed_rows.js`) e o active_scaffold
+(`jquery_size.js`). Ao atualizar uma delas, confira se o contorno ainda é
+preciso; o que olhar em cada uma e o spec que a cobra estão na lista
+"Monkey-patches" do `AGENTS.md`.
 
 ## Parte 4 — O que a suíte verde não prova
 
