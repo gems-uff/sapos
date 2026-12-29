@@ -456,6 +456,22 @@ cada uma explica o porquê no próprio cabeçalho:
   formulário da tela confere; aqui as duas rotas só valem para a coluna com
   `inplace_edit` ligado, e o SAPOS não liga nenhuma.
   `spec/requests/scaffold_inline_edit_spec.rb` cobra isso.
+- active_scaffold, envio sem os campos do formulário:
+  `active_scaffold_record_param.rb` (`prepend` em
+  `ActiveScaffold::Actions::Update`, em `update` e `update_save`, e em
+  `ActiveScaffold::Actions::Create`, em `create` e `do_create`). A gem lê
+  `params[:record]` sem conferir se veio; aqui o envio sem o conjunto, ou com
+  texto ou lista no lugar dele, responde 400 sem gravar e deixa um aviso no
+  log, sem os parâmetros. A resposta sai do controller porque a exceção que
+  escapa vira e-mail de erro, mesmo a que o Rails responde com 400. A
+  conferência vem depois da autorização, para que quem não pode alterar o
+  registro receba a recusa, e não o 400. Controller que trata a falta por conta
+  própria põe um conjunto vazio no lugar antes do `super`, como o `do_update`
+  da candidatura. Ao atualizar a gem, confira se a edição ainda grava pelo
+  `update_save` (`attributes`, `no_record_param_update`) e a criação pelo `do_create`
+  (`options[:attributes]`), e se só `update` e `create` os chamam.
+  `spec/requests/scaffold_record_param_spec.rb` percorre os scaffolds e os
+  formulários que as telas oferecem.
 - recordselect, entrada que a gem aceita da URL sem conferir:
   `record_select_url_conditions.rb` (`prepend` em `RecordSelect::Conditions`).
   A gem filtra o seletor por qualquer parâmetro da URL com nome de coluna do
