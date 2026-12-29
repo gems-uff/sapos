@@ -5,7 +5,7 @@
 
 require "rails_helper"
 
-# As consultas do seed que perguntam quem estava ativo numa data
+# As consultas do seed que leem a data do desligamento contra uma data ou um ano
 # (seeds_unallocated_scholarships_spec.rb cobre a das bolsas não alocadas).
 #
 # A matrícula conta como ativa até o último dia do mês do desligamento e como
@@ -90,6 +90,30 @@ RSpec.describe "Consultas do seed que leem a data do desligamento" do
 
       it "não lista a matrícula a partir do dia 1 do mês seguinte (controle)" do
         expect(ativos_em(Date.new(2026, 5, 1))).to eq([])
+      end
+    end
+  end
+
+  # As funções de data desta consulta só existem no MariaDB, e o seed só a
+  # carrega lá.
+  if ActiveRecord::Base.connection.adapter_name == "Mysql2"
+    describe "Alunos ativos em um determinado ano, com o respectivo status" do
+      before(:each) do
+        matricular("Aluna Ativa")
+        @consulta = gravar_consulta_do_seed("Alunos ativos em um determinado ano, com o respectivo status")
+      end
+
+      def situacoes(ano)
+        linhas(@consulta, ano: ano).to_h { |linha| [linha["nome"], linha.values_at("situação", "data de desligamento")] }
+      end
+
+      it "dá a data do desligamento em mês e ano" do
+        expect(situacoes(2026)["Aluna Desligada"]).to eq(["Titulado", "04/2026"])
+      end
+
+      it "dá a matrícula sem desligamento no ano como ativa (controle)" do
+        expect(situacoes(2026)["Aluna Ativa"]).to eq(["Aluno ativo", "N/A"])
+        expect(situacoes(2025)["Aluna Desligada"]).to eq(["Aluno ativo", "N/A"])
       end
     end
   end

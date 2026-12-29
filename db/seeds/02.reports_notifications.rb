@@ -2826,7 +2826,7 @@ unless is_sqlite
               e.enrollment_number as "matrícula",
               l.name as "nível",
               dr.description as "situação",
-              d.date as "data de desligamento"
+              DATE_FORMAT(d.date, '%m/%Y') as "data de desligamento" /* o dia gravado é convenção */
         FROM students s, enrollments e, enrollment_statuses es, levels l,
             dismissals d, dismissal_reasons dr
         WHERE s.id = e.student_id
