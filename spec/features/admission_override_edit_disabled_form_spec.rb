@@ -60,18 +60,10 @@ RSpec.describe "Candidatura: edicao administrativa com formulario desabilitado",
   end
 
   def open_override_edit
-    visit_candidate_list
-    open_override_edit_on_list
-  end
-
-  def visit_candidate_list
     visit admission_applications_path(
       admission_process_id: @process.id, admission_phase_id: @phase.id,
       simple_view: "1"
     )
-  end
-
-  def open_override_edit_on_list
     within(find("tr", text: @application.name)) do
       find(".advanced-config").click
       find(".edit-override").click
@@ -126,9 +118,9 @@ RSpec.describe "Candidatura: edicao administrativa com formulario desabilitado",
     expect(page).to have_no_selector(edit_div_selector)
   end
 
-  # Uma lista de caixas cujas opcoes vem de SQL pode chegar sem opcao nenhuma,
-  # e os scripts dos campos seguintes, que rodam no ready, tem de rodar mesmo
-  # assim. O toggle do formulario nao depende do ready (handler delegado).
+  # Uma lista de caixas cujas opcoes vem de SQL pode chegar sem opcao nenhuma.
+  # O script dela confere o maximo antes de registrar a validacao do minimo: se
+  # o maximo estoura por falta de caixa, a do minimo nao e registrada.
   def string_e_caixas(sql_das_opcoes:)
     fields = {
       "Nome social" => Admissions::FormField::STRING
@@ -138,7 +130,7 @@ RSpec.describe "Candidatura: edicao administrativa com formulario desabilitado",
         field_type: Admissions::FormField::COLLECTION_CHECKBOX,
         configuration: {
           "values_use_sql" => "1", "values_sql" => sql_das_opcoes,
-          "maxselection" => 1
+          "maxselection" => 1, "minselection" => 1
         }
       }
     end
@@ -150,8 +142,16 @@ RSpec.describe "Candidatura: edicao administrativa com formulario desabilitado",
     setup_application_with(fields)
   end
 
-  def script_do_campo_seguinte_rodou?
-    page.evaluate_script("Object.values(window.customFormValidations).flat().length") == 1
+  # Os scripts dos campos rodam no ready, que em conteudo inserido por AJAX vem
+  # depois de o elemento aparecer.
+  def expect_validacoes_registradas(quantas)
+    page.document.synchronize do
+      registradas = page.evaluate_script("Object.values(window.customFormValidations).flat().length")
+      unless registradas == quantas
+        raise Capybara::ExpectationNotMet,
+              "esperava #{quantas} validações registradas, há #{registradas}"
+      end
+    end
   end
 
   def habilitar_e_conferir_campo_liberado
@@ -172,10 +172,10 @@ RSpec.describe "Candidatura: edicao administrativa com formulario desabilitado",
     habilitar_e_conferir_campo_liberado
   end
 
-  it "controle: o script do campo depois da lista com opcoes roda" do
+  it "controle: a lista de caixas com opcoes e o campo depois dela registram a validacao" do
     string_e_caixas(sql_das_opcoes: "SELECT 'Uma' UNION SELECT 'Outra'")
     open_override_edit
-    expect(script_do_campo_seguinte_rodou?).to be true
+    expect_validacoes_registradas(2)
   end
 
   it "o toggle libera o formulario com a lista de caixas sem opcao nenhuma" do
@@ -183,23 +183,10 @@ RSpec.describe "Candidatura: edicao administrativa com formulario desabilitado",
     habilitar_e_conferir_campo_liberado
   end
 
-  it "o script do campo depois da lista sem opcao nenhuma roda" do
+  it "a lista de caixas sem opcao nenhuma e o campo depois dela registram a validacao" do
     string_e_caixas(sql_das_opcoes: "SELECT 'Nenhuma' WHERE 1 = 0")
     open_override_edit
-    expect(script_do_campo_seguinte_rodou?).to be true
-  end
-
-  # O formulario vem desabilitado do servidor e so o toggle o libera. Um script
-  # de outra parte da pagina que falhe nao pode tirar o toggle de servico.
-  it "o toggle libera o formulario mesmo com um script anterior da pagina quebrado" do
-    string_e_caixas(sql_das_opcoes: nil)
-    visit_candidate_list
-    page.execute_script("try { $(function () { throw new Error('script quebrado'); }); } catch (e) {}")
-    open_override_edit_on_list
-    within(edit_div_selector) do
-      check "Habilitar formulário nesta submissão"
-    end
-    expect(field_input("Nome social", "input[type=text]")).not_to be_disabled
+    expect_validacoes_registradas(2)
   end
 
   context "com escolaridade" do

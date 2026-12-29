@@ -190,7 +190,8 @@ RSpec.describe "Admission apply: linha removida no envio", type: :feature, js: t
   # O servidor recusa o envio por outro motivo (o processo exige uma carta, e
   # o pedido em branco que a tela oferece nao tem campo required: so o
   # servidor o confere). A linha removida volta na pagina marcada como
-  # removida (.destroyed), e o cocoon a esconde ao carregar.
+  # removida (.destroyed), e o form_widgets/cocoon_removed_rows.js a esconde
+  # ao carregar.
   context "com uma formação removida e o envio recusado no servidor por outro campo" do
     before(:each) do
       letter_template = FactoryBot.create(
