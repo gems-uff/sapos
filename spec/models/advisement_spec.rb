@@ -53,21 +53,6 @@ RSpec.describe Advisement, type: :model do
     it { should belong_to(:enrollment).required(true) }
     it { should validate_uniqueness_of(:professor).scoped_to(:enrollment_id).with_message(:advisement_professor_uniqueness) }
 
-    describe "main_advisor" do
-      context "should be valid when" do
-        it "have other advisor" do
-          allow(advisement).to receive(:enrollment_has_advisors).and_return(true)
-          advisement.main_advisor = nil
-          expect(advisement).to have(0).errors_on :main_advisor
-        end
-        it "does not have other advisor and main_advisor is true" do
-          allow(advisement).to receive(:enrollment_has_advisors).and_return(false)
-          advisement.main_advisor = true
-          expect(advisement).to have(0).errors_on :main_advisor
-        end
-      end
-    end
-
     describe "enrollment_has_main_advisor" do
       it "should have error when no advisor is main advisor" do
         @destroy_later << level = FactoryBot.create(:level)
@@ -441,24 +426,6 @@ RSpec.describe Advisement, type: :model do
           @destroy_later << FactoryBot.create(:advisement_authorization, professor: professor1, level: level)
           @destroy_later << advisement = FactoryBot.create(:advisement, professor: professor1, enrollment: enrollment, main_advisor: true)
           expect(advisement.co_advisor).to be_falsey
-        end
-      end
-    end
-    describe "enrollment_has_advisors" do
-      context "should return true when " do
-        it "the enrollment have one advisement" do
-          @destroy_later << level = FactoryBot.create(:level)
-          @destroy_later << professor1 = FactoryBot.create(:professor)
-          @destroy_later << enrollment = FactoryBot.create(:enrollment, level: level)
-          @destroy_later << FactoryBot.create(:advisement_authorization, professor: professor1, level: level)
-          @destroy_later << advisement = FactoryBot.create(:advisement, professor: professor1, enrollment: enrollment, main_advisor: true)
-          expect(advisement.enrollment_has_advisors).to be_truthy
-        end
-      end
-      context "should return false when " do
-        it "the enrollment does not have any advisements" do
-          @destroy_later << advisement.enrollment = FactoryBot.create(:enrollment)
-          expect(advisement.enrollment_has_advisors).to be_falsey
         end
       end
     end

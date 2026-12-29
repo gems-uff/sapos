@@ -78,13 +78,6 @@ class Advisement < ApplicationRecord
     enrollment.student.name
   end
 
-  def enrollment_has_advisors
-    return false if enrollment.blank?
-    enrollment_advisements = Advisement.where(enrollment_id: enrollment.id)
-    return false if enrollment_advisements.empty?
-    !enrollment_advisements.where(main_advisor: true).empty?
-  end
-
   def enrollment_has_main_advisor
     return if enrollment.blank?
     advisements = enrollment_advisements
