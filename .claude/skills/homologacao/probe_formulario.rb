@@ -47,7 +47,12 @@ wait = Selenium::WebDriver::Wait.new(timeout: 90)
 # Le todo input visivel do formulario. `formato` e uma CLASSE, nunca o valor.
 def campos_da_pagina(driver)
   driver.execute_script(<<~JS)
-    var form = document.querySelector('form.as_form') || document.body;
+    // So a classe, sem a tag: a edicao fechada poe o conteudo num div.as_form,
+    // sem <form>. Sem .as_form (pagina de erro, redirect) nao ha o que medir:
+    // ler a pagina inteira contaria o seletor de papel do cabecalho como campo
+    // da candidatura.
+    var form = document.querySelector('.as_form');
+    if (!form) return [];
     // Campo composto (cidade/estado/pais, rua/numero) e UM campo com varios
     // inputs, e so um deles leva required por desenho. Comparar input a input
     // acusaria os outros dois como defeito. O grupo e o <li>.
@@ -119,7 +124,7 @@ def diagnostico_pagina(driver)
     var texto = (document.body.innerText || '');
     return {
       url: location.pathname + location.search,
-      tem_form_as: !!document.querySelector('form.as_form'),
+      tem_form_as: !!document.querySelector('.as_form'),
       titulo: h ? h.textContent.trim().slice(0, 80) : null,
       erro: err && err.offsetParent !== null ? err.innerText.trim().slice(0, 120) : null,
       // O parcial devolve esta string, sem i18n, quando override_authorized? e
@@ -167,8 +172,10 @@ begin
       relatorio[:sem_formulario][id] = diag
       motivo = if diag["acesso_invalido"]
         "acesso invalido -- staff_can_edit desligado no processo (desenho)"
+      elsif diag["tem_form_as"]
+        "formulario sem campo editavel, erro=#{diag['erro'].inspect}"
       else
-        "form_as=#{diag['tem_form_as']} erro=#{diag['erro'].inspect}"
+        "sem formulario -- a pagina e #{diag['url']}, erro=#{diag['erro'].inspect}"
       end
       puts "  #{id}: sem campos -- #{motivo}"
       next
