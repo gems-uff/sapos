@@ -205,16 +205,14 @@ class Enrollment < ApplicationRecord
   end
 
   def verify_research_area_with_advisors
-    return if advisements.blank?
     return if research_area.blank?
 
-    research_areas = []
-    advisements.each do |advisement|
-      next if advisement.professor.research_areas.blank?
-      research_areas += advisement.professor.research_areas
-    end
+    # A linha do subform pode ter vindo sem orientador: a falta dele quem acusa
+    # é o Advisement, e aqui só contam os que vieram.
+    advisors = advisements.filter_map(&:professor)
+    return if advisors.empty?
+    return if advisors.any? { |advisor| advisor.research_areas.include?(research_area) }
 
-    return if research_areas.include? research_area
     errors.add(:research_area, :research_area_different_from_professors)
   end
 

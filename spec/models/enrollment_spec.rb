@@ -230,12 +230,23 @@ RSpec.describe Enrollment, type: :model do
         it "there is no advisor" do
           expect(enrollment).to have(0).errors_on :research_area
         end
+
+        it "the only advisement has no professor yet" do
+          enrollment.advisements.build(main_advisor: true)
+          expect(enrollment).to have(0).errors_on :research_area
+        end
       end
       context "should not be valid when" do
         it "is not the same area as the advisor" do
           another_research_area = FactoryBot.build(:research_area)
           professor = FactoryBot.build(:professor, research_areas: [another_research_area])
           enrollment.advisements.build(professor: professor)
+          expect(enrollment).to have_error(:research_area_different_from_professors).on(:research_area)
+        end
+
+        it "is not the same area as the advisor and another advisement has no professor" do
+          enrollment.advisements.build(professor: FactoryBot.build(:professor))
+          enrollment.advisements.build(main_advisor: true)
           expect(enrollment).to have_error(:research_area_different_from_professors).on(:research_area)
         end
       end
