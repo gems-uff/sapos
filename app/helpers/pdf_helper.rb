@@ -333,8 +333,8 @@ module PdfHelper
       pdf.font_families.update("FreeSerif" => {
         normal: freefont_directory + "FreeSerif.ttf",
         bold: freefont_directory + "FreeSerifBold.ttf",
-        italic: freefont_directory + "FreeSerifOblique.ttf",
-        bold_italic: freefont_directory + "FreeSerifBoldOblique.ttf"
+        italic: freefont_directory + "FreeSerifItalic.ttf",
+        bold_italic: freefont_directory + "FreeSerifBoldItalic.ttf"
       })
 
       pdf.font_families.update("DejaVuSans" => {

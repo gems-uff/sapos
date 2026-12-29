@@ -277,6 +277,24 @@ RSpec.describe PdfHelper, type: :helper do
     end
   end
 
+  describe "the font families of a document" do
+    # Prawn only opens a font file when a character needs it, so a wrong name
+    # breaks just the document that gets there. The name is compared with the
+    # directory listing because macOS would accept a wrong case.
+    it "should only point to files that exist" do
+      families = nil
+      helper.new_document("fonts.pdf", "Fontes", pdf_config: ReportConfiguration.new(signature_type: :no_signature)) do |pdf|
+        families = pdf.font_families.slice(*pdf.fallback_fonts)
+      end
+
+      expect(families).to include("NotoSansMath", "FreeSans", "FreeMono", "FreeSerif", "DejaVuSans")
+      missing = families.flat_map { |_, styles| styles.values }.reject do |path|
+        Dir.children(File.dirname(path)).include?(File.basename(path))
+      end
+      expect(missing).to be_empty
+    end
+  end
+
   describe "the watermark of a document" do
     # The watermark had no coverage and its placement was a pair of fixed
     # coordinates, so nothing noticed that the ink sat below and to the left of
