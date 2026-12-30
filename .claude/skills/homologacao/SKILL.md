@@ -422,8 +422,15 @@ a sonda não toca:
 /rota record_campo__subform_1234567    # issue #NNN; o id numérico é ignorado
 ```
 
-1. Rode **uma vez** no lado "antes", sem lista, e conte no log do servidor os 500
-   do intervalo dela. No JSON, os campos da rota com `dropdown_itens: 0` são os
+Uma linha por campo basta: ela vale no `new`, no `Adicionar` e no `Buscar`, onde
+o mesmo campo sai como `search_campo`. Na rota que tem linha, a sonda desliga
+também o foco automático do active_scaffold, que ao abrir o formulário já
+consultaria o primeiro campo.
+
+1. Rode **uma vez** no lado "antes", com a lista da rodada passada (o
+   `campos_pulados_<ROTULO>.txt` dela) menos as linhas de issue fechada, ou sem
+   lista se não houver rodada passada. Conte no log do servidor os 500 do
+   intervalo dela. No JSON, os campos da rota com `dropdown_itens: 0` são os
    candidatos a cada 500.
 2. Ponha na lista os que respondem 500 por defeito já conhecido, com a issue em
    comentário. 500 sem issue é achado: investigue-o antes de o pular.

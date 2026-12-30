@@ -33,10 +33,10 @@
 #
 #     <rota> <campo>   # comentario
 #
-#   <campo> e o "name" que o JSON desta sonda traz. O id numerico de subform pode
-#   ficar como veio: ele e neutralizado nos dois lados da comparacao. A linha
-#   vale para os tres containers da rota. O campo pulado sai no JSON com "pulado"
-#   e a linha que o pulou, e a lista vai para campos_pulados_<ROTULO>.txt.
+#   <campo> e o "name" que o JSON desta sonda traz, de qualquer dos tres
+#   containers: a linha vale nos tres (ver chave_do_campo). O campo pulado sai no
+#   JSON com "pulado" e a linha que o pulou, e a lista vai para
+#   campos_pulados_<ROTULO>.txt.
 $stdout.sync = true
 require_relative "explore_common"
 
@@ -45,26 +45,31 @@ ROTAS = File.readlines(File.join(__dir__, "routes_html.txt"), chomp: true)
   .map(&:strip).reject { |r| r.empty? || r.start_with?("#") || r == "/" || r.include?("?") || r.start_with?("/users/") }
   .then { |rs| ENV["ROTAS"] ? ENV["ROTAS"].split(",") : rs }
 
-def sem_ids(nome)
-  nome.to_s.gsub(/\d+/, "N")
+# O mesmo campo tem um id no formulario (record_enrollment_), outro no "Buscar"
+# (search_enrollment) e, antes de se inicializar, so o name (record[enrollment]);
+# os tres dao "enrollment". O id numerico de subform vira N.
+def chave_do_campo(nome)
+  nome.to_s.tr("[]", "_").gsub(/\d+/, "N").sub(/\A(record|search)_/, "").sub(/_+\z/, "")
 end
 
-# {[rota, campo sem ids] => linha da lista}. Lista errada para aqui, antes do
+# {[rota, chave do campo] => linha da lista}. Lista errada para aqui, antes do
 # navegador: campo que se achava pulado e nao foi manda e-mail de excecao.
 def ler_pulados(texto)
   texto.lines.map(&:strip).reject { |l| l.empty? || l.start_with?("#") }.to_h do |linha|
     rota, campo, sobra = linha.sub(/\s#.*/, "").split
     abort "CAMPOS_PULADOS: linha fora do formato '<rota> <campo>': #{linha}" if campo.nil? || sobra
-    [[rota, sem_ids(campo)], linha]
+    [[rota, chave_do_campo(campo)], linha]
   end
 end
 
+COPIA_DA_LISTA = File.join(OUT, "campos_pulados_#{ROTULO}.txt")
 PULADOS = if ENV["CAMPOS_PULADOS"].to_s.empty?
+  FileUtils.rm_f(COPIA_DA_LISTA) # a de uma execucao anterior diria que esta pulou campo
   {}
 else
   abort "CAMPOS_PULADOS: arquivo nao encontrado: #{ENV["CAMPOS_PULADOS"]}" unless File.file?(ENV["CAMPOS_PULADOS"])
   lista = File.read(ENV["CAMPOS_PULADOS"])
-  ler_pulados(lista).tap { File.write(File.join(OUT, "campos_pulados_#{ROTULO}.txt"), lista) }
+  ler_pulados(lista).tap { File.write(COPIA_DA_LISTA, lista) }
 end
 usadas = []
 
@@ -88,7 +93,8 @@ def listar_campos(driver, container_css)
     raiz.querySelectorAll('input.recordselect').forEach(e => {
       if (!vis(e)) return;
       const id = 'p' + (k++); e.setAttribute('data-probe', id);
-      out.push({probe: id, tipo: 'rs', name: e.name || e.id,
+      // O id, e nao o name: o record_select passa o name para o hidden ao se inicializar.
+      out.push({probe: id, tipo: 'rs', name: e.id || e.name,
                 multi: !!e.closest('.record-select-list, .record-select-multiple') ||
                        !!(e.parentElement && e.parentElement.querySelector('ul.record-select-list')),
                 bind_auto: !e.hasAttribute('data-rs-type')});
@@ -193,13 +199,20 @@ def medir_container(driver, curto, css, rota, usadas)
   campos = listar_campos(driver, css)
   return nil if campos.nil?
   campos.map do |c|
-    if (linha = PULADOS[[rota, sem_ids(c["name"])]])
+    if (linha = PULADOS[[rota, chave_do_campo(c["name"])]])
       usadas << linha
       next c.reject { |k, _| k == "probe" }.merge("pulado" => true, "linha_da_lista" => linha)
     end
     medida = c["tipo"] == "rs" ? medir_rs(driver, curto, c) : medir_data(driver, c)
     c.reject { |k, _| k == "probe" }.merge(medida)
   end
+end
+
+# Ao abrir "Adicionar" ou "Buscar", o active_scaffold foca o primeiro campo, e o
+# record_select focado ja faz a busca (vazia) e abre a lista. Na rota com campo a
+# pular isso o consultaria, e a lista aberta seria contada na medida do seguinte.
+def tirar_foco_automatico(driver)
+  driver.execute_script("ActiveScaffold.focus_first_element_of_form = function() {};")
 end
 
 def clicar_acao(driver, texto)
@@ -218,6 +231,7 @@ begin
 
   ROTAS.each do |rota|
     linha = {}
+    tem_pulado = PULADOS.any? { |(r, _), _| r == rota }
     # --- new, pagina inteira ---
     driver.navigate.to("#{BASE}#{rota}/new")
     settle(driver, wait)
@@ -234,6 +248,7 @@ begin
     driver.navigate.to("#{BASE}#{rota}")
     settle(driver, wait)
     if driver.find_elements(css: ".active-scaffold").any?
+      tirar_foco_automatico(driver) if tem_pulado
       if clicar_acao(driver, "Adicionar")
         sleep 1.5
         settle(driver, wait)
@@ -242,6 +257,7 @@ begin
       end
       driver.navigate.to("#{BASE}#{rota}")
       settle(driver, wait)
+      tirar_foco_automatico(driver) if tem_pulado
       if clicar_acao(driver, "Buscar")
         sleep 1.5
         settle(driver, wait)
