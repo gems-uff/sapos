@@ -61,11 +61,10 @@ RSpec.describe "Conjunto record dos formularios de scaffold", type: :request do
     NAO_ATENDE = ["negado", "negado (active_scaffold)", "ação desabilitada"].freeze
 
     # O que o conjunto de dados não tem, e sem o que a edição não teria alvo: a
-    # variável, a condição e o formulário de consolidação, que é do mesmo modelo
-    # dos outros formulários, mas só ele abre na tela de consolidação.
+    # variável e o formulário de consolidação, que é do mesmo modelo dos outros
+    # formulários, mas só ele abre na tela de consolidação.
     before(:each) do
       FactoryBot.create(:custom_variable, variable: CustomVariable::VARIABLES.keys.first)
-      FactoryBot.create(:form_condition)
       @consolidacao = FactoryBot.create(:form_template, template_type: Admissions::FormTemplate::CONSOLIDATION_FORM)
       @usuario = vestir_perfil(perfil("administrador"))
     end
@@ -114,9 +113,6 @@ RSpec.describe "Conjunto record dos formularios de scaffold", type: :request do
     # conjunto; no modo "Nenhuma" vai só o `record` em branco, e a resposta é o
     # 400.
     MONTADO_POR_JAVASCRIPT = ["admissions/form_conditions#new", "admissions/form_conditions#edit"].freeze
-
-    # O conjunto de dados não tem condição, e sem ela a edição não abriria.
-    before(:each) { FactoryBot.create(:form_condition) }
 
     # Os campos que o navegador manda sempre: fora o desabilitado, o que só vai
     # marcado e o que só vai com arquivo escolhido.
@@ -177,6 +173,18 @@ RSpec.describe "Conjunto record dos formularios de scaffold", type: :request do
 
       expect(response).to have_http_status(:found)
       expect(@pais.reload.name).to eq("Nome Novo")
+    end
+
+    it "nao e cobrado da criacao que recebe os campos de outro lugar" do
+      controlador(:do_create) do |tela|
+        # O dublê toma o lugar do do_create, que aqui se chama pelo módulo.
+        ActiveScaffold::Actions::Create.instance_method(:do_create)
+          .bind_call(tela, attributes: { name: "Pais Novo" }.with_indifferent_access)
+      end
+      post "/countries"
+
+      expect(response).to have_http_status(:found)
+      expect(Country.where(name: "Pais Novo")).to exist
     end
 
     it "nao e cobrado da edicao que recebe os campos de outro lugar" do
