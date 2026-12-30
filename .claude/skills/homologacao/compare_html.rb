@@ -75,6 +75,7 @@ only_after  = after.keys - before.keys
 status_diff = []
 signal_diff = []
 text_diff   = []
+imagens     = []
 
 before.each do |route, x|
   y = after[route] or next
@@ -88,6 +89,8 @@ before.each do |route, x|
                     "failed #{x["failed_requests"]}->#{y["failed_requests"]}"]
   end
   text_diff << [route, x, y] if x["sha"] != y["sha"]
+  pendentes = [x, y].map { |r| r["imagens_pendentes"].to_i }
+  imagens << [route, *pendentes] if pendentes.any?(&:positive?)
 end
 
 puts "rotas comparadas: #{(before.keys & after.keys).size}"
@@ -99,6 +102,11 @@ status_diff.each { |r, s1, s2| puts "   #{r}: #{s1} -> #{s2}" }
 
 puts "\nsinais de console/rede diferentes: #{signal_diff.size}"
 signal_diff.each { |r, s| puts "   #{r}: #{s}" }
+
+unless imagens.empty?
+  puts "\nIMAGEM PENDENTE na foto: #{imagens.size} (diferenca de pixel nestas pode ser da carga)"
+  imagens.each { |r, a, d| puts "   #{r}: antes #{a}, depois #{d}" }
+end
 
 puts "\ntexto diferente: #{text_diff.size}"
 text_diff.each do |route, x, y|

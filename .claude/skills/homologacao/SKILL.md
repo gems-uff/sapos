@@ -208,6 +208,25 @@ gravado no usuário (`actual_role`) e **atravessa execuções**: uma captura sem
 aluno, sem erro nenhum. O script grava o papel usado em `papel.txt` dentro do
 diretório de saída e avisa quando herdou — confira esse arquivo antes de comparar.
 
+### Recapturando uma rota
+
+Rota que saiu com `IMAGEM PENDENTE` ou `ERRO` se refaz na pasta da própria
+captura, com `--recapturar` e uma lista só com ela:
+
+```bash
+echo /rota > $LADO/recaptura.txt     # uma rota por linha
+bundle exec ruby $S/capture_html.rb $LADO/html $LADO/recaptura.txt --role=<papel da captura> --recapturar
+```
+
+Só as rotas da lista mudam: a entrada no `results.json`, o texto e a foto. O
+script exige a rota já capturada e o mesmo papel e navegador. O que ele não
+percebe é a versão: **recapture o "antes" antes do deploy**.
+
+Sem a opção, a execução aborta, sem escrever, quando a pasta tem captura com
+rotas fora da lista. O `capture_binary.rb` não tem nem a opção nem a trava: cada
+execução regrava o `results_binary.json` só com as rotas da lista, então nele
+rode sempre a lista inteira.
+
 ### Capturando por navegador
 
 O default aqui é o **Chrome**, ao contrário da suíte: é o único que expõe
@@ -254,8 +273,8 @@ Duas regras:
   Antes da foto, e da leitura de texto, rede e console, a captura espera os
   `ready` da página e as imagens, estas com teto por página. Rota que estoura o
   teto sai com `imagens_pendentes` maior que zero no `results.json` e no aviso
-  `IMAGEM PENDENTE`, ao fim da captura: recapture-a antes de ler diferença de
-  pixel nela.
+  `IMAGEM PENDENTE`, ao fim da captura e na comparação: recapture-a (ver
+  "Recapturando uma rota") antes de ler diferença de pixel nela.
 - **PDF** — rasterizado em PNG por página. Comparar bytes não funciona: PDF
   embute data de criação, então o mesmo relatório gerado duas vezes já tem hash
   diferente.
@@ -965,8 +984,9 @@ Antes de investigar uma rota que divergiu sozinha, procure o marcador
 - `/notifications/:id` — o editor do corpo (CodeMirror) ora rende uma linha em
   branco antes da primeira, ora não: uma linha de texto a mais ou a menos.
 
-Diferença só nessas faixas se confirma com o A/A do lado "depois": recapture a
-rota algumas vezes no mesmo deploy e veja os dois estados aparecerem.
+Diferença só nessas faixas se confirma com o A/A do lado "depois": capture a
+rota algumas vezes no mesmo deploy, cada vez numa pasta nova, e veja os dois
+estados aparecerem.
 
 ### Não confunda template oculto com erro na tela
 
