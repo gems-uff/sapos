@@ -72,16 +72,18 @@ module EnrollmentSearchConcern
       end
     end
 
+    # O dia é o de Brasília: Time.current iria ao banco em UTC, onde a noite do
+    # último dia do mês já é o mês seguinte.
     def custom_condition_for_scholarship_durations_active_column(
       column, value, like_pattern
     )
       query_active_scholarships = "
         select enrollment_id
         from scholarship_durations
-        where DATE(scholarship_durations.end_date) >= DATE(?)
+        where scholarship_durations.end_date >= ?
         AND (
           scholarship_durations.cancel_date is NULL
-          OR DATE(scholarship_durations.cancel_date) >= DATE(?)
+          OR scholarship_durations.cancel_date >= ?
         )
       "
       case value
@@ -92,7 +94,7 @@ module EnrollmentSearchConcern
       else
         return nil
       end
-      [sql, Time.current, Time.current]
+      [sql, Date.current, Date.current]
     end
 
     def custom_condition_for_has_advisor_column(column, value, like_pattern)

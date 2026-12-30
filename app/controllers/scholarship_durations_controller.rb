@@ -126,17 +126,19 @@ class ScholarshipDurationsController < ApplicationController
     end
   end
 
+  # O dia é o de Brasília: Time.current iria ao banco em UTC, onde a noite do
+  # último dia do mês já é o mês seguinte.
   def self.condition_for_active_column(column, value, like_pattern)
     unless value.blank?
       query_active_scholarships = "
-        DATE(scholarship_durations.end_date) >= DATE(?) AND (
+        scholarship_durations.end_date >= ? AND (
           scholarship_durations.cancel_date is NULL OR
-          DATE(scholarship_durations.cancel_date) >= DATE(?)
+          scholarship_durations.cancel_date >= ?
         )
       "
       query_inactive_scholarships = "
-        DATE(scholarship_durations.end_date) < DATE(?) OR
-        DATE(scholarship_durations.cancel_date) < DATE(?)
+        scholarship_durations.end_date < ? OR
+        scholarship_durations.cancel_date < ?
       "
       case value
       when "active" then
@@ -147,7 +149,7 @@ class ScholarshipDurationsController < ApplicationController
         return nil
       end
 
-      [sql, Time.current, Time.current]
+      [sql, Date.current, Date.current]
     end
   end
 
