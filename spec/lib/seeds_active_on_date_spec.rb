@@ -115,7 +115,7 @@ RSpec.describe "Consultas do seed que leem a data da admissão ou a do desligame
     end
   end
 
-  # As funções de data desta consulta só existem no MariaDB, e o seed só a
+  # As funções de data destas consultas só existem no MariaDB, e o seed só as
   # carrega lá.
   if ActiveRecord::Base.connection.adapter_name == "Mysql2"
     describe "Alunos ativos em um determinado ano, com o respectivo status" do
@@ -135,6 +135,59 @@ RSpec.describe "Consultas do seed que leem a data da admissão ou a do desligame
       it "dá a matrícula sem desligamento no ano como ativa (controle)" do
         expect(situacoes(2026)["Aluna Ativa"]).to eq(["Aluno ativo", "N/A"])
         expect(situacoes(2025)["Aluna Desligada"]).to eq(["Aluno ativo", "N/A"])
+      end
+    end
+
+    describe "Alunos estrangeiros ativos em determinado ano" do
+      before(:each) do
+        @nascimento = FactoryBot.create(:state, country: FactoryBot.create(:country, name: "Uruguai"))
+        @consulta = gravar_consulta_do_seed("Alunos estrangeiros ativos em determinado ano")
+      end
+
+      def estrangeira(nome, admissao: Date.new(2024, 3, 1), desligamento: nil, nascimento: @nascimento)
+        aluna = FactoryBot.create(:student, name: nome, birth_state: nascimento)
+        matricula = FactoryBot.create(:enrollment, level: @nivel, enrollment_status: @regular, student: aluna,
+          enrollment_number: "M-#{nome}", admission_date: admissao)
+        FactoryBot.create(:dismissal, enrollment: matricula, date: desligamento) if desligamento
+      end
+
+      def ativas_em(ano)
+        linhas(@consulta, ano: ano).pluck("NOME")
+      end
+
+      it "conta quem foi desligado no próprio ano, em qualquer mês" do
+        estrangeira("Sai em janeiro", desligamento: Date.new(2026, 1, 1))
+        estrangeira("Sai em junho", desligamento: Date.new(2026, 6, 1))
+        estrangeira("Sai em dezembro", desligamento: Date.new(2026, 12, 1))
+
+        expect(ativas_em(2026)).to contain_exactly("Sai em janeiro", "Sai em junho", "Sai em dezembro")
+      end
+
+      it "não conta quem foi desligado antes do ano (controle)" do
+        estrangeira("Saiu em dezembro anterior", desligamento: Date.new(2025, 12, 1))
+
+        expect(ativas_em(2026)).to eq([])
+      end
+
+      it "conta quem sai depois do ano ou não foi desligado (controle)" do
+        estrangeira("Sai em janeiro seguinte", desligamento: Date.new(2027, 1, 1))
+        estrangeira("Sem desligamento")
+
+        expect(ativas_em(2026)).to contain_exactly("Sai em janeiro seguinte", "Sem desligamento")
+      end
+
+      it "conta quem entrou até dezembro do ano, e não quem entrou depois (controle)" do
+        estrangeira("Entra em dezembro", admissao: Date.new(2026, 12, 1))
+        estrangeira("Entra em janeiro seguinte", admissao: Date.new(2027, 1, 1))
+
+        expect(ativas_em(2026)).to eq(["Entra em dezembro"])
+      end
+
+      it "não conta quem nasceu no Brasil (controle)" do
+        brasil = FactoryBot.create(:state, country: FactoryBot.create(:country, name: "Brasil"))
+        estrangeira("Brasileira", nascimento: brasil)
+
+        expect(ativas_em(2026)).to eq([])
       end
     end
   end

@@ -2799,7 +2799,7 @@ unless is_sqlite
 
         /* Aluno estava ativo num determinado ano */
         /* Não foi desligado antes desse ano */
-        AND e.id NOT IN (SELECT enrollment_id FROM dismissals WHERE YEAR(date) <= :ano)
+        AND e.id NOT IN (SELECT enrollment_id FROM dismissals WHERE YEAR(date) < :ano)
         /* Não se matriculou após esse ano */
         AND NOT (YEAR(e.admission_date) > :ano)
 
