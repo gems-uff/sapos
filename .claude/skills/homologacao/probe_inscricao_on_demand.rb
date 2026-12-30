@@ -27,8 +27,8 @@
 #
 # Com --confirmar: submete UMA linha on-demand e confere se a inscricao gravou,
 # conferindo pela lista de turmas do semestre, nao pela ausencia de erro na tela
-# (o active_scaffold deixa um painel "Internal Error" OCULTO no DOM). Depois
-# apaga o que criou.
+# (o active_scaffold deixa um painel de erro OCULTO no DOM). Depois apaga o que
+# criou.
 #
 # LIMPEZA, e ela e PARCIAL de proposito. A submissao cria turma (CourseClass) e
 # pedido de inscricao (EnrollmentRequest). A turma a sonda apaga -- como o

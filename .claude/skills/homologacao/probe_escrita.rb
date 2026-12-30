@@ -76,7 +76,7 @@ wait = Selenium::WebDriver::Wait.new(timeout: 90)
 relatorio = {}
 
 def erro_visivel(driver)
-  # O active_scaffold deixa no DOM, oculto, um painel "Internal Error". Ler o
+  # O active_scaffold deixa no DOM, oculto, um painel com o erro generico. Ler o
   # innerText sem checar visibilidade faz QUALQUER pagina parecer quebrada.
   driver.execute_script(<<~JS)
     var e = document.querySelector('.errorExplanation, .error-message');

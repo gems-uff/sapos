@@ -942,7 +942,7 @@ captura consiga exercitar tanto a inscrição quanto o período de ajustes.
   código guardado por essa condição não é exercitado daqui, e sonda montada sobre
   ela mede o caminho errado.
 - **Confirme pela lista, nunca pela ausência de erro na tela** — ver o 500 abaixo,
-  que grava o registro e mostra "Internal Error" ao mesmo tempo.
+  que grava o registro e mostra o painel de erro ao mesmo tempo.
 
 ## Ruído conhecido, que não é regressão
 
@@ -998,10 +998,12 @@ estados aparecerem.
 ### Não confunda template oculto com erro na tela
 
 O active_scaffold deixa no DOM, **oculto**, um painel
-`.error-message.message.server-error` com o texto "Internal Error". Ler o
-`innerText` dele sem checar visibilidade faz **qualquer** página parecer
-quebrada: um "salvar devolve 500" pode ser esse painel invisível, com o registro
-gravando e o servidor respondendo 302.
+`.error-message.message.server-error` com a mensagem genérica de erro.
+Reconheça-o pela classe e pela visibilidade, nunca pelo texto: ele vem do
+`pt-BR.yml` ou, sem a chave lá, do inglês da gem, e pode diferir entre as duas
+versões que a sonda compara. Ler o `innerText` dele sem checar visibilidade faz
+**qualquer** página parecer quebrada: um "salvar devolve 500" pode ser esse
+painel invisível, com o registro gravando e o servidor respondendo 302.
 
 Ao sondar erro por Selenium, exija visibilidade:
 
