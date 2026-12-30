@@ -148,7 +148,7 @@ routes.each_with_index do |route, i|
   }
   saida.gravar(results)
   puts format("[%2d/%2d] %-50s %s %-5s %7d bytes  %s",
-              i + 1, routes.size, route, res.code, ext, body.bytesize,
+              i + 1, routes.size, route, caiu_no_login?(route, uri) ? "LOGIN" : res.code, ext, body.bytesize,
               pages.positive? ? "#{pages} artefatos" : "")
 end
 

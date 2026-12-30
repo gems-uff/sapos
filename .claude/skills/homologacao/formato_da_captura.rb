@@ -16,15 +16,17 @@
 
 require "fileutils"
 require "json"
+require "pathname"
 require "time"
 
 CAPTURA_JSON = "captura.json"
 VERSAO_TXT = "versao.txt"
 
 # A versao do cabecalho, que ja aparece antes da autenticacao. Nil se a pagina
-# aberta nao a mostra.
+# aberta nao a mostra: sem versao, o cabecalho sai "Versao | Creditos", e o "|"
+# nao e versao.
 def versao_no_ar(driver)
-  versao = driver.execute_script("return document.body ? document.body.innerText : ''").to_s[/Vers[aã]o\s+(\S+)/, 1]
+  versao = driver.execute_script("return document.body ? document.body.innerText : ''").to_s[/Vers[aã]o\s+([^\s|]+)/, 1]
   warn "AVISO: versao nao encontrada na tela de login; o comparador nao podera conferi-la." if versao.nil?
   versao
 end
@@ -71,15 +73,16 @@ class SaidaDaCaptura
     # O CREAT|EXCL decide entre duas execucoes que viram a pasta vazia ao mesmo
     # tempo: so uma cria o captura.json.
     def reservar
-      recusar if File.exist?(@dir) && !File.directory?(@dir)
-      @criada = !File.exist?(@dir)
+      # Da mais funda para a de cima, na ordem em que devolver as apaga.
+      @criadas = Pathname(@dir).ascend.take_while { |pasta| !pasta.exist? }
       FileUtils.mkdir_p(@dir)
       recusar if Dir.children(@dir).any?
       File.open(File.join(@dir, CAPTURA_JSON), File::WRONLY | File::CREAT | File::EXCL) do |f|
         f.write(JSON.pretty_generate(@captura))
       end
-    rescue Errno::EEXIST
-      recusar
+    rescue Errno::EEXIST, Errno::ENOTDIR
+      recusar if File.directory?(@dir)
+      abort "#{@dir} nao pode ser a pasta de saida: ha um arquivo ou um link quebrado no caminho. Use outra pasta."
     rescue SystemCallError => e
       abort "Nao consegui criar a captura em #{@dir}: #{e.message}"
     end
@@ -92,9 +95,9 @@ class SaidaDaCaptura
 
     def devolver
       File.delete(File.join(@dir, CAPTURA_JSON))
-      Dir.rmdir(@dir) if @criada
+      @criadas.each { |pasta| Dir.rmdir(pasta) }
     rescue SystemCallError
-      nil # outra execucao ja ocupou a pasta
+      nil # a pasta deixou de estar vazia: outra execucao a ocupou
     end
 
     def gravar_json(nome, dados)
