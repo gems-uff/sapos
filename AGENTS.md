@@ -307,6 +307,11 @@ parte, a diferença é real. Código que os testes nunca executam:
   esquema. Rode-o nas instalações reais antes e depois de migration que mexa em
   coluna: consulta quebrada só se manifesta quando alguém abre o relatório ou a
   notificação dispara, o que pode levar meses.
+- **Consulta ou template do seed que muda por causa de uma mudança de código ou
+  de dado sai na issue dessa mudança**, não em issue à parte. A cópia gravada em
+  cada instalação não muda com o seed: ela se acerta depois do deploy, e para
+  isso as notas de atualização da versão listam, pelo nome, as consultas e os
+  templates alterados.
 - **Validação guardada por `current_user` quase não roda.** O `current_user`
   visível nos modelos vem do active_scaffold e é preenchido **por requisição**;
   fora de uma, ele é nil. `User#roles_valid?` abre com
