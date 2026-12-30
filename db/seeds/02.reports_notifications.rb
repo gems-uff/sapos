@@ -1526,11 +1526,13 @@ queries = [
     sql: <<~SQL
       SELECT s.name, s.email, e.enrollment_number
       FROM enrollments e, students s, enrollment_statuses es
-      WHERE e.id NOT IN (SELECT enrollment_id FROM dismissals)
+      WHERE e.id NOT IN (SELECT enrollment_id
+                         FROM dismissals
+                         WHERE date < :data_consulta)
+      AND e.admission_date <= :data_consulta
       AND e.enrollment_status_id = es.id
       AND es.name = 'Regular'
       AND s.id = e.student_id
-      AND :data_consulta > 1
       ORDER BY s.name
     SQL
   },
