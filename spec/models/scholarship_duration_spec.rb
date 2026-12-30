@@ -419,6 +419,13 @@ RSpec.describe ScholarshipDuration, type: :model do
           scholarship_duration.update_end_date
           expect(scholarship_duration.end_date).to eq(Date.new(2030, 12, 31))
         end
+        # The request of the enrollment subform gets here without the admission
+        # date; the page itself does not offer it blank.
+        it "uses the scholarship end date when the enrollment has no admission date yet", pending: "issue #734" do
+          enrollment.admission_date = nil
+          scholarship_duration.update_end_date
+          expect(scholarship_duration.end_date).to eq(Date.new(2030, 12, 31))
+        end
         it "uses the scholarship end date when the level has no default duration" do
           level.default_duration = 0
           scholarship_duration.update_end_date

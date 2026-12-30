@@ -39,4 +39,29 @@ RSpec.describe "Data de fim da alocacao de bolsa calculada no formulario", type:
 
     expect(response).to have_http_status(:ok)
   end
+
+  # A data de admissao em branco nem chega ao slice (ApplicationController#parse_date
+  # a tira do envio), e o erro e outro: update_end_date soma a duracao do nivel a
+  # uma admissao que nao existe. A tela abre com a admissao no mes corrente e nao
+  # oferece deixa-la em branco: o pedido e montado fora dela.
+  describe "no subform da matricula nova, com a admissao ainda em branco" do
+    def escolher_bolsa_sem_admissao(nivel)
+      escolher_bolsa(parent_controller: "enrollments", parent_id: "", record: {
+        "admission_date(1i)" => "", "admission_date(2i)" => "", "admission_date(3i)" => "1", "level" => nivel,
+      })
+    end
+
+    # Controle: sem o nivel nao ha duracao a somar, e o campo volta.
+    it "responde quando o nivel tambem esta em branco" do
+      escolher_bolsa_sem_admissao("")
+
+      expect(response).to have_http_status(:ok)
+    end
+
+    it "responde quando o nivel ja foi escolhido", pending: "issue #734" do
+      escolher_bolsa_sem_admissao(@nivel.id.to_s)
+
+      expect(response).to have_http_status(:ok)
+    end
+  end
 end
