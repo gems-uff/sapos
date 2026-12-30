@@ -5,17 +5,18 @@
 
 require "rails_helper"
 
-# As consultas do seed que leem a data do desligamento contra uma data ou um ano
-# (seeds_unallocated_scholarships_spec.rb cobre a das bolsas não alocadas).
+# As consultas do seed que leem a data da admissão ou a do desligamento contra uma
+# data ou um ano (seeds_unallocated_scholarships_spec.rb cobre a das bolsas não
+# alocadas).
 #
-# A matrícula conta como ativa até o último dia do mês do desligamento e como
-# desligada a partir do dia 1 do mês seguinte. As consultas comparam com
-# "date < :data_consulta", que dá esse resultado porque o desligamento é gravado
-# no último dia do mês.
+# A matrícula conta como ativa do dia 1 do mês da admissão ao último dia do mês do
+# desligamento. As consultas comparam com "admission_date <= :data_consulta" e
+# "date < :data_consulta", que dão esse resultado porque a admissão é gravada no
+# dia 1 e o desligamento, no último dia do mês.
 #
 # A suíte não carrega os seeds. O spec lê a consulta no arquivo, grava-a como o
 # seed grava e a executa por Query#execute.
-RSpec.describe "Consultas do seed que leem a data do desligamento" do
+RSpec.describe "Consultas do seed que leem a data da admissão ou a do desligamento" do
   include_context "consulta somente-leitura na conexao do teste"
 
   def gravar_consulta_do_seed(nome)
@@ -60,6 +61,16 @@ RSpec.describe "Consultas do seed que leem a data do desligamento" do
           linhas(@consulta, data_consulta: data.to_s).sum { |linha| linha["num_alunos"].to_i }
         end
 
+        it "não conta a matrícula até o último dia do mês anterior ao da admissão (controle)" do
+          expect(ativos_em(Date.new(2024, 2, 1))).to eq(0)
+          expect(ativos_em(Date.new(2024, 2, 29))).to eq(0)
+        end
+
+        it "conta a matrícula a partir do dia 1 do mês da admissão" do
+          contagens = [1, 2, 15, 31].map { |dia| ativos_em(Date.new(2024, 3, dia)) }
+          expect(contagens).to eq([1, 1, 1, 1])
+        end
+
         it "conta a matrícula no mês anterior ao do desligamento (controle)" do
           expect(ativos_em(Date.new(2026, 3, 31))).to eq(1)
         end
@@ -81,6 +92,16 @@ RSpec.describe "Consultas do seed que leem a data do desligamento" do
 
       def ativos_em(data)
         linhas(@consulta, data_consulta: data.to_s).pluck("name")
+      end
+
+      it "não lista a matrícula até o último dia do mês anterior ao da admissão (controle)" do
+        expect(ativos_em(Date.new(2024, 2, 1))).to eq([])
+        expect(ativos_em(Date.new(2024, 2, 29))).to eq([])
+      end
+
+      it "lista a matrícula a partir do dia 1 do mês da admissão" do
+        listas = [1, 2, 15, 31].map { |dia| ativos_em(Date.new(2024, 3, dia)) }
+        expect(listas).to eq([["Aluna Desligada"]] * 4)
       end
 
       it "lista a matrícula até o último dia do mês do desligamento" do

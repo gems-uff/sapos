@@ -315,7 +315,7 @@ queries = [
       WHERE enrollments.id NOT IN (SELECT enrollment_id
                                    FROM dismissals
                                    WHERE date < :data_consulta)
-      AND admission_date < :data_consulta
+      AND admission_date <= :data_consulta
       AND enrollment_statuses.name = 'Regular'
       AND enrollments.level_id = levels.id
       AND enrollments.enrollment_status_id = enrollment_statuses.id
@@ -1552,7 +1552,7 @@ queries = [
                                    WHERE date < :data_consulta)
       AND enrollments.enrollment_status_id = enrollment_statuses.id
       AND students.id = enrollments.student_id
-      AND admission_date < :data_consulta
+      AND admission_date <= :data_consulta
       AND enrollment_statuses.name = 'Regular'
       AND enrollments.level_id = levels.id
       GROUP BY level_id, sex
@@ -1950,7 +1950,7 @@ queries = [
         enrollments.student_id = students.id
         AND enrollments.enrollment_status_id = enrollment_statuses.id
         AND enrollment_statuses.name = 'Regular'
-        AND enrollments.admission_date < :data_consulta
+        AND enrollments.admission_date <= :data_consulta
         AND enrollments.id NOT IN (SELECT enrollment_id
                                    FROM dismissals
                                    WHERE date < :data_consulta)
@@ -2274,7 +2274,7 @@ queries = [
       WHERE enrollments.id NOT IN (SELECT enrollment_id
                                    FROM dismissals
                                    WHERE date < :data_consulta)
-      AND admission_date < :data_consulta
+      AND admission_date <= :data_consulta
       AND enrollments.enrollment_status_id = enrollment_statuses.id
       AND enrollments.level_id = levels.id
       AND enrollments.student_id = students.id
