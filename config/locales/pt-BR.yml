@@ -92,11 +92,13 @@ pt-BR:
     delete_message: "Tem certeza que deseja excluir?"
     deleted_records: 'Registros Removidos'
     duplicate: "Duplicar"
+    error_500: "(código 500, erro interno)"
     filtered: ""
     found:
       one: "Registro Encontrado"
       other: "Registros Encontrados"
     hide: "Ocultar"
+    internal_error: "Não foi possível concluir a operação"
     live_search: "Buscar"
     nested_for_model: ""
     next: "Próximo"
