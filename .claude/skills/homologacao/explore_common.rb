@@ -119,11 +119,13 @@ JS_PRIMEIRO_VISIVEL = <<~JS
   }
 JS
 
-# Texto do primeiro painel de erro visivel, ou nil.
+# Texto do primeiro painel de erro visivel, ou nil. O #error_explanation e o das
+# telas do Devise e da inscricao em disciplinas; o .errorExplanation, das do
+# active_scaffold e das publicas da selecao.
 def erro_visivel(driver)
   driver.execute_script(<<~JS)
     #{JS_PRIMEIRO_VISIVEL}
-    var e = primeiroVisivel('.error-message, .errorExplanation');
+    var e = primeiroVisivel('.error-message, .errorExplanation, #error_explanation');
     return e ? e.innerText.trim() : null;
   JS
 end

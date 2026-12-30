@@ -47,8 +47,8 @@ def estado(driver, wait, id)
   Digest::SHA256.hexdigest(normalizado)[0, 16]
 end
 
-# A recusa de gravacao vem num bloco proprio ("Nao foi possivel gravar"), nao so
-# em .errorExplanation; procura pelo texto e exige visibilidade.
+# A recusa de gravacao sai em .errorExplanation, com o titulo "Nao foi possivel
+# gravar"; procura pela classe e pelo texto, e exige visibilidade.
 def recusa_visivel(driver)
   driver.execute_script(<<~JS)
     var cands = Array.prototype.slice.call(document.querySelectorAll('.errorExplanation, .error-message, div, p'));

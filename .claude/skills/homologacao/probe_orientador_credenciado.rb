@@ -64,10 +64,10 @@ def record_select(driver, wait, campo_id, texto, preferir: nil)
   escolhido
 end
 
-# O active_scaffold NAO usa .errorExplanation nesta tela: a recusa sai num bloco
-# proprio, com o texto "Nao foi possivel gravar". Selecionar so pelas classes
-# classicas devolve nil numa tela que recusou -- e nil ali se le como "salvou",
-# que e o veredito oposto. Por isso a busca e pelo TEXTO, com visibilidade.
+# A recusa sai em .errorExplanation, com o titulo "Nao foi possivel gravar", no
+# alto do formulario e de novo na linha do subform. A busca e pelo TEXTO, com
+# visibilidade, e cai nas classes quando nao o acha: um nil aqui se le como
+# "salvou", que e o veredito oposto.
 def recusa_visivel(driver)
   driver.execute_script(<<~JS)
     #{JS_PRIMEIRO_VISIVEL}

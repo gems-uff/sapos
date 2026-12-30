@@ -114,8 +114,9 @@ A ordem importa: escrita muda o que a captura enxerga, então cada lado escreve
    instrumento novo, duas vezes seguidas: é o controle A/A (ver "Verifique o
    instrumento, não só o sistema").
 4. **Ações de escrita adicionais** que a rodada queira exercitar e que **não** se
-   limpam (disparo de notificação, por exemplo), e **recaptura** dos conjuntos
-   afetados, para que os dois lados reflitam o mesmo estado.
+   limpam (disparo de notificação, por exemplo), e **nova captura** dos conjuntos
+   afetados, para que os dois lados reflitam o mesmo estado: a lista inteira, em
+   pasta nova, que passa a ser sozinha a do conjunto na comparação.
 5. **Deploy da versão nova.**
 6. **Passada de escrita no lado "depois"**, idêntica à do passo 2.
 7. **Captura "depois"**, idêntica à do passo 3.
@@ -210,22 +211,48 @@ diretório de saída e avisa quando herdou — confira esse arquivo antes de com
 
 ### Recapturando uma rota
 
-Rota que saiu com `IMAGEM PENDENTE` ou `ERRO` se refaz na pasta da própria
-captura, com `--recapturar` e uma lista só com ela:
+A captura nunca escreve por cima: com qualquer conteúdo na pasta de saída, os dois
+scripts abortam antes de abrir o navegador. Rota que saiu com `ERRO`, `HTTP 0`,
+`LOGIN` ou `IMAGEM PENDENTE` se captura de novo, com uma lista só dela, numa pasta
+nova ao lado: `html_r1`, a seguinte em `html_r2`.
 
 ```bash
-echo /rota > $LADO/recaptura.txt     # uma rota por linha
-bundle exec ruby $S/capture_html.rb $LADO/html $LADO/recaptura.txt --role=<papel da captura> --recapturar
+echo /rota_da_tela > $LADO/telas_r1.txt       # uma rota por linha
+bundle exec ruby $S/capture_html.rb $LADO/html_r1 $LADO/telas_r1.txt --role=<papel da captura>
+
+echo /rota_do_pdf > $LADO/binarios_r1.txt
+bundle exec ruby $S/capture_binary.rb $LADO/bin_r1 $LADO/binarios_r1.txt
 ```
 
-Só as rotas da lista mudam: a entrada no `results.json`, o texto e a foto. O
-script exige a rota já capturada e o mesmo papel e navegador. O que ele não
-percebe é a versão: **recapture o "antes" antes do deploy**.
+O comparador recebe as pastas de cada lado em ordem, separadas por vírgula, sem
+espaço. Para cada rota vale a última pasta que a tem:
 
-Sem a opção, a execução aborta, sem escrever, quando a pasta tem captura com
-rotas fora da lista. O `capture_binary.rb` não tem nem a opção nem a trava: cada
-execução regrava o `results_binary.json` só com as rotas da lista, então nele
-rode sempre a lista inteira.
+```bash
+ruby $S/compare_html.rb   $ANTES/html,$ANTES/html_r1 $DEPOIS/html,$DEPOIS/html_r1
+ruby $S/compare_binary.rb $ANTES/bin,$ANTES/bin_r1   $DEPOIS/bin
+```
+
+A saída abre com o que veio de recaptura:
+
+- `RECAPTURADAS no antes` (ou `no depois`): cada rota recapturada, como ela saiu em
+  cada pasta e qual vale. Confira que a que vale é a que você quer.
+- `NAO COMPARADAS`: a rota falta num dos lados, ou a recaptura que vale saiu com
+  erro, com status diferente de 200, na tela de login, com imagem pendente ou com 0
+  artefatos. Recapture-a na pasta seguinte. Para voltar a valer a captura de base,
+  tire a recaptura da linha de comando.
+
+As condições são as da base: mesmo papel, mesmo navegador, mesma versão no ar.
+**Recapture o "antes" antes do deploy.** O comparador aborta quando papel, navegador
+ou versão diferem entre as pastas de um lado. Duas condições só você confere:
+
+- o `capture_binary.rb` não tem `--role` nem registra o papel: usa o que a última
+  captura ou sonda deixou ativo na conta. Rode-o logo depois de um
+  `capture_html.rb` com o `--role` da base;
+- as listas do active_scaffold guardam busca e ordenação na sessão: recapture a rota
+  de lista junto com as da mesma tela que vêm antes dela no arquivo de rotas.
+
+Captura interrompida se completa do mesmo jeito: as rotas que faltam, numa `_r1`. Até
+lá o comparador aborta e diz quais são.
 
 ### Capturando por navegador
 
@@ -248,7 +275,8 @@ Duas regras:
   entre os dois por natureza; capture cada navegador em diretório próprio
   (`$LADO/firefox/html`, por exemplo) e compare Firefox com Firefox. O
   `capture_html.rb` grava o navegador em `navegador.txt` ao lado do `papel.txt`
-  — confira os dois antes de comparar.
+  — confira os dois antes de comparar: o comparador só os confere entre as pastas
+  de um mesmo lado.
 - **O Firefox não expõe console nem log de rede pelo WebDriver.** Nele
   `console_errors`, `broken_requests` e `failed_requests` saem **0 por falta de
   instrumento**, não por ausência de erro; o `navegador.txt` registra isso.
@@ -326,8 +354,14 @@ captura ou de comparação alterado desde a última vez que passou por elas.
   só o erro conta. No binário, toda resposta que não é 200 sai com zero
   artefatos, então o ruído conhecido aparece ali também. E rota que respondeu o
   mesmo erro nos dois lados comparou a página de erro, não a tela: fora do ruído
-  conhecido, também é não comparada. O que não foi comparado entra no relatório,
-  com o motivo.
+  conhecido, também é não comparada. Num lado com recaptura, passe ao comando o
+  JSON da base: a rota acusada ali está resolvida se o comparador a mostra valendo
+  de uma `_r1`. O que não foi comparado entra no relatório, com o motivo.
+- **Os `AVISO` do comparador** dizem o que ele não pôde conferir: pasta sem
+  `captura.json` (rodada antiga) pode ser de captura interrompida, e pasta sem
+  `versao.txt`, `papel.txt` ou `navegador.txt` pode ter sido feita em outra
+  condição. Nessas, a conferência é sua. Eles saem no stderr: ao guardar a
+  comparação em arquivo, use `2>&1`.
 - **Toda diferença declarada tem de aparecer.** A lista de diferenças esperadas
   (passo 8 da `safe-refactor`; numa revisão, passo 2 da `revisar-pr`) é também
   checagem do instrumento. Diferença declarada que não aparece na comparação
@@ -1009,7 +1043,7 @@ Ao sondar erro por Selenium, leia o primeiro painel **visível** entre todos, co
 as funções do `explore_common.rb`:
 
 ```ruby
-erro = erro_visivel(driver)          # .error-message e .errorExplanation; nil se nenhum
+erro = erro_visivel(driver)          # nil se nenhum painel visível
 
 # outro seletor, ou o painel dentro de um script maior da sonda:
 driver.execute_script(<<~JS)
@@ -1025,12 +1059,16 @@ frente, testar a visibilidade só dele devolve `nil` numa tela que recusou.
 Cruze com a rede: sem resposta não-2xx no log de performance **e** sem 500 no
 `log/production.log` do servidor, o erro está na sua sonda, não na aplicação.
 
-**A recusa de gravação não sai em `.errorExplanation` nem em `.error-message`.**
-Ela vem num bloco próprio, encabeçado por "Não foi possível gravar", e repetido
-dentro do subform que causou o erro. Sonda que procura só pelas classes clássicas
-devolve `nil` numa tela que recusou — e `nil` ali se lê como "salvou", que é o
-veredito oposto. Procure pelo texto, exigindo visibilidade, e tire screenshot: é
-ela que desempata quando a leitura do DOM e o resultado discordam.
+**A recusa de gravação sai em `.errorExplanation`.** Nas telas do active_scaffold
+o título é "Não foi possível gravar", no alto do formulário e de novo na linha do
+subform que causou o erro; nas telas públicas da seleção, o título é outro. As do
+Devise e a de inscrição em disciplinas usam `#error_explanation`, e o
+`.error-message` visível é o erro genérico do pedido AJAX que falhou. O
+`erro_visivel` procura os três e devolve o primeiro da página.
+
+`nil` diz só que nenhum painel está à vista, não que salvou: confirme relendo o
+registro, e tire screenshot, que desempata quando a leitura do DOM e o resultado
+discordam.
 
 ## Regras de segurança
 
