@@ -196,9 +196,27 @@ RSpec.describe "Candidatura: edicao administrativa com formulario desabilitado",
         configuration: { "values" => ["Graduação"], "statuses" => ["Completo"] }
       })
       open_override_edit
+      expect_bloqueio_da_formacao_registrado
     end
 
-    def itens = all("#{edit_div_selector} .scholarity", visible: true)
+    # O ready do campo e quem registra o bloqueio do "Adicionar formação", e
+    # roda depois de o link aparecer. O clique antes dele acrescentaria a linha
+    # com o formulario desligado.
+    def expect_bloqueio_da_formacao_registrado
+      page.document.synchronize do
+        registrado = page.evaluate_script(<<~JS)
+          (function () {
+            var links = document.querySelector(#{"#{edit_div_selector} .scholarity-links".to_json});
+            return !!links && "cocoon:before-insert" in (jQuery._data(links, "events") || {});
+          })()
+        JS
+        raise Capybara::ExpectationNotMet, "o campo de formação não registrou o bloqueio" unless registrado
+      end
+    end
+
+    # Sem a espera do Capybara: a lista comeca vazia, e o all aguardaria o tempo
+    # maximo por um item. O clique acrescenta a linha na hora.
+    def itens = all("#{edit_div_selector} .scholarity", visible: true, wait: 0)
 
     it "controle: com o formulario desligado, adicionar formacao nao acrescenta item" do
       antes = itens.size

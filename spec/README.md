@@ -36,8 +36,8 @@ they return.
 
 They do **not** cover rendering deferred with `setTimeout` or animations —
 follow the click with a waiting matcher for the content you expect. In jQuery 3
-the `$(document).ready` callbacks of content inserted by AJAX also run in a
-`setTimeout`, so what they do falls under the same exception.
+every `$(document).ready` callback runs in a `setTimeout`, on page load as well
+as in content inserted by AJAX, so what they do falls under the same exception.
 
 ## 3. Widget helpers — encapsulated JS-event timing
 
