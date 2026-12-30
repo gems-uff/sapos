@@ -98,7 +98,7 @@ RSpec.describe "Consultas do seed que leem a data da admissão ou a do desligame
           linhas(@consulta, data_consulta: data.to_s).pluck("name")
         end
 
-        it "não lista a matrícula até o último dia do mês anterior ao da admissão" do
+        it "não lista a matrícula até o último dia do mês anterior ao da admissão (controle)" do
           expect(ativos_em(Date.new(2024, 2, 1))).to eq([])
           expect(ativos_em(Date.new(2024, 2, 29))).to eq([])
         end
@@ -113,7 +113,7 @@ RSpec.describe "Consultas do seed que leem a data da admissão ou a do desligame
           expect(listas).to eq([["Aluna Desligada"]] * 4)
         end
 
-        it "não lista a matrícula a partir do dia 1 do mês seguinte" do
+        it "não lista a matrícula a partir do dia 1 do mês seguinte (controle)" do
           expect(ativos_em(Date.new(2026, 5, 1))).to eq([])
         end
 
@@ -123,7 +123,7 @@ RSpec.describe "Consultas do seed que leem a data da admissão ou a do desligame
           expect(ativos_em(Date.new(2024, 2, 29))).to eq([])
         end
 
-        it "não lista a matrícula avulsa" do
+        it "não lista a matrícula avulsa (controle)" do
           matricular("Aluna Ativa")
           avulsa = FactoryBot.create(:enrollment_status, name: "Avulso")
           matricular("Aluna Avulsa").update!(enrollment_status: avulsa)
