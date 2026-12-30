@@ -11,9 +11,14 @@
 # Uso:
 #   set -a; source ~/.sapos_staging_env; set +a
 #   ruby capture_binary.rb <dir_saida> [arquivo_rotas]
+#
+# <dir_saida> nao pode ter conteudo: a captura nunca escreve por cima de outra.
+# Para recapturar algumas rotas, capture so elas numa pasta ao lado e passe as
+# duas ao compare_binary.rb (ver formato_da_captura.rb).
 
 require "selenium-webdriver"
 require_relative "navegador"
+require_relative "formato_da_captura"
 require "net/http"
 require "uri"
 require "json"
@@ -40,9 +45,10 @@ end
 routes = File.readlines(routes_file, chomp: true)
              .map(&:strip)
              .reject { |r| r.empty? || r.start_with?("#") }
+             .uniq
 
-FileUtils.mkdir_p(File.join(out_dir, "raw"))
-FileUtils.mkdir_p(File.join(out_dir, "pages"))
+# A pasta fica reservada antes do navegador; a que ja tem conteudo aborta aqui.
+saida = SaidaDaCaptura.new(out_dir, routes, "results_binary.json")
 
 def slug(route)
   route.sub(%r{\A/}, "").gsub(%r{[/.]}, "_")
@@ -55,6 +61,7 @@ cookie_header = nil
 begin
   driver.navigate.to("#{BASE}/users/sign_in")
   wait.until { driver.find_element(id: "user_email") }
+  versao = versao_no_ar(driver)
   driver.find_element(id: "user_email").send_keys(USER)
   f = driver.find_element(id: "user_password")
   f.send_keys(PASS)
@@ -71,6 +78,8 @@ begin
 ensure
   driver&.quit
 end
+
+saida.comecar(%w[raw pages], VERSAO_TXT => "#{versao}\n")
 
 results = []
 routes.each_with_index do |route, i|
@@ -98,9 +107,12 @@ routes.each_with_index do |route, i|
   end
   elapsed = ((Time.now - started) * 1000).round
 
-  if res.nil?
+  # Pelo erro, e nao pela falta de resposta: quando o destino de um
+  # redirecionamento cai, res ainda e o 302.
+  if error
     results << { route: route, status: nil, ms: elapsed, error: error,
                  kind: nil, bytes: 0, artifacts: 0, sha: nil }
+    saida.gravar(results)
     puts format("[%2d/%2d] %-50s ERRO %s", i + 1, routes.size, route, error)
     next
   end
@@ -121,12 +133,12 @@ routes.each_with_index do |route, i|
     FileUtils.mkdir_p(dir)
     # -density fixo garante que as duas execucoes rasterizem igual
     system("magick", "-density", "100", path, File.join(dir, "p-%03d.png"), out: File::NULL, err: File::NULL)
-    pages = Dir[File.join(dir, "*.png")].size
+    pages = Dir.glob("*.png", base: dir).size # base:, porque a query do nome pode ter [ ]
   elsif ext == "xlsx" && res.code == "200"
     dir = File.join(out_dir, "pages", name)
     FileUtils.mkdir_p(dir)
     system("unzip", "-o", "-q", path, "-d", dir, out: File::NULL, err: File::NULL)
-    pages = Dir[File.join(dir, "**", "*")].count { |f| File.file?(f) }
+    pages = Dir.glob("**/*", base: dir).count { |f| File.file?(File.join(dir, f)) }
   end
 
   results << {
@@ -134,10 +146,11 @@ routes.each_with_index do |route, i|
     bytes: body.bytesize, kind: ext, artifacts: pages,
     sha: Digest::SHA256.hexdigest(body)[0, 16]
   }
+  saida.gravar(results)
   puts format("[%2d/%2d] %-50s %s %-5s %7d bytes  %s",
               i + 1, routes.size, route, res.code, ext, body.bytesize,
               pages.positive? ? "#{pages} artefatos" : "")
 end
 
-File.write(File.join(out_dir, "results_binary.json"), JSON.pretty_generate(results))
+saida.concluir
 puts "\nsaida em #{out_dir}/ (raw/, pages/, results_binary.json)"
