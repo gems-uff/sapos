@@ -3,7 +3,11 @@
 
 # Compara duas capturas binarias feitas por capture_binary.rb.
 #
-# Uso: ruby compare_binary.rb <dir_antes> <dir_depois>
+# Uso: ruby compare_binary.rb <dir_antes>[,<dir_antes_r1>...] <dir_depois>[,<dir_depois_r1>...]
+#
+# Com mais de uma pasta por lado, vale para cada rota a ultima que a tem, e a
+# saida abre com o que veio de recaptura. As conferencias entre as pastas de um
+# lado estao em formato_da_captura.rb.
 #
 # NAO compara os bytes do arquivo: PDF embute data de criacao, entao o mesmo
 # relatorio gerado duas vezes ja tem hash diferente. A comparacao e feita nos
@@ -24,14 +28,7 @@
 # A checagem de sanidade no fim guarda contra a proxima variante do mesmo erro.
 
 require "json"
-
-A = ARGV[0] or abort "uso: ruby compare_binary.rb <dir_antes> <dir_depois>"
-B = ARGV[1] or abort "uso: ruby compare_binary.rb <dir_antes> <dir_depois>"
-
-def load_dir(dir)
-  JSON.parse(File.read(File.join(dir, "results_binary.json")))
-      .each_with_object({}) { |r, acc| acc[r["route"]] = r }
-end
+require_relative "formato_da_captura"
 
 def slug(route)
   route.sub(%r{\A/}, "").gsub(%r{[/.]}, "_")
@@ -57,8 +54,7 @@ def diff_pixels(p1, p2)
   [m[1].to_i, m[2]]
 end
 
-before = load_dir(A)
-after  = load_dir(B)
+before, after = LadoDaComparacao.ler_os_dois(ARGV, "results_binary.json", [VERSAO_TXT]).map(&:rotas)
 
 puts "rotas comparadas: #{(before.keys & after.keys).size}"
 
@@ -82,11 +78,11 @@ before.each do |route, x|
   problems << "artefatos #{x["artifacts"]} -> #{y["artifacts"]}" if x["artifacts"] != y["artifacts"]
 
   name = slug(route)
-  dir_a = File.join(A, "pages", name)
-  dir_b = File.join(B, "pages", name)
+  dir_a = File.join(x["pasta"], "pages", name)
+  dir_b = File.join(y["pasta"], "pages", name)
 
   if x["kind"] == "pdf" && Dir.exist?(dir_a) && Dir.exist?(dir_b)
-    pages_a = Dir[File.join(dir_a, "*.png")].sort
+    pages_a = Dir.glob("*.png", base: dir_a).sort.map { |f| File.join(dir_a, f) }
     total_pdf_pages += pages_a.size
     changed = []
     pages_a.each do |pa|
@@ -106,7 +102,7 @@ before.each do |route, x|
     problems << "paginas alteradas: #{changed.size}/#{pages_a.size}" if changed.any?
     @detail = changed
   elsif x["kind"] == "xlsx" && Dir.exist?(dir_a) && Dir.exist?(dir_b)
-    files_a = Dir[File.join(dir_a, "**", "*")].select { |f| File.file?(f) }
+    files_a = Dir.glob("**/*", base: dir_a).map { |f| File.join(dir_a, f) }.select { |f| File.file?(f) }
     changed = []
     files_a.each do |fa|
       rel = fa.sub("#{dir_a}/", "")

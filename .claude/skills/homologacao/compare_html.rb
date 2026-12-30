@@ -3,7 +3,11 @@
 
 # Compara duas capturas HTML feitas por capture_html.rb.
 #
-# Uso: ruby compare_html.rb <dir_antes> <dir_depois>
+# Uso: ruby compare_html.rb <dir_antes>[,<dir_antes_r1>...] <dir_depois>[,<dir_depois_r1>...]
+#
+# Com mais de uma pasta por lado, vale para cada rota a ultima que a tem, e a
+# saida abre com o que veio de recaptura. As conferencias entre as pastas de um
+# lado estao em formato_da_captura.rb.
 #
 # O hash do texto e recalculado aqui, a partir do texto bruto guardado em txt/,
 # e nao lido do results.json. Isso permite mudar a regra de normalizacao sem
@@ -16,9 +20,7 @@
 
 require "json"
 require "digest"
-
-A = ARGV[0] or abort "uso: ruby compare_html.rb <dir_antes> <dir_depois>"
-B = ARGV[1] or abort "uso: ruby compare_html.rb <dir_antes> <dir_depois>"
+require_relative "formato_da_captura"
 
 # So o rodape de versao e neutralizado: ele muda entre as duas execucoes e, sem
 # isso, TODA pagina apareceria alterada. Datas NAO sao normalizadas de proposito
@@ -55,20 +57,19 @@ def dimensions(path)
   `magick identify -format "%wx%h" "#{path}" 2>/dev/null`.strip
 end
 
-def load_dir(dir)
-  JSON.parse(File.read(File.join(dir, "results.json"))).each_with_object({}) do |r, acc|
-    path = File.join(dir, "txt", "#{slug(r["route"])}.txt")
+def com_texto(rotas)
+  rotas.each_value do |r|
+    path = File.join(r["pasta"], "txt", "#{slug(r["route"])}.txt")
     raw = File.exist?(path) ? File.read(path) : ""
     r["raw"] = raw
     r["norm"] = norm(raw)
     r["sha"] = Digest::SHA256.hexdigest(r["norm"])[0, 16]
     r["raw_sha"] = Digest::SHA256.hexdigest(raw)[0, 16]
-    acc[r["route"]] = r
   end
 end
 
-before = load_dir(A)
-after  = load_dir(B)
+before, after = LadoDaComparacao.ler_os_dois(ARGV, "results.json", ["papel.txt", "navegador.txt", VERSAO_TXT])
+                                .map { |lado| com_texto(lado.rotas) }
 
 only_before = before.keys - after.keys
 only_after  = after.keys - before.keys
@@ -161,8 +162,8 @@ by_bbox     = Hash.new { |h, k| h[k] = [] }
 png_compared = 0
 
 (before.keys & after.keys).sort.each do |route|
-  pa = File.join(A, "png", "#{slug(route)}.png")
-  pb = File.join(B, "png", "#{slug(route)}.png")
+  pa = File.join(before[route]["pasta"], "png", "#{slug(route)}.png")
+  pb = File.join(after[route]["pasta"], "png", "#{slug(route)}.png")
   unless File.exist?(pa) && File.exist?(pb)
     png_missing << route
     next

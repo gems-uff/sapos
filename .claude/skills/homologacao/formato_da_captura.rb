@@ -103,3 +103,160 @@ class SaidaDaCaptura
       File.rename("#{destino}.tmp", destino)
     end
 end
+
+# As pastas de um lado da comparacao ("antes" ou "depois"), ja conferidas.
+class LadoDaComparacao
+  Pasta = Struct.new(:dir, :rotulo, :captura, :rotas, :identidade) do
+    def pedidas = captura ? captura["rotas"] : rotas.keys
+    def interrompida? = !captura.nil? && !captura["terminou"]
+    def faltam = pedidas - rotas.keys
+  end
+
+  # rotas: rota => entrada do JSON que vale, com "pasta" (o diretorio dela)
+  attr_reader :nome, :rotas
+
+  # `identidade`: os arquivos que tem de ser iguais em todas as pastas do lado.
+  def initialize(nome, argumento, resultados, identidade)
+    @nome = nome
+    dirs = Dir.exist?(argumento) || argumento.empty? ? [argumento] : argumento.split(",", -1)
+    rotulos = dirs.map { |d| File.basename(d) }
+    rotulos = dirs if rotulos.uniq.size < dirs.size
+    @pastas = dirs.zip(rotulos).map { |dir, rotulo| ler(dir, rotulo, resultados, identidade) }
+    conferir_identidade(identidade)
+    conferir_interrupcao
+    @rotas = @pastas.map(&:rotas).reduce(:merge)
+  end
+
+  def recapturadas = @pastas.drop(1).flat_map { |p| p.pedidas | p.rotas.keys }.uniq
+
+  def nao_capturada?(rota) = !rotas.key?(rota) && @pastas.any? { |p| p.pedidas.include?(rota) }
+
+  def vale_recaptura?(rota) = rotas.key?(rota) && rotas[rota]["pasta"] != @pastas.first.dir
+
+  # A rota em cada pasta que a pediu, e qual valeu.
+  def versoes(rota)
+    @pastas.filter_map do |p|
+      entrada = p.rotas[rota]
+      next if entrada.nil? && !p.pedidas.include?(rota)
+      texto = entrada ? self.class.descrever(entrada) : "nao capturada"
+      "#{p.rotulo} = #{texto}#{" (vale)" if entrada && entrada.equal?(rotas[rota])}"
+    end.join(" | ")
+  end
+
+  def situacao(rota)
+    return "#{nome} #{nao_capturada?(rota) ? "nao capturada" : "nao pedida"}" unless rotas.key?(rota)
+    pasta = @pastas.find { |p| p.dir == rotas[rota]["pasta"] }
+    "#{nome} #{pasta.rotulo} = #{self.class.descrever(rotas[rota])}"
+  end
+
+  def pedidas = @pastas.flat_map(&:pedidas).uniq
+
+  def mostrar_recapturas
+    return if recapturadas.empty?
+    puts "RECAPTURADAS no #{nome}: #{recapturadas.size}"
+    recapturadas.each { |rota| puts "   #{rota}: #{versoes(rota)}" }
+    puts
+  end
+
+  # Por que a captura da rota nao serve de evidencia; nil quando serve.
+  def self.problema(entrada)
+    if entrada["error"] then "ERRO #{entrada["error"]}"
+    elsif caiu_no_login?(entrada["route"], entrada["final_url"]) then "tela de login"
+    elsif entrada["status"] != 200 then "HTTP #{entrada["status"] || "?"}"
+    elsif entrada["imagens_pendentes"].to_i.positive? then "#{entrada["imagens_pendentes"]} imagem(ns) pendente(s)"
+    elsif entrada["artifacts"] == 0 then "HTTP 200 com 0 artefatos"
+    end
+  end
+
+  def self.descrever(entrada)
+    falhas = entrada["broken_requests"].to_i + entrada["failed_requests"].to_i
+    problema(entrada) ||
+      "HTTP 200#{", #{entrada["artifacts"]} artefatos" if entrada["artifacts"]}" \
+      "#{", #{falhas} requisicao(oes) com falha" if falhas.positive?}"
+  end
+
+  # Le os dois lados da linha de comando, diz de onde veio cada rota recapturada
+  # e tira da comparacao as que nao tem o que comparar. Devolve os dois lados. Com
+  # uma pasta por lado, as duas terminadas, nao imprime nada.
+  def self.ler_os_dois(args, resultados, identidade)
+    if args.size != 2
+      abort "uso: ruby #{File.basename($PROGRAM_NAME)} <dir_antes>[,<dir_antes_r1>...] <dir_depois>[,<dir_depois_r1>...]\n" \
+            "     (as pastas do mesmo lado vao separadas por virgula, sem espaco)"
+    end
+    lados = %w[antes depois].zip(args).map { |nome, arg| new(nome, arg, resultados, identidade) }
+    lados.each(&:mostrar_recapturas)
+    separar_nao_comparadas(*lados)
+    lados
+  end
+
+  # So sai da comparacao a rota cuja captura que vale e uma recaptura ruim, ou que
+  # falta num lado. A captura de base com erro continua comparada: o status dela
+  # aparecer diferente entre os lados e o sinal que se procura.
+  def self.separar_nao_comparadas(antes, depois)
+    pares = [[antes, depois], [depois, antes]]
+    rotas = [antes, depois].flat_map { |l| l.rotas.keys | l.pedidas }.uniq.select do |rota|
+      pares.any? do |lado, outro|
+        lado.nao_capturada?(rota) ||
+          (lado.vale_recaptura?(rota) && (problema(lado.rotas[rota]) || !outro.rotas.key?(rota)))
+      end
+    end
+    return if rotas.empty?
+    puts "NAO COMPARADAS: #{rotas.size}"
+    rotas.each { |rota| puts "   #{rota}: #{antes.situacao(rota)}; #{depois.situacao(rota)}" }
+    puts
+    rotas.each { |rota| [antes, depois].each { |lado| lado.rotas.delete(rota) } }
+  end
+
+  private
+    def ler(dir, rotulo, resultados, identidade)
+      abort "#{nome}: a pasta #{dir.inspect} nao existe." unless Dir.exist?(dir)
+      captura = ler_captura(dir)
+      arquivo = File.join(dir, resultados)
+      # Sem o JSON de resultados: interrompida antes da primeira rota, ou outra coisa.
+      abort "#{nome}: #{dir} nao tem #{resultados}; nao e uma captura." unless File.exist?(arquivo) || (captura && !captura["terminou"])
+      entradas = File.exist?(arquivo) ? JSON.parse(File.read(arquivo)) : []
+      rotas = entradas.to_h { |r| [r["route"], r.merge("pasta" => dir)] }
+      Pasta.new(dir, rotulo, captura, rotas, identidade.to_h { |nome_arq| [nome_arq, primeira_linha(dir, nome_arq)] })
+    end
+
+    def ler_captura(dir)
+      arquivo = File.join(dir, CAPTURA_JSON)
+      File.exist?(arquivo) ? JSON.parse(File.read(arquivo)) : nil
+    rescue JSON::ParserError
+      abort "#{nome}: #{arquivo} esta ilegivel; a captura foi interrompida ao comecar. Capture de novo em outra pasta."
+    end
+
+    # Nil quando nao ha o que conferir: arquivo ausente ou vazio.
+    def primeira_linha(dir, arquivo)
+      caminho = File.join(dir, arquivo)
+      linha = File.exist?(caminho) ? File.read(caminho).lines.first.to_s.strip : ""
+      linha.empty? ? nil : linha
+    end
+
+    def conferir_identidade(identidade)
+      @pastas.each do |p|
+        faltam = [*(CAPTURA_JSON if p.captura.nil?), *identidade.select { |arq| p.identidade[arq].nil? }]
+        next if faltam.empty?
+        warn "AVISO: #{nome}: #{p.rotulo} sem #{faltam.join(", ")} (captura antiga?). NAO conferido: " \
+             "#{faltam.map { |arq| arq == CAPTURA_JSON ? "se a captura terminou" : File.basename(arq, ".txt") }.join(", ")}."
+      end
+      identidade.each do |arq|
+        valores = @pastas.filter_map { |p| [p.rotulo, p.identidade[arq]] if p.identidade[arq] }
+        next if valores.map(&:last).uniq.size <= 1
+        abort "#{nome}: as pastas diferem em #{File.basename(arq, ".txt")}: " \
+              "#{valores.map { |rotulo, valor| "#{rotulo} = #{valor}" }.join("; ")}. Recapture nas mesmas condicoes da base."
+      end
+    end
+
+    def conferir_interrupcao
+      @pastas.select(&:interrompida?).each do |p|
+        warn "AVISO: #{nome}: #{p.rotulo} foi interrompida; faltam nela #{p.faltam.size} de #{p.pedidas.size} rota(s)."
+      end
+      base, *seguintes = @pastas
+      return unless base.interrompida?
+      descobertas = base.faltam - seguintes.flat_map { |p| p.rotas.keys }
+      return if descobertas.empty?
+      abort "#{nome}: a captura de base (#{base.rotulo}) nao terminou, e nenhuma pasta seguinte tem: " \
+            "#{descobertas.join(", ")}. Capture-as numa pasta ao lado e passe as duas, separadas por virgula."
+    end
+end
