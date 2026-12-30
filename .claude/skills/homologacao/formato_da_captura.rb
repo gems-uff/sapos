@@ -113,6 +113,7 @@ class LadoDaComparacao
     def pedidas = captura ? captura["rotas"] : rotas.keys
     def interrompida? = !captura.nil? && !captura["terminou"]
     def faltam = pedidas - rotas.keys
+    def pediu?(rota) = rotas.key?(rota) || pedidas.include?(rota)
   end
 
   # rotas: rota => entrada do JSON que vale, com "pasta" (o diretorio dela)
@@ -136,13 +137,23 @@ class LadoDaComparacao
 
   def vale_recaptura?(rota) = rotas.key?(rota) && rotas[rota]["pasta"] != @pastas.first.dir
 
+  # Recaptura e a rota pedida de novo depois de capturada, mesmo que a nova
+  # captura tenha parado antes dela. A que a base nao chegou a capturar, e so uma
+  # pasta seguinte tem, e captura comum.
+  def refeita?(rota)
+    @pastas.drop_while { |p| !p.rotas.key?(rota) }.count { |p| p.pediu?(rota) } > 1
+  end
+
+  def completada?(rota) = rotas.key?(rota) && !@pastas.first.rotas.key?(rota)
+
   # A rota em cada pasta que a pediu, e qual valeu.
   def versoes(rota)
     @pastas.filter_map do |p|
       entrada = p.rotas[rota]
-      next if entrada.nil? && !p.pedidas.include?(rota)
+      next unless p.pediu?(rota)
       texto = entrada ? self.class.descrever(entrada) : "nao capturada"
-      "#{p.rotulo} = #{texto}#{" (vale)" if entrada && entrada.equal?(rotas[rota])}"
+      vale = self.class.problema(entrada) ? " (vale, com problema)" : " (vale)" if entrada && entrada.equal?(rotas[rota])
+      "#{p.rotulo} = #{texto}#{vale}"
     end.join(" | ")
   end
 
@@ -157,7 +168,7 @@ class LadoDaComparacao
   def mostrar_recapturas
     return if recapturadas.empty?
     puts "RECAPTURADAS no #{nome}: #{recapturadas.size}"
-    recapturadas.each { |rota| puts "   #{rota}: #{versoes(rota)}" }
+    recapturadas.each { |rota| puts "   #{rota}: #{"completada, a base nao a tinha: " if completada?(rota)}#{versoes(rota)}" }
     puts
   end
 
@@ -192,15 +203,17 @@ class LadoDaComparacao
     lados
   end
 
-  # So sai da comparacao a rota cuja captura que vale e uma recaptura ruim, ou que
-  # falta num lado. A captura de base com erro continua comparada: o status dela
-  # aparecer diferente entre os lados e o sinal que se procura.
+  # Sai da comparacao a rota refeita que continua sem captura boa, e a que uma
+  # pasta seguinte pediu ou trouxe e falta num lado. A captura unica com erro, da
+  # base ou de quem a completou, continua comparada: o status dela aparecer
+  # diferente entre os lados e o sinal que se procura.
   def self.separar_nao_comparadas(antes, depois)
     pares = [[antes, depois], [depois, antes]]
     rotas = [antes, depois].flat_map { |l| l.rotas.keys | l.pedidas }.uniq.select do |rota|
       pares.any? do |lado, outro|
         lado.nao_capturada?(rota) ||
-          (lado.vale_recaptura?(rota) && (problema(lado.rotas[rota]) || !outro.rotas.key?(rota)))
+          (lado.refeita?(rota) && problema(lado.rotas[rota])) ||
+          (lado.vale_recaptura?(rota) && !outro.rotas.key?(rota))
       end
     end
     return if rotas.empty?

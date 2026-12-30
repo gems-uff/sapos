@@ -234,12 +234,23 @@ ruby $S/compare_binary.rb $ANTES/bin,$ANTES/bin_r1   $DEPOIS/bin
 
 A saída abre com o que veio de recaptura:
 
-- `RECAPTURADAS no antes` (ou `no depois`): cada rota recapturada, como ela saiu em
-  cada pasta e qual vale. Confira que a que vale é a que você quer.
-- `NAO COMPARADAS`: a rota falta num dos lados, ou a recaptura que vale saiu com
-  erro, com status diferente de 200, na tela de login, com imagem pendente ou com 0
-  artefatos. Recapture-a na pasta seguinte. Para voltar a valer a captura de base,
-  tire a recaptura da linha de comando.
+- `RECAPTURADAS no antes` (ou `no depois`): cada rota das pastas seguintes, como ela
+  saiu em cada pasta e qual vale. `(vale, com problema)` é a que vale e saiu com
+  erro, status diferente de 200, tela de login, imagem pendente ou 0 artefatos.
+  `completada` é a rota que a base não tinha: captura comum, comparada mesmo com erro.
+- `NAO COMPARADAS`: a rota refeita que continua com problema, e a que uma pasta
+  seguinte pediu ou trouxe e falta num dos lados. Com uma pasta por lado esta seção
+  não sai, e a rota que falta se procura à mão (ver "Verifique o instrumento, não só
+  o sistema").
+
+Rota que vale com problema, refeita ou completada:
+
+- Problema da captura (conexão que caiu, login, imagem pendente): recapture na pasta
+  seguinte.
+- **Erro do servidor que se repete no "depois" e não está no "antes" é achado da
+  versão nova**, não captura ruim: relate-o. Para o comparador acusar a mudança de
+  status, tire da linha de comando a pasta que repetiu o erro, e a captura anterior
+  volta a valer.
 
 As condições são as da base: mesmo papel, mesmo navegador, mesma versão no ar.
 **Recapture o "antes" antes do deploy.** O comparador aborta quando papel, navegador
@@ -355,8 +366,9 @@ captura ou de comparação alterado desde a última vez que passou por elas.
   artefatos, então o ruído conhecido aparece ali também. E rota que respondeu o
   mesmo erro nos dois lados comparou a página de erro, não a tela: fora do ruído
   conhecido, também é não comparada. Num lado com recaptura, passe ao comando o
-  JSON da base: a rota acusada ali está resolvida se o comparador a mostra valendo
-  de uma `_r1`. O que não foi comparado entra no relatório, com o motivo.
+  JSON da base: a rota acusada ali está resolvida só se a linha dela em
+  `RECAPTURADAS` traz `(vale)` numa pasta seguinte; `(vale, com problema)` não
+  resolve. O que não foi comparado entra no relatório, com o motivo.
 - **Os `AVISO` do comparador** dizem o que ele não pôde conferir: pasta sem
   `captura.json` (rodada antiga) pode ser de captura interrompida, e pasta sem
   `versao.txt`, `papel.txt` ou `navegador.txt` pode ter sido feita em outra
