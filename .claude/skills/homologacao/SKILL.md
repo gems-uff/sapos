@@ -251,6 +251,11 @@ Duas regras:
   Espere a varredura inteira colapsar em poucas linhas; leia as de cima.
   Nenhuma coordenada fica escrita no script: neutralizar a faixa da versão por
   coordenada fixa quebraria com outro tema, zoom ou resolução.
+  Antes da foto, e da leitura de texto, rede e console, a captura espera os
+  `ready` da página e as imagens, estas com teto por página. Rota que estoura o
+  teto sai com `imagens_pendentes` maior que zero no `results.json` e no aviso
+  `IMAGEM PENDENTE`, ao fim da captura: recapture-a antes de ler diferença de
+  pixel nela.
 - **PDF** — rasterizado em PNG por página. Comparar bytes não funciona: PDF
   embute data de criação, então o mesmo relatório gerado duas vezes já tem hash
   diferente.

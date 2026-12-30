@@ -137,6 +137,25 @@ def switch_role!(driver, wait, base, role_name)
   abort "Troca de papel nao pegou: esperado #{role_name.inspect}, ativo #{ativo.inspect}" if ativo != role_name
 end
 
+# Pausa fixa: o jQuery 3 roda todo ready num setTimeout, depois do load, e o que
+# ele faz (erro de script, AJAX, imagem nova) tem de cair antes da leitura.
+PAUSA_READY = 0.5
+TETO_IMAGENS = 5
+
+# Espera a pagina assentar e devolve quantas imagens seguiam carregando no teto
+# (0 = todas terminaram; imagem quebrada conta como terminada, e aparece em
+# broken_requests). Imagem que chega depois da foto muda a altura da pagina.
+def assentar(driver, wait)
+  sleep PAUSA_READY
+  wait.until { driver.execute_script("return (typeof jQuery === 'undefined') || jQuery.active === 0") }
+  limite = Process.clock_gettime(Process::CLOCK_MONOTONIC) + TETO_IMAGENS
+  loop do
+    pendentes = driver.execute_script("return Array.from(document.images).filter(i => !i.complete).length")
+    return pendentes if pendentes.zero? || Process.clock_gettime(Process::CLOCK_MONOTONIC) >= limite
+    sleep 0.1
+  end
+end
+
 def network_events(entries)
   entries.filter_map do |entry|
     msg = JSON.parse(entry.message)["message"] rescue nil
@@ -214,7 +233,14 @@ begin
     rescue StandardError => e
       error = "#{e.class}: #{e.message.lines.first&.strip}"
     end
-    elapsed_ms = ((Time.now - started) * 1000).round
+    elapsed_ms = ((Time.now - started) * 1000).round # so a carga, sem a espera de baixo
+
+    imagens_pendentes = nil # nil = nao medido, porque a navegacao falhou
+    begin
+      imagens_pendentes = assentar(driver, wait) if error.nil?
+    rescue StandardError => e
+      error = "#{e.class}: #{e.message.lines.first&.strip}"
+    end
 
     events = network_events(drain(driver, :performance))
     doc = events.find { |e| e[:kind] == :response && e[:type] == "Document" }
@@ -284,6 +310,7 @@ begin
       console_errors: console.size,
       broken_requests: broken.size,
       failed_requests: failed.size,
+      imagens_pendentes: imagens_pendentes,
       final_url: driver.current_url,
       error: error,
       console_sample: console.first(3),
@@ -299,6 +326,7 @@ begin
            elsif doc_status.to_i >= 400 then "HTTP #{doc_status}"
            elsif broken.any? || failed.any? then "assets"
            elsif console.any? then "console"
+           elsif imagens_pendentes.to_i.positive? then "imagens"
            else "ok"
            end
     puts format("[%3d/%3d] %-45s %-9s %5dms", i + 1, routes.size, route, flag, elapsed_ms)
@@ -317,6 +345,13 @@ begin
     desviadas.each { |r| puts "   - #{r[:route]}" }
     puts "   Causa provavel: uma rota anterior na lista encerra a sessao"
     puts "   (/users/sign_out). Mova-a para o fim do arquivo de rotas e recapture."
+  end
+
+  pendentes = results.select { |r| r[:imagens_pendentes].to_i.positive? }
+  unless pendentes.empty?
+    puts "\n!! IMAGEM PENDENTE: #{pendentes.size} rota(s) fotografadas com imagem ainda carregando"
+    puts "   depois de #{TETO_IMAGENS}s; diferenca de pixel nelas pode ser da carga:"
+    pendentes.each { |r| puts "   - #{r[:route]} (#{r[:imagens_pendentes]})" }
   end
 
   if HAS_CSV
