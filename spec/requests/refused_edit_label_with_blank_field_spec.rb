@@ -15,8 +15,7 @@ require "rails_helper"
 # vazia (nível, etapa) o navegador barra, e a data inicial da suspensão não tem
 # opção em branco: esses só chegam por pedido montado fora da tela.
 RSpec.describe "Edicao recusada por campo obrigatorio em branco", type: :request do
-  # Cadastro => campos que o rótulo usa. Data é o campo que termina em _date ou
-  # date; o formulário a manda em três partes.
+  # Cadastro => campos que o rótulo usa.
   cadastros = {
     dismissal: %i[date],
     scholarship_suspension: %i[start_date end_date],
@@ -81,15 +80,27 @@ RSpec.describe "Edicao recusada por campo obrigatorio em branco", type: :request
     end
   end
 
+  # A data vai como o formulário a manda: em mês e ano, com o dia escondido, que
+  # é sempre 1 (mesmo em branco); no credenciamento, no texto do calendário.
   def enviado(registro, campos, em_branco: nil)
     campos.each_with_object({}) do |campo, record|
       valor = campo == em_branco ? nil : registro.public_send(campo)
-      if campo.to_s.end_with?("date")
-        record.merge!("#{campo}(3i)" => valor&.day.to_s, "#{campo}(2i)" => valor&.month.to_s, "#{campo}(1i)" => valor&.year.to_s)
+      if campo.to_s.end_with?("date") && registro.is_a?(AdvisementAuthorization)
+        record[campo.to_s] = valor.strftime("%d/%m/%Y")
+      elsif campo.to_s.end_with?("date")
+        record.merge!("#{campo}(3i)" => "1", "#{campo}(2i)" => valor&.month.to_s, "#{campo}(1i)" => valor&.year.to_s)
       else
         record[campo.to_s] = valor.is_a?(ApplicationRecord) ? valor.id.to_s : valor.to_s
       end
     end
+  end
+
+  def trocar_no_banco(campo)
+    associacao = @registro.class.reflect_on_association(campo)
+    return @registro.update_columns(campo => Date.new(2001, 1, 1)) if associacao.nil?
+
+    outro = @registro.public_send(campo).dup.tap { |copia| copia.save!(validate: false) }
+    @registro.update_columns(associacao.foreign_key => outro.id)
   end
 
   def espera_recusa_por_campo_em_branco
@@ -103,11 +114,16 @@ RSpec.describe "Edicao recusada por campo obrigatorio em branco", type: :request
     describe cadastro.to_s do
       before(:each) { @registro = registro(cadastro) }
 
-      # Controle: com tudo preenchido, o mesmo envio grava.
+      # Controle: com tudo preenchido, o mesmo envio grava. Os campos do rótulo
+      # são trocados no banco antes, para que só o envio os reponha.
       it "grava a edicao com os campos preenchidos" do
-        patch polymorphic_path(@registro), params: { record: enviado(@registro, campos) }
+        envio = enviado(@registro, campos)
+        antes = @registro.reload.slice(*do_rotulo)
+        do_rotulo.each { |campo| trocar_no_banco(campo) }
+        patch polymorphic_path(@registro), params: { record: envio }
 
         expect(response).to have_http_status(:redirect)
+        expect(@registro.class.find(@registro.id).slice(*do_rotulo)).to eq(antes)
       end
 
       do_rotulo.each do |campo|
