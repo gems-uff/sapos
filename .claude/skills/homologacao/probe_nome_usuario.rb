@@ -33,16 +33,6 @@ driver = build_driver
 wait = Selenium::WebDriver::Wait.new(timeout: 90)
 relatorio = { marcador: MARCADOR, confirmar: CONFIRMAR }
 
-# O active_scaffold deixa no DOM, OCULTO, um painel com o erro generico. Ler o
-# innerText sem checar visibilidade faz qualquer pagina parecer quebrada.
-def erro_visivel(driver)
-  driver.execute_script(<<~JS)
-    var e = document.querySelector('.error-message, .errorExplanation');
-    return e && e.offsetParent !== null && getComputedStyle(e).display !== 'none'
-      ? e.innerText.trim() : null;
-  JS
-end
-
 begin
   login(driver, wait)
   # O papel ativo fica gravado no usuario e atravessa execucoes: sem isto a

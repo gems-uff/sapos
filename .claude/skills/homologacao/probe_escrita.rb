@@ -75,16 +75,6 @@ driver = build_driver
 wait = Selenium::WebDriver::Wait.new(timeout: 90)
 relatorio = {}
 
-def erro_visivel(driver)
-  # O active_scaffold deixa no DOM, oculto, um painel com o erro generico. Ler o
-  # innerText sem checar visibilidade faz QUALQUER pagina parecer quebrada.
-  driver.execute_script(<<~JS)
-    var e = document.querySelector('.errorExplanation, .error-message');
-    return e && e.offsetParent !== null && getComputedStyle(e).display !== 'none'
-      ? e.innerText.trim().slice(0, 200) : null;
-  JS
-end
-
 begin
   login(driver, wait)
   # O papel ativo fica gravado no usuario e atravessa execucoes; a captura do
@@ -219,7 +209,7 @@ begin
 
     driver.find_element(css: "input[type=file][name='record[photo]']").send_keys(FIXTURE)
     salvar.call
-    erro_upload = erro_visivel(driver)
+    erro_upload = erro_visivel(driver)&.slice(0, 200)
     shot(driver, "ciclo_foto_apos_upload")
     abrir.call
     depois_upload = estado.call
@@ -233,7 +223,7 @@ begin
       JS
       settle(driver, wait)
       salvar.call
-      erro_remocao = erro_visivel(driver)
+      erro_remocao = erro_visivel(driver)&.slice(0, 200)
       shot(driver, "ciclo_foto_apos_remocao")
       abrir.call
       removeu = !estado.call["com_foto"]

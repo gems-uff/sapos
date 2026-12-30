@@ -107,6 +107,27 @@ def shot(driver, name)
   path
 end
 
+# JS, para interpolar no script da sonda: o primeiro elemento VISIVEL entre todos
+# os do seletor, ou null. O active_scaffold deixa no DOM, oculto, um painel com o
+# erro generico: querySelector devolve o primeiro, e se for esse o painel visivel
+# logo abaixo se perde -- o nil da sonda se le como "salvou".
+JS_PRIMEIRO_VISIVEL = <<~JS
+  function primeiroVisivel(seletor) {
+    return Array.from(document.querySelectorAll(seletor)).find(function (e) {
+      return e.offsetParent !== null && getComputedStyle(e).display !== 'none';
+    }) || null;
+  }
+JS
+
+# Texto do primeiro painel de erro visivel, ou nil.
+def erro_visivel(driver)
+  driver.execute_script(<<~JS)
+    #{JS_PRIMEIRO_VISIVEL}
+    var e = primeiroVisivel('.error-message, .errorExplanation');
+    return e ? e.innerText.trim() : null;
+  JS
+end
+
 def console_severe(driver)
   driver.logs.get(:browser)
     .select { |m| m.level == "SEVERE" }

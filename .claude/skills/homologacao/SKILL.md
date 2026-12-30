@@ -718,7 +718,7 @@ como tal, sem instrumento.
 
 O `explore_common.rb` desta pasta é o ponto de partida para sonda nova: sobe o
 Chrome headless, loga lendo as mesmas env vars da captura e dá helpers de
-screenshot e de erro de console. Escreva os passos da rodada como scripts curtos
+screenshot, de erro na tela e de erro de console. Escreva os passos da rodada como scripts curtos
 ao lado dele, apontando `EXPLORE_OUT` para o diretório da rodada — os
 screenshots contêm dado real e não podem cair no repositório. A extensão do
 Chrome pode estar indisponível; Selenium headless + screenshots avaliadas por
@@ -1005,17 +1005,24 @@ versões que a sonda compara. Ler o `innerText` dele sem checar visibilidade faz
 **qualquer** página parecer quebrada: um "salvar devolve 500" pode ser esse
 painel invisível, com o registro gravando e o servidor respondendo 302.
 
-Ao sondar erro por Selenium, exija visibilidade:
+Ao sondar erro por Selenium, leia o primeiro painel **visível** entre todos, com
+as funções do `explore_common.rb`:
 
 ```ruby
-visivel = driver.execute_script(<<~JS)
-  var e = document.querySelector('.error-message, .errorExplanation');
-  return e && e.offsetParent !== null && getComputedStyle(e).display !== 'none'
-    ? e.innerText.trim() : null;
+erro = erro_visivel(driver)          # .error-message e .errorExplanation; nil se nenhum
+
+# outro seletor, ou o painel dentro de um script maior da sonda:
+driver.execute_script(<<~JS)
+  #{JS_PRIMEIRO_VISIVEL}
+  var e = primeiroVisivel('#errorExplanation');
+  return e ? e.innerText.trim() : null;
 JS
 ```
 
-E cruze com a rede: sem resposta não-2xx no log de performance **e** sem 500 no
+`querySelector` traz o primeiro painel do DOM, visível ou não. Com o oculto na
+frente, testar a visibilidade só dele devolve `nil` numa tela que recusou.
+
+Cruze com a rede: sem resposta não-2xx no log de performance **e** sem 500 no
 `log/production.log` do servidor, o erro está na sua sonda, não na aplicação.
 
 **A recusa de gravação não sai em `.errorExplanation` nem em `.error-message`.**

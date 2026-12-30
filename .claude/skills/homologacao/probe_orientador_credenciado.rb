@@ -68,8 +68,9 @@ end
 # proprio, com o texto "Nao foi possivel gravar". Selecionar so pelas classes
 # classicas devolve nil numa tela que recusou -- e nil ali se le como "salvou",
 # que e o veredito oposto. Por isso a busca e pelo TEXTO, com visibilidade.
-def erro_visivel(driver)
+def recusa_visivel(driver)
   driver.execute_script(<<~JS)
+    #{JS_PRIMEIRO_VISIVEL}
     var alvos = Array.from(document.querySelectorAll('div,p,li,span'))
       .filter(function (e) {
         if (e.offsetParent === null) return false;
@@ -77,8 +78,8 @@ def erro_visivel(driver)
         return t.indexOf('possível gravar') >= 0 || t.indexOf('possivel gravar') >= 0;
       });
     if (alvos.length === 0) {
-      var c = document.querySelector('.error-message, .errorExplanation, #errorExplanation');
-      return c && c.offsetParent !== null ? c.innerText.trim().slice(0, 400) : null;
+      var c = primeiroVisivel('.error-message, .errorExplanation, #errorExplanation');
+      return c ? c.innerText.trim().slice(0, 400) : null;
     }
     // o menor deles e o bloco da mensagem, nao a pagina inteira que a contem
     alvos.sort(function (a, b) { return a.innerText.length - b.innerText.length; });
@@ -243,7 +244,7 @@ begin
       raise SystemExit
     end
     salvar(driver, wait)
-    relatorio[:fase1][:erro_ao_salvar] = erro_visivel(driver)
+    relatorio[:fase1][:erro_ao_salvar] = recusa_visivel(driver)
     persistidas = linhas_estaveis(driver, wait, MATRICULA)
     relatorio[:fase1][:persistidas] = persistidas.size
     relatorio[:fase1][:ok] = persistidas.size == 2
@@ -283,7 +284,7 @@ begin
     settle(driver, wait)
     salvar(driver, wait)
     sleep 1
-    erro = erro_visivel(driver)
+    erro = recusa_visivel(driver)
     url_pos_save = driver.current_url
     restantes = linhas_estaveis(driver, wait, MATRICULA)
     ainda_tem_a = restantes.any? { |l| l["professor"].to_s.include?(prof_a[0, 12]) }

@@ -318,8 +318,8 @@ begin
   # Nao bloqueou tem dois desfechos, e confundi-los esconde o defeito: ou o
   # servidor aceitou, ou recusou e re-renderizou. Navegador que barra nem posta.
   recusou_no_servidor = driver.execute_script(<<~JS)
-    var e = document.querySelector('#errorExplanation, .errorExplanation');
-    return !!(e && e.offsetParent !== null);
+    #{JS_PRIMEIRO_VISIVEL}
+    return primeiroVisivel('#errorExplanation, .errorExplanation') !== null;
   JS
   relatorio[:fase1] = {
     valido_antes_do_clique: valido_antes,
@@ -352,7 +352,8 @@ begin
     JS
     ainda = enviar(driver, wait)
     resultado = driver.execute_script(<<~JS)
-      var err = document.querySelector('#errorExplanation, .errorExplanation');
+      #{JS_PRIMEIRO_VISIVEL}
+      var err = primeiroVisivel('#errorExplanation, .errorExplanation');
       // O layout sempre traz o .notice, vazio quando nao ha aviso, e o alerta
       // sai em #error_login: o primeiro elemento achado nao e o que tem texto.
       var avisos = Array.from(document.querySelectorAll('.flash, #flash_notice, .notice, #error_login'))

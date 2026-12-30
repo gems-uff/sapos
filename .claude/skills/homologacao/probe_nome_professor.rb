@@ -31,14 +31,6 @@ driver = build_driver
 wait = Selenium::WebDriver::Wait.new(timeout: 90)
 relatorio = { marcador: MARCADOR, confirmar: CONFIRMAR }
 
-def erro_visivel(driver)
-  driver.execute_script(<<~JS)
-    var e = document.querySelector('.error-message, .errorExplanation');
-    return e && e.offsetParent !== null && getComputedStyle(e).display !== 'none'
-      ? e.innerText.trim() : null;
-  JS
-end
-
 begin
   login(driver, wait)
   switch_role!(driver, wait, "Administrador")

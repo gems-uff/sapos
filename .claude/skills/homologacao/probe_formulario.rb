@@ -119,14 +119,15 @@ end
 # redirect. "Ignorada" sem motivo esconde as tres sob o mesmo rotulo.
 def diagnostico_pagina(driver)
   driver.execute_script(<<~JS)
-    var err = document.querySelector('.errorExplanation, .error-message');
+    #{JS_PRIMEIRO_VISIVEL}
+    var err = primeiroVisivel('.errorExplanation, .error-message');
     var h = document.querySelector('h1, h2');
     var texto = (document.body.innerText || '');
     return {
       url: location.pathname + location.search,
       tem_form_as: !!document.querySelector('.as_form'),
       titulo: h ? h.textContent.trim().slice(0, 80) : null,
-      erro: err && err.offsetParent !== null ? err.innerText.trim().slice(0, 120) : null,
+      erro: err ? err.innerText.trim().slice(0, 120) : null,
       // O parcial devolve esta string, sem i18n, quando override_authorized? e
       // falso -- ou seja, quando o processo esta com staff_can_edit desligado.
       // A edicao administrativa nao existe ali, e isso e desenho.
