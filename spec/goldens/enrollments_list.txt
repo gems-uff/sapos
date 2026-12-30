@@ -2,7 +2,7 @@
 R e la t ó r io d e Ma trícu las
  Nome do Aluno Número de Matrícula Data de Admissão Desligamento
 
-Ana Conceição M2020001 01/03/2020
+Ana Conceição M2020001 Março/2020
 
 
 

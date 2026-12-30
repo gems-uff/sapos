@@ -192,7 +192,7 @@ module EnrollmentsPdfHelper
     ]]
 
     enrollments.each { |e|
-      e[2] = I18n.localize(e[2], format: :default) unless e[2].nil?
+      e[2] = I18n.localize(e[2], format: :monthyear2) unless e[2].nil?
       e[3] = I18n.localize(e[3], format: :monthyear2) unless e[3].nil?
     }
 
