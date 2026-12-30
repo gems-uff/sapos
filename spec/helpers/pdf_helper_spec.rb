@@ -278,20 +278,52 @@ RSpec.describe PdfHelper, type: :helper do
   end
 
   describe "the font families of a document" do
+    def document_fonts
+      fonts = nil
+      helper.new_document("fonts.pdf", "Fontes", pdf_config: ReportConfiguration.new(signature_type: :no_signature)) do |pdf|
+        fonts = yield pdf
+      end
+      fonts
+    end
+
     # Prawn only opens a font file when a character needs it, so a wrong name
     # breaks just the document that gets there. The name is compared with the
     # directory listing because macOS would accept a wrong case.
     it "should only point to files that exist" do
-      families = nil
-      helper.new_document("fonts.pdf", "Fontes", pdf_config: ReportConfiguration.new(signature_type: :no_signature)) do |pdf|
-        families = pdf.font_families.slice(*pdf.fallback_fonts)
-      end
+      fallback, families = document_fonts { |pdf| [pdf.fallback_fonts, pdf.font_families.slice(*pdf.fallback_fonts)] }
 
-      expect(families).to include("NotoSansMath", "FreeSans", "FreeMono", "FreeSerif", "DejaVuSans")
+      expect(fallback).to include(
+        "NotoSansMath", "FreeSans", "FreeMono", "FreeSerif", "DejaVuSans", "DejaVuSerif", "DejaVuSansMono"
+      )
+      expect(families.keys).to match_array(fallback)
+      expect(families.values.map(&:keys)).to all(contain_exactly(:normal, :bold, :italic, :bold_italic))
       missing = families.flat_map { |_, styles| styles.values }.reject do |path|
         Dir.children(File.dirname(path)).include?(File.basename(path))
       end
       expect(missing).to be_empty
+    end
+
+    # The file that Prawn picks for a character, looking in the fallback fonts
+    # as it does: in order, and only in the style of the text.
+    def file_for(pdf, char, style)
+      family = pdf.fallback_fonts.find { |name| pdf.find_font(name, style: style).glyph_present?(char) }
+      family && File.basename(pdf.font_families[family][style])
+    end
+
+    %i[normal bold italic bold_italic].each do |style|
+      it "should find in the upright font, for #{style} text, a symbol that only exists there" do
+        files = document_fonts { |pdf| %w[✅ ❌ ❗].map { |char| file_for(pdf, char, style) } }
+
+        expect(files).to all(eq("FreeSerif.ttf"))
+      end
+    end
+
+    it "should keep the style of a character that exists in it" do
+      files = document_fonts do |pdf|
+        %i[normal bold italic bold_italic].map { |style| file_for(pdf, "ก", style) }
+      end
+
+      expect(files).to eq(%w[FreeSerif.ttf FreeSerifBold.ttf FreeSerifItalic.ttf FreeSerifBoldItalic.ttf])
     end
   end
 

@@ -366,7 +366,19 @@ module PdfHelper
       })
 
       # adicionar fonts com mais caracteres diferentes como Noto ou DejaVu
-      pdf.fallback_fonts(["NotoSansMath", "FreeSans", "FreeMono", "FreeSerif", "DejaVuSans", "DejaVuSerif", "DejaVuSansMono"])
+      fallback_families = ["NotoSansMath", "FreeSans", "FreeMono", "FreeSerif", "DejaVuSans", "DejaVuSerif", "DejaVuSansMono"]
+
+      # O Prawn procura o caractere só no estilo do texto, e há caractere que a
+      # família só tem em pé (✅ na FreeSerif): em itálico ou negrito ele não
+      # era achado e o documento não saía. Cada família entra de novo, depois de
+      # todas, com o arquivo em pé nos quatro estilos.
+      upright_families = fallback_families.map do |family|
+        upright = pdf.font_families[family][:normal]
+        "#{family}Upright".tap do |name|
+          pdf.font_families.update(name => { normal: upright, bold: upright, italic: upright, bold_italic: upright })
+        end
+      end
+      pdf.fallback_fonts(fallback_families + upright_families)
 
       pdf.fill_color "000080"
       pdf.stroke_color "000080"
