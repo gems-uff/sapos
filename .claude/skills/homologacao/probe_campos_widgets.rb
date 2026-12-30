@@ -29,6 +29,14 @@
 #
 #   EXPLORE_OUT=<dir> ROTULO=antes|depois bundle exec ruby probe_campos_widgets.rb
 #   ROTAS=/rota1,/rota2 restringe a varredura (para depurar a sonda).
+#   CAMPOS_PULADOS=<arquivo> lista os campos a nao tocar, um por linha:
+#
+#     <rota> <campo>   # comentario
+#
+#   <campo> e o "name" que o JSON desta sonda traz. O id numerico de subform pode
+#   ficar como veio: ele e neutralizado nos dois lados da comparacao. A linha
+#   vale para os tres containers da rota. O campo pulado sai no JSON com "pulado"
+#   e a linha que o pulou, e a lista vai para campos_pulados_<ROTULO>.txt.
 $stdout.sync = true
 require_relative "explore_common"
 
@@ -36,6 +44,29 @@ ROTULO = ENV["ROTULO"] || abort("defina ROTULO=antes|depois")
 ROTAS = File.readlines(File.join(__dir__, "routes_html.txt"), chomp: true)
   .map(&:strip).reject { |r| r.empty? || r.start_with?("#") || r == "/" || r.include?("?") || r.start_with?("/users/") }
   .then { |rs| ENV["ROTAS"] ? ENV["ROTAS"].split(",") : rs }
+
+def sem_ids(nome)
+  nome.to_s.gsub(/\d+/, "N")
+end
+
+# {[rota, campo sem ids] => linha da lista}. Lista errada para aqui, antes do
+# navegador: campo que se achava pulado e nao foi manda e-mail de excecao.
+def ler_pulados(texto)
+  texto.lines.map(&:strip).reject { |l| l.empty? || l.start_with?("#") }.to_h do |linha|
+    rota, campo, sobra = linha.sub(/\s#.*/, "").split
+    abort "CAMPOS_PULADOS: linha fora do formato '<rota> <campo>': #{linha}" if campo.nil? || sobra
+    [[rota, sem_ids(campo)], linha]
+  end
+end
+
+PULADOS = if ENV["CAMPOS_PULADOS"].to_s.empty?
+  {}
+else
+  abort "CAMPOS_PULADOS: arquivo nao encontrado: #{ENV["CAMPOS_PULADOS"]}" unless File.file?(ENV["CAMPOS_PULADOS"])
+  lista = File.read(ENV["CAMPOS_PULADOS"])
+  ler_pulados(lista).tap { File.write(File.join(OUT, "campos_pulados_#{ROTULO}.txt"), lista) }
+end
+usadas = []
 
 driver = build_driver
 wait = Selenium::WebDriver::Wait.new(timeout: 30)
@@ -158,10 +189,14 @@ rescue StandardError => e
   { "erro_sonda" => "#{e.class}: #{e.message.lines.first.to_s.strip[0, 120]}" }
 end
 
-def medir_container(driver, curto, css)
+def medir_container(driver, curto, css, rota, usadas)
   campos = listar_campos(driver, css)
   return nil if campos.nil?
   campos.map do |c|
+    if (linha = PULADOS[[rota, sem_ids(c["name"])]])
+      usadas << linha
+      next c.reject { |k, _| k == "probe" }.merge("pulado" => true, "linha_da_lista" => linha)
+    end
     medida = c["tipo"] == "rs" ? medir_rs(driver, curto, c) : medir_data(driver, c)
     c.reject { |k, _| k == "probe" }.merge(medida)
   end
@@ -190,7 +225,7 @@ begin
       linha["sessao_perdida"] = true
       login(driver, wait)
     elsif driver.current_url.split("?").first.end_with?("/new")
-      m = medir_container(driver, curto, "form.as_form.create")
+      m = medir_container(driver, curto, "form.as_form.create", rota, usadas)
       linha["new"] = m if m && !m.empty?
     end
     linha["console_new"] = console_severe(driver)
@@ -202,7 +237,7 @@ begin
       if clicar_acao(driver, "Adicionar")
         sleep 1.5
         settle(driver, wait)
-        m = medir_container(driver, curto, ".active-scaffold form.create")
+        m = medir_container(driver, curto, ".active-scaffold form.create", rota, usadas)
         linha["add"] = m if m && !m.empty?
       end
       driver.navigate.to("#{BASE}#{rota}")
@@ -210,21 +245,23 @@ begin
       if clicar_acao(driver, "Buscar")
         sleep 1.5
         settle(driver, wait)
-        m = medir_container(driver, curto, ".active-scaffold form.search")
+        m = medir_container(driver, curto, ".active-scaffold form.search", rota, usadas)
         linha["busca"] = m if m && !m.empty?
       end
     end
     linha["console_lista"] = console_severe(driver)
 
     campos = %w[new add busca].sum { |k| (linha[k] || []).size }
+    pulados = %w[new add busca].sum { |k| (linha[k] || []).count { |c| c["pulado"] } }
     linha.delete("console_new") if linha["console_new"].empty?
     linha.delete("console_lista") if linha["console_lista"].empty?
     res[rota] = linha unless linha.empty?
-    puts "#{rota}: #{campos} campos#{linha.key?('console_new') || linha.key?('console_lista') ? ' (console)' : ''}"
+    puts "#{rota}: #{campos} campos#{pulados.positive? ? " (#{pulados} pulados)" : ""}#{linha.key?('console_new') || linha.key?('console_lista') ? ' (console)' : ''}"
     shot(driver, "#{ROTULO}#{rota.tr('/', '_')}") if campos.positive?
   end
 ensure
   File.write(File.join(OUT, "campos_widgets_#{ROTULO}.json"), JSON.pretty_generate(res))
   puts "\njson: campos_widgets_#{ROTULO}.json"
+  (PULADOS.values - usadas).each { |l| puts "AVISO: linha de CAMPOS_PULADOS que nao casou com campo nenhum: #{l}" }
   driver.quit rescue nil
 end

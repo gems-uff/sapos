@@ -384,8 +384,30 @@ digita um caractere em **todo** `record_select` e abre **todo** datepicker, sem
 forçar nada e sem submeter.
 
 ```bash
-EXPLORE_OUT=$LADO/campos ROTULO=antes bundle exec ruby $S/probe_campos_widgets.rb
+EXPLORE_OUT=$LADO/campos ROTULO=antes CAMPOS_PULADOS=<lista> \
+  bundle exec ruby $S/probe_campos_widgets.rb
 ```
+
+**Cada seletor que responde 500 manda um e-mail de exceção de verdade** (ver
+"Regras de segurança"). `CAMPOS_PULADOS` é o arquivo, opcional, com os campos que
+a sonda não toca:
+
+```
+# <rota> <campo>, com o campo como sai em "name" no JSON da sonda
+/rota record_campo_                    # issue #NNN
+/rota record_campo__subform_1234567    # issue #NNN; o id numérico é ignorado
+```
+
+1. Rode **uma vez** no lado "antes", sem lista, e conte no log do servidor os 500
+   do intervalo dela. No JSON, os campos da rota com `dropdown_itens: 0` são os
+   candidatos a cada 500.
+2. Ponha na lista os que respondem 500 por defeito já conhecido, com a issue em
+   comentário. 500 sem issue é achado: investigue-o antes de o pular.
+3. Rode os dois lados com a **mesma** lista. A sonda a grava em
+   `campos_pulados_<ROTULO>.txt`, ao lado do JSON: confira que as duas são iguais
+   e que nenhum `AVISO` acusou linha que não casou com campo.
+
+Campo com `pulado: true` no JSON entra no relatório como **não medido**.
 
 Duas leituras do resultado:
 
@@ -1000,10 +1022,12 @@ ela que desempata quando a leitura do DOM e o resultado discordam.
 - **Sonda que leva o servidor a mandar o e-mail de exceção roda só quando
   a mudança toca o caminho que ela mede.** Esse e-mail sai pelo
   `exception_notification`, fora da trava `redirect_email`, e na cópia
-  chega aos destinatários de verdade. Dois caminhos o disparam: formulário
+  chega aos destinatários de verdade. Três caminhos o disparam: formulário
   de inscrição com erro que chega ao servidor (o `ApplyController` notifica
-  cada recusa) e POST com token de CSRF que não bate (o
-  `notify_invalid_token`, que o `probe_erros_producao.rb` exercita). Fora
+  cada recusa), POST com token de CSRF que não bate (o
+  `notify_invalid_token`, que o `probe_erros_producao.rb` exercita) e busca
+  que responde 500 (o `probe_campos_widgets.rb`, que pula os campos de
+  defeito conhecido por `CAMPOS_PULADOS`). Fora
   disso, a sonda mede o que o usuário vê antes do servidor, o bloqueio no
   navegador, e a recusa no servidor fica com os request specs. A mudança
   que toca o caminho ganha sonda própria para o envio, com o roteiro dela
