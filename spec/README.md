@@ -21,7 +21,8 @@ find(:select, "record_date_2i").find(:option, text: "Mar").select_option  # wait
 
 Avoid non-waiting reads as assertions on AJAX-rendered content: `page.all`,
 `first`, `.value`, `all(...).map(&:text)` evaluate the DOM at that instant and
-do not retry. They are only safe right after `visit` (server-rendered page) or
+do not retry. They are only safe right after `visit`, for what the server
+rendered (not for what a `ready` callback adds or changes, see section 2), or
 after a waiting matcher / `click_*_and_wait` has already established the
 state. When a test using them flakes, convert to a waiting matcher (see the
 city widget and month/year helpers for examples).
