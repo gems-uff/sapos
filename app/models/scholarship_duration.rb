@@ -216,8 +216,10 @@ class ScholarshipDuration < ApplicationRecord
   end
 
   # Já começou no mês de +date+ e ainda não termina nele. A alocação que termina
-  # nesse mês, ou que só começa depois, não conta.
+  # nesse mês, ou que só começa depois, não conta. Nem a que está em validação
+  # sem o início ou sem nenhum fim: a falta é da validação de presença.
   def continues_after_month_of?(date)
+    return false if start_date.nil? || (cancel_date || end_date).nil?
     end_of_month = date.end_of_month
     start_date <= end_of_month && last_date > end_of_month
   end

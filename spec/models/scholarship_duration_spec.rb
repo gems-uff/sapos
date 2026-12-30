@@ -549,6 +549,21 @@ RSpec.describe ScholarshipDuration, type: :model do
         expect(answers(end_date - 3.months)).to eq([true, true])
         expect(answers(end_date - 2.months)).to eq([false, false])
       end
+      # Alocação ainda em validação: quem acusa a falta é a presença da data.
+      it "is false without the start date" do
+        scholarship_duration.start_date = nil
+        expect(answers(start_date)).to eq([false, false])
+      end
+      it "is false without any end" do
+        scholarship_duration.end_date = nil
+        expect(answers(start_date)).to eq([false, false])
+      end
+      it "answers by the cancel month when only the end date is missing" do
+        scholarship_duration.end_date = nil
+        scholarship_duration.cancel_date = end_date - 2.months
+        expect(answers(end_date - 3.months)).to eq([true, true])
+        expect(answers(end_date - 2.months)).to eq([false, false])
+      end
     end
   end
 end
