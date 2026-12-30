@@ -519,9 +519,9 @@ module AbilityDataset
       "escolaridade"
     )
 
-    # Seleção: condição de formulário. Solta: ligada ao comitê, ao ranking ou à
-    # fase, mudaria a quem eles se aplicam. Dá a esses cadastros uma condição para
-    # onde trocar.
+    # Seleção: condição de formulário. Dá ao comitê, ao ranking, ao relatório e à
+    # fase uma condição para onde trocar. Por isso é solta: o cadastro que já a
+    # tivesse não teria outra.
     label(FactoryBot.create(:form_condition), "condicao")
   end
 end

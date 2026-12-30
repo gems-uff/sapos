@@ -17,7 +17,8 @@
 #
 # - ficha: que colunas a ficha mostra;
 # - formulário: que colunas o formulário de edição oferece para alterar, e
-#   quais mostra travadas (campo oculto, ou escondido por estilo, não conta);
+#   quais mostra travadas (campo oculto, ou escondido por estilo, não conta, nem
+#   o que o JavaScript monta: a condição de formulário aparece sem campo nenhum);
 # - gravação: mandado sozinho, pelo formulário e pela edição em linha, que
 #   coluna muda o banco -- todas as do scaffold, ofereça-as a tela ou não -- e
 #   o que mais muda junto com ela;
@@ -196,7 +197,8 @@ module FieldMatrix
     associacao = coluna_as&.association
     if associacao
       # Só a associação simples a outro registro tem um valor a forjar: o id
-      # de outro registro da mesma classe.
+      # de outro registro da mesma classe. Quando ela é da classe do próprio
+      # registro, o id pode ser o dele (o parent da única condição de formulário).
       return nil if !associacao.belongs_to? || associacao.polymorphic?
 
       atual = record.public_send(associacao.foreign_key)
