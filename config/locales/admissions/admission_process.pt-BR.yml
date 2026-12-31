@@ -45,6 +45,12 @@ pt-BR:
           max_greater_than_min_letters: "Máximo de cartas não pode ser menor que mínimo"
           simple_url_integer: "não pode ser um número"
           simple_url_collides_in_date_range: "já está sendo usada no mesmo intervalo por outro processo aberto"
+          phase_with_applications:
+            one: "Não é possível tirar a fase %{phase} do edital: há %{count} candidatura nela."
+            other: "Não é possível tirar a fase %{phase} do edital: há %{count} candidaturas nela."
+          phase_with_evaluations:
+            one: "Não é possível tirar a fase %{phase} do edital: %{count} candidatura que já passou por ela tem parecer ou resultado preenchido nela, que deixaria de aparecer na candidatura e nos relatórios."
+            other: "Não é possível tirar a fase %{phase} do edital: %{count} candidaturas que já passaram por ela têm parecer ou resultado preenchido nela, que deixaria de aparecer nas candidaturas e nos relatórios."
 
     models:
       admissions/admission_process:

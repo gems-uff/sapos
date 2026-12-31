@@ -10,8 +10,8 @@ class Admissions::AdmissionProcess < ActiveRecord::Base
     class_name: "Admissions::AdmissionApplication"
   # A fase impede excluir o edital, mas a que sai do formulário dele é apagada:
   # sem o callback, o writer da associação seguiria o dependent e anularia
-  # admission_process_id. O que a seleção produziu na fase aponta para
-  # AdmissionPhase, e fica.
+  # admission_process_id. A fase em uso não sai (phases_in_use_kept): o que a
+  # seleção produziu nela aponta para AdmissionPhase, e só aparece pelo edital.
   has_many :phases, dependent: :restrict_with_exception,
     before_remove: :destroy_removed_phase,
     class_name: "Admissions::AdmissionProcessPhase"
@@ -48,6 +48,7 @@ class Admissions::AdmissionProcess < ActiveRecord::Base
   validate :end_greater_than_start_date
   validate :max_greater_than_min_letters
   validate :simple_url_is_unique_while_open
+  validate :phases_in_use_kept
 
   def initialize_dup(other)
     super
@@ -210,6 +211,44 @@ class Admissions::AdmissionProcess < ActiveRecord::Base
 
   private
     def destroy_removed_phase(process_phase)
-      process_phase.destroy! if process_phase.persisted?
+      return unless process_phase.persisted?
+
+      process_phase.destroy!
+      (@removed_phases ||= []) << process_phase
+    end
+
+    # A candidatura que está numa fase fora do edital não consolida, não desfaz
+    # a consolidação e não abre para a equipe; a que já passou pela fase perde de
+    # vista o parecer e o resultado dela, na edição e nos relatórios. A
+    # conferência espera a validação, com o envio inteiro aplicado, porque a fase
+    # pode sair de uma linha e entrar em outra. A recusa desfaz a transação que
+    # apagou a linha, e ela volta à associação para o formulário a mostrar.
+    def phases_in_use_kept
+      links = association(:phases).target
+      kept = links.reject(&:destroyed?).map(&:admission_phase_id)
+      replaced = links.select { |link| link.persisted? && link.admission_phase_id_changed? }
+      gone = (@removed_phases.to_a + replaced).group_by(&:admission_phase_id_in_database).except(*kept)
+      gone.each do |phase_id, gone_links|
+        uses = phase_uses(phase_id)
+        next if uses.empty?
+
+        name = Admissions::AdmissionPhase.find(phase_id).name
+        uses.each { |error, count| errors.add(:base, error, count: count, phase: name) }
+        links.concat(gone_links - links)
+      end
+    end
+
+    # Quantas candidaturas deste edital estão na fase, e quantas das outras têm
+    # parecer ou resultado preenchido nela, pela mensagem que cabe a cada caso.
+    def phase_uses(phase_id)
+      inside = admission_applications.where(admission_phase_id: phase_id).ids
+      evaluated = [Admissions::AdmissionPhaseEvaluation, Admissions::AdmissionPhaseResult].flat_map do |model|
+        model.joins(:filled_form).where(
+          admission_phase_id: phase_id, admission_application_id: admission_applications.select(:id),
+          filled_form: { is_filled: true }
+        ).pluck(:admission_application_id)
+      end
+      { phase_with_applications: inside.size, phase_with_evaluations: (evaluated.uniq - inside).size }
+        .select { |_error, count| count > 0 }
     end
 end

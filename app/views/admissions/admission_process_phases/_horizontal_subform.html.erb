@@ -1,5 +1,9 @@
 <% if ["Admissions::AdmissionProcessesController"].include? controller.class.name %>
-  <% associated = associated.sort_by { |f| [f.order, f.id]} %>
+  <%
+    # Na edição recusada, a linha nova não tem id, e a fase que volta à lista
+    # pode repetir a ordem de outra ou não ter ordem.
+    associated = associated.sort_by { |f| [f.order || Float::INFINITY, f.id || Float::INFINITY] }
+  %>
   <span style="font-size: 11px;">* Datas de fases são usadas para mero controle. Elas não interferem na consolidação.</span>
 <% end %>
 <%= render(partial: 'active_scaffold_overrides/horizontal_subform', locals: {

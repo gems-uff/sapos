@@ -10,7 +10,8 @@ require "rails_helper"
 # associação diz (dependent, before_remove): sem um dos dois que a apague, a
 # chave do pai fica nula, e a linha sem pai segue no banco sem tela que a
 # mostre. Aqui a linha removida de cada subformulário é apagada, com a versão
-# de remoção no paper_trail.
+# de remoção no paper_trail. A fase em que há candidatura é recusada, em
+# spec/requests/admissions/admission_process_phase_removal_spec.rb.
 RSpec.describe "Linha removida do subformulário", type: :request do
   include AdmissionsScenarioHelpers
 
