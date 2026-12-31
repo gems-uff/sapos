@@ -2,12 +2,10 @@
 
 # Troca o valor de CustomVariable.redirect_email na instancia de homologacao,
 # para exercitar e-mail com tudo redirecionado a um endereco de teste, e repoe a
-# trava depois. Roda NO SERVIDOR, por rails runner:
+# trava depois. Roda NO SERVIDOR, pela funcao `runner` do bloco de variaveis de
+# "Exercicio de e-mail da inscricao", no SKILL.md, que devolve o codigo de saida:
 #
-#   set -a; source ~/.sapos_staging_env; set +a
-#   ssh "$SAPOS_STAGING_SSH" "f=\$(mktemp /tmp/trava.XXXXXX.rb); chmod 644 \$f; cat > \$f; \
-#     sudo -i -u $SAPOS_STAGING_APP_USER bash -lc \"cd $SAPOS_STAGING_APP_DIR && bundle exec rails runner \$f <endereco|VAZIA>\"; \
-#     rm -f \$f" < trava_email.rb
+#   runner trava_email.rb <endereco|VAZIA>
 #
 # <endereco> destrava redirecionando; VAZIA repoe a trava mestra. O script
 # NUNCA apaga a variavel: ausente, ela manda o e-mail ao destinatario real.

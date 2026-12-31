@@ -71,15 +71,12 @@ a trava contra apontar para produção: os scripts recusam a URL sem a palavra
 (alguns aceitam `--force`; os que carregam o `explore_common.rb` recusam por
 ele); o que roda no servidor recusa a conta — as funções `na_instancia` e
 `runner` olham a variável, e o `trava_email.rb` e o `limpa_exercicio_email.rb`
-olham a conta que de fato os executa, o que vale também para quem copiar o
-comando do cabeçalho. Script novo que roda no servidor confere a conta do mesmo
+olham a conta que de fato os executa. Script novo que roda no servidor confere a conta do mesmo
 jeito. A palavra é fixa de propósito — configurável, ela viria do mesmo arquivo que a
 URL e erraria junto com ela. Instância de homologação com outro nome precisa
 de `staging` na URL e na conta.
 
 Carregue com `set -a; source ~/.sapos_staging_env; set +a` antes de cada script.
-Num zsh interativo, rode também `setopt interactive_comments`: sem isso o `#` dos
-exemplos vira argumento do comando.
 
 ## Ordem de execução
 
@@ -159,6 +156,8 @@ As pastas antigas ficam ali como arquivo das rodadas anteriores; não as apague 
 começar uma nova. Cada rodada compara duas dessas pastas — a "antes" e a "depois".
 
 ```bash
+setopt interactive_comments
+# sem ela, num zsh interativo, o "#" dos exemplos vira argumento
 set -a; source ~/.sapos_staging_env; set +a
 S=.claude/skills/homologacao
 CAP=<pasta de capturas>          # fora do repositório
@@ -604,6 +603,7 @@ As variáveis e funções que os três blocos usam. Shell novo não as tem: repi
 bloco no começo dele.
 
 ```bash
+setopt interactive_comments
 set -a; source ~/.sapos_staging_env; set +a
 S=.claude/skills/homologacao
 export EXPLORE_OUT=<pasta do lado>/email      # fora do repositório
@@ -617,11 +617,17 @@ runner() { eh_staging || return 1
 exercicio() { bundle exec ruby $S/exercicio_email_inscricao.rb "$@"; }
 ```
 
+O segundo argumento do `runner` passa pelo shell do servidor: espaço o parte em
+dois, e `$`, crase e aspas são interpretados lá. Passe só endereço de e-mail ou
+palavra simples.
+
 **Bloco 1: desligar o reCAPTCHA e destravar o e-mail para o endereço de teste.**
-Só siga com `DESTRAVADO` na tela; sem ele, faça o bloco 3 e procure a causa.
+Só siga com `DESTRAVADO` na tela; sem ele, faça o bloco 3 e procure a causa. O
+bloco que para sem nem mostrar a linha `should_use_recaptcha = false` não achou o
+que trocar no `production.rb`.
 
 ```bash
-na_instancia "sed -i 's/should_use_recaptcha = true/should_use_recaptcha = false/' config/environments/production.rb && touch tmp/restart.txt" &&
+na_instancia "sed -i 's/should_use_recaptcha = true/should_use_recaptcha = false/' config/environments/production.rb && grep 'should_use_recaptcha = false' config/environments/production.rb && touch tmp/restart.txt" &&
   runner $S/trava_email.rb <endereço de teste> &&
   bundle exec ruby $S/conferir_redirect_email.rb destravada &&
   echo DESTRAVADO
@@ -644,14 +650,15 @@ exercicio recuperar <edital> zz-teste-homolog-b@example.com
 ```
 
 **Bloco 3: desfazer, nesta ordem, e conferir pela tela.** Os três primeiros
-comandos rodam todos, mesmo que um falhe. O bloco termina com `TRAVAS REPOSTAS` na
-tela e o `git status` dele sem o `production.rb`; até lá, repita-o antes de
-capturar, de fechar o edital ou de fazer deploy.
+comandos rodam todos, mesmo que um falhe. O bloco só está feito com `LIMPEZA FEITA`
+e `TRAVAS REPOSTAS` na tela e o `git status` dele sem o `production.rb`; até lá,
+repita-o antes de capturar, de fechar o edital ou de fazer deploy. `LIMPEZA
+FALHOU` deixa a inscrição de teste na cópia, e ela aparece na captura.
 
 ```bash
 runner $S/trava_email.rb VAZIA
 na_instancia "git checkout -- config/environments/production.rb && git status --short && touch tmp/restart.txt"
-runner $S/limpa_exercicio_email.rb
+runner $S/limpa_exercicio_email.rb && echo "LIMPEZA FEITA" || echo "LIMPEZA FALHOU"
 bundle exec ruby $S/conferir_redirect_email.rb travada &&
   curl -s "$SAPOS_STAGING_URL/admissions/<edital>" | grep -q g-recaptcha &&
   echo "TRAVAS REPOSTAS" || echo "TRAVAS NAO REPOSTAS: a trava de e-mail ou o g-recaptcha"
@@ -828,7 +835,7 @@ EXPLORE_OUT=$OUT bundle exec ruby $S/probe_submissao.rb --confirmar  # submete e
 
 Agora o bloco 3 do exercício, com o edital ainda aberto: o g-recaptcha que ele
 confere só aparece assim, e o `limpa_exercicio_email.rb` apaga também as
-mensagens. Com `TRAVAS REPOSTAS` na tela, feche:
+mensagens. Com `LIMPEZA FEITA` e `TRAVAS REPOSTAS` na tela, feche:
 
 ```bash
 bundle exec ruby $S/abrir_processo_seletivo.rb fechar 5
@@ -945,9 +952,15 @@ e a sonda para sem medir.
 # feche a trava (trava_email.rb VAZIA) e repita. Roda também com a conta de papel
 # único que a reimportação deixa, então vem antes do preparar_aluno_de_teste.rb.
 # LADO=$ANTES antes de capturar o antes; LADO=$DEPOIS antes de capturar o depois.
-# O probe_escrita.rb roda primeiro como diagnóstico, depois o ciclo de foto.
 bundle exec ruby $S/conferir_redirect_email.rb travada &&
-  EXPLORE_OUT=$LADO/escrita bundle exec ruby $S/probe_escrita.rb &&
+  EXPLORE_OUT=$LADO/escrita bundle exec ruby $S/probe_escrita.rb   # diagnóstico, não escreve
+```
+
+Leia o relatório do diagnóstico antes de seguir: ele diz se a candidatura escolhida
+tem o caso que se quer medir. Então o ciclo de foto e o formulário público:
+
+```bash
+bundle exec ruby $S/conferir_redirect_email.rb travada &&
   EXPLORE_OUT=$LADO/escrita bundle exec ruby $S/probe_escrita.rb --confirmar
 
 # formulário público, com os blocos das seções citadas:
@@ -959,8 +972,8 @@ diff $ANTES/escrita/probe_escrita.json $DEPOIS/escrita/probe_escrita.json
 diff $ANTES/submissao_escrita/probe_submissao.json $DEPOIS/submissao_escrita/probe_submissao.json
 ```
 
-A passada de cada lado termina quando o bloco 3 termina: `TRAVAS REPOSTAS` e o
-`git status` sem o `production.rb`. O
+A passada de cada lado termina quando o bloco 3 termina: `LIMPEZA FEITA`, `TRAVAS
+REPOSTAS` e o `git status` sem o `production.rb`. O
 `limpa_exercicio_email.rb` do mesmo bloco apaga também as mensagens da
 pré-inscrição e do envio, que senão ficam em `notification_logs`.
 
