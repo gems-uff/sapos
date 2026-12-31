@@ -690,15 +690,16 @@ e não acha a inscrição pelo antigo.
   na_instancia "grep -aE 'Notif|redirect_email' log/production.log | tail -20"
   ```
 
-  `is empty. Stoping process` é a trava fechada; `not delivered` é falha na
-  entrega, com o motivo na linha; `Notifying:` é mensagem que a aplicação
+  `is empty. Stoping process` é a trava fechada. `Notifying:` sai nos dois casos, e
+  a linha antes dela diz qual: depois de `Notification not delivered`, que traz o
+  motivo, a entrega falhou; depois de `### Notification ###`, a aplicação
   entregou, e o atraso está no servidor de e-mail ou na caixa.
 - **Vale o código, ou o link, da última mensagem da conversa.** Cliente de e-mail
   que agrupa por assunto junta na mesma conversa o código deste lado, o do outro
   e o de rodadas anteriores, e o segundo pedido de troca com o primeiro; o resumo
-  da busca pode mostrar qualquer um. Abra a conversa inteira e compare a hora: a
-  mensagem certa é posterior à hora que o passo imprimiu, entre colchetes no
-  começo da linha (`tela do edital`, na pré-inscrição). Sem mensagem posterior, ela ainda não chegou.
+  da busca pode mostrar qualquer um. Abra a conversa inteira e compare com a linha
+  `ENVIANDO as <hora>` do passo: a mensagem certa é do mesmo minuto ou posterior.
+  Se todas forem anteriores, ela ainda não chegou.
 - **A linha `DESFECHO` do `enviar` diz o que houve com o envio:**
   - `ACEITO PELO SERVIDOR`: gravou; o aviso logo abaixo traz a mensagem da tela.
   - `BARRADO PELO NAVEGADOR`: nada saiu da página. A lista nomeia cada campo que

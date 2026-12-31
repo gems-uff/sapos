@@ -27,8 +27,7 @@
 # estiver vazio com o marcador ZZ-TESTE-HOMOLOG, como o probe_submissao.rb, e
 # com [novo email] troca o campo do formulario sincronizado com o e-mail.
 #
-# O que imprime: a hora de cada passo (o e-mail que ele provoca chega depois
-# dela), o caminho com o codigo mascarado (so o identificador), os avisos da tela
+# O que imprime: a hora de cada envio que gera e-mail, o caminho com o codigo mascarado (so o identificador), os avisos da tela
 # e, na linha DESFECHO, o que aconteceu com o envio. Nao imprime o codigo nem o
 # link. A inscricao de teste fica na copia: apague-a ao fim (ver SKILL.md).
 
@@ -65,10 +64,16 @@ def relato(driver, rotulo)
       desistencia: !!document.querySelector('.cancel-email-change')
     };
   JS
-  puts "[#{Time.now.iso8601}] #{rotulo}: #{mascarado(tela['caminho'])}"
+  puts "#{rotulo}: #{mascarado(tela['caminho'])}"
   tela["avisos"].each { |aviso| puts "  aviso: #{mascarado(aviso)[0, 260]}" }
   puts "  captcha na tela: #{tela['captcha']} | botao de desistencia: #{tela['desistencia']}"
   tela
+end
+
+# A hora vem ANTES do pedido porque a aplicacao entrega a mensagem dentro dele: a
+# mensagem certa e desta hora em diante.
+def anuncia_envio
+  puts "ENVIANDO as #{Time.now.iso8601}: o e-mail deste passo e desta hora em diante"
 end
 
 # Os campos que o navegador recusaria se o formulario fosse enviado agora, com o
@@ -228,6 +233,7 @@ begin
     processo, nome, email = ARGV[1, 3]
     abre(driver, wait, "/admissions/#{processo}")
     relato(driver, "tela do edital")
+    anuncia_envio
     enviou = envia_formulario(driver, wait, "#new-email", "input[name$='[name]']" => nome, "#new-email" => email)
     desfecho_barrado(campos_invalidos(driver, "#new-email")) unless enviou
     relato(driver, "depois da pre-inscricao")
@@ -248,6 +254,7 @@ begin
     preenche(driver)
     anexa(driver)
     puts "campo sincronizado com o e-mail: #{troca_email(driver, novo).inspect}" if novo
+    anuncia_envio
     envia_inscricao(driver, wait)
     relato(driver, "depois de enviar")
     mascara_codigo_da_inscricao(driver)
@@ -266,6 +273,7 @@ begin
     settle(driver, wait)
     relato(driver, "pagina do link")
     if driver.find_elements(css: "#submit").any?
+      anuncia_envio
       clica(driver, wait, "#submit")
       relato(driver, "depois de confirmar")
     end
@@ -273,6 +281,7 @@ begin
     processo, email = ARGV[1, 2]
     abre(driver, wait, "/admissions/#{processo}")
     driver.execute_script("document.querySelector('a.link-forgot').click()")
+    anuncia_envio
     enviou = envia_formulario(driver, wait, "#recover-email", "#recover-email" => email)
     desfecho_barrado(campos_invalidos(driver, "#recover-email")) unless enviou
     relato(driver, "depois de pedir a recuperacao")
