@@ -191,6 +191,7 @@ begin
     relato(driver, "formulario preenchido")
     clica(driver, wait, "#submit")
     relato(driver, "depois de enviar")
+    mascara_codigo_da_inscricao(driver)
     shot(driver, "exercicio_enviar_#{novo ? 'troca' : 'primeira'}")
   when "desistir"
     processo, email, codigo = ARGV[1, 3]

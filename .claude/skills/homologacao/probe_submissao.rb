@@ -337,12 +337,13 @@ begin
   if CONFIRMAR && bloqueou
     driver.execute_script(<<~JS, CAMPO_ALVO, MARCA)
       var alvo = new RegExp('^' + arguments[0], 'i');
+      var marca = arguments[1];
       Array.prototype.forEach.call(document.querySelectorAll('li.form-element'), function (li) {
         var lab = li.querySelector('dt label, label');
         if (!lab || !alvo.test(lab.textContent.trim())) return;
         var el = li.querySelector('input');
         if (!el) return;
-        el.value = arguments[1];
+        el.value = marca;
         ['input', 'change'].forEach(function (n) {
           el.dispatchEvent(new Event(n, { bubbles: true }));
         });
@@ -376,6 +377,7 @@ begin
       postou: postou, recusado_no_servidor: recusado, criou: criou,
       resultado: resultado, invalidos: invalidos(driver)
     }
+    mascara_codigo_da_inscricao(driver)
     shot(driver, "submissao_fase2")
     puts "FASE 2 -- postou: #{postou} | recusado no servidor: #{recusado} | " \
          "criou: #{criou}"

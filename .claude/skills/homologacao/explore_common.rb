@@ -144,6 +144,22 @@ def abrir_formulario_de_inscricao(driver, wait, processo)
         "o reCAPTCHA desligado, e o codigo e de uma pre-inscricao ainda nao enviada?"
 end
 
+# Troca na pagina o codigo da inscricao por REDACTED, para ele nao sair na
+# imagem: a tela da inscricao o mostra, e quem o tem abre a inscricao. Chame
+# antes do shot, e so depois de ler da pagina o que a sonda mede.
+def mascara_codigo_da_inscricao(driver)
+  driver.execute_script(<<~JS)
+    var codigo = /[A-Z0-9]{6}-[A-Z0-9]{6}-[A-Z0-9]{6}/g;
+    var textos = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (textos.nextNode()) {
+      textos.currentNode.nodeValue = textos.currentNode.nodeValue.replace(codigo, 'REDACTED');
+    }
+    document.querySelectorAll('input, textarea').forEach(function (campo) {
+      if (campo.type !== 'file') campo.value = campo.value.replace(codigo, 'REDACTED');
+    });
+  JS
+end
+
 def shot(driver, name)
   height = driver.execute_script(
     "return Math.max(document.body.scrollHeight, document.documentElement.scrollHeight)"

@@ -723,8 +723,8 @@ qual campo.
 O formulário só abre com o código de uma inscrição. Antes da sonda, desligue o
 reCAPTCHA e destrave o e-mail (ver "Exercício de e-mail da inscrição") e comece
 uma pré-inscrição de teste; o código chega na caixa de teste. Cada
-`--confirmar` gasta uma. Ao fim, faça o passo 3 do exercício (travas e
-`limpa_exercicio_email.rb`), que apaga também as mensagens.
+`--confirmar` gasta uma. Antes de fechar o processo, faça o bloco 3 do exercício
+(travas e `limpa_exercicio_email.rb`), que apaga também as mensagens.
 
 ```bash
 bundle exec ruby $S/abrir_processo_seletivo.rb abrir 5
@@ -735,6 +735,7 @@ EXPLORE_OUT=$OUT bundle exec ruby $S/exercicio_email_inscricao.rb pre \
 export SAPOS_INSCRICAO_CODIGO=<código recebido>
 EXPLORE_OUT=$OUT bundle exec ruby $S/probe_submissao.rb              # só o bloqueio, não escreve
 EXPLORE_OUT=$OUT bundle exec ruby $S/probe_submissao.rb --confirmar  # submete e apaga o que criou
+# aqui, o bloco 3 do exercício: o g-recaptcha que ele confere só aparece com o edital aberto
 bundle exec ruby $S/abrir_processo_seletivo.rb fechar 5
 ```
 
@@ -849,10 +850,8 @@ EXPLORE_OUT=$LADO/escrita bundle exec ruby $S/probe_escrita.rb --confirmar  # ci
 
 # formulário público, com os blocos das seções citadas:
 #   a. destravar: bloco 1 de "Exercício de e-mail da inscrição" (confere sai 1)
-#   b. OUT=$LADO/submissao_escrita e o bloco de "Submeter o formulário": abrir o
-#      processo, pré-inscrição, código da caixa de teste, sonda
-#   c. repor: bloco 3 do exercício (confere sai 0, g-recaptcha de volta na tela)
-#   d. só então fechar o processo: o edital fechado não mostra o g-recaptcha
+#   b. OUT=$LADO/submissao_escrita e o bloco de "Submeter o formulário", inteiro:
+#      ele repõe as travas (bloco 3 do exercício) antes de fechar o processo
 
 diff $ANTES/escrita/probe_escrita.json $DEPOIS/escrita/probe_escrita.json
 diff $ANTES/submissao_escrita/probe_submissao.json $DEPOIS/submissao_escrita/probe_submissao.json
