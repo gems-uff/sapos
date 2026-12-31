@@ -5,7 +5,8 @@
 
 require "spec_helper"
 
-# A inscricao so abre no navegador que a recuperou, com o codigo, e a prova disso e o token guardado em `session[:admission_tokens]`.
+# A inscricao so abre no navegador que a recuperou, com o codigo, e a prova
+# disso e o token guardado em `session[:admission_tokens]`.
 # O `add_token_to_session` grava do mesmo jeito que o active_scaffold grava a
 # busca: cria a chave no topo na primeira vez e daí em diante muta o Set em
 # lugar. Enquanto o activerecord-session_store nao enxergava mutacao em lugar,

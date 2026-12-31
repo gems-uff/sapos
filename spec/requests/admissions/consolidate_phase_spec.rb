@@ -6,9 +6,10 @@
 require "rails_helper"
 
 # Consolidação de fase pela tela "Situação do processo" (#681): a ação separa
-# os candidatos em aprovados, reprovados, cancelados, com erro e sem comitê; move os aprovados para a fase seguinte, criando as pendências dela;
-# recalcula os rankings da fase; e recusa consolidação não parcial fora de
-# ordem. Cada exemplo lê o resultado no flash e no banco.
+# os candidatos em aprovados, reprovados, cancelados, com erro e sem comitê;
+# move os aprovados para a fase seguinte, criando as pendências dela; recalcula
+# os rankings da fase; e recusa consolidação não parcial fora de ordem. Cada
+# exemplo lê o resultado no flash e no banco.
 RSpec.describe "Admissions::AdmissionProcesses#consolidate_phase", type: :request do
   I18N = "active_scaffold.admissions/admission_process.consolidate_phase"
 
