@@ -161,9 +161,24 @@ CODIGO_DA_INSCRICAO = /[A-Z0-9]{6}-[A-Z0-9]{6}-[A-Z0-9]{6}/
 def mascara_codigo(texto, com_identificador: false)
   texto.to_s
     .gsub(CODIGO_DA_INSCRICAO) { |codigo| com_identificador ? "#{codigo[0, 6]}-…" : "REDACTED" }
-    .gsub(%r{(email_change/)[\w-]+}, '\1REDACTED')
-    .gsub(/([?&][^=&\s"']*(?:token|email)[^=&\s"']*=)[^&\s"'\\]+/i, '\1REDACTED')
+    .gsub(%r{(email_change(?:/|%2F))[\w-]+}i, '\1REDACTED')
+    .gsub(PARAMETRO_COM_DADO, '\1REDACTED')
 end
+
+# token e e-mail na query string, tambem quando o endereco vem codificado dentro
+# de outro, como na pagina de erro do Firefox (about:neterror?...&u=<endereco>).
+PARAMETRO_COM_DADO = /
+  ((?:[?&]|%3F|%26)(?:(?!%3D|%26)[^=&\s"'\\])*?(?:token|email)(?:(?!%3D|%26)[^=&\s"'\\])*(?:=|%3D))
+  (?:(?!%26)[^&\s"'\\])+
+/xi
+
+# A excecao do Selenium pode citar o endereco da pagina, e nele o codigo: o
+# Firefox o faz quando a conexao cai. Mascarado no to_s, ele nao sai nem no que a
+# sonda imprime ou grava com e.message, nem no que o Ruby imprime ao terminar.
+module MensagemSemCodigo
+  def to_s = mascara_codigo(super)
+end
+Exception.prepend(MensagemSemCodigo)
 
 # Grava o relatorio da sonda em EXPLORE_OUT, sem o codigo. Devolve o caminho.
 def grava_json(nome, relatorio)

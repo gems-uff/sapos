@@ -866,7 +866,8 @@ Chrome headless, loga lendo as mesmas env vars da captura e dá helpers de
 screenshot, de erro na tela e de erro de console. Sonda que abre a página da
 inscrição grava por `grava_json`, imprime por `mascara_codigo` e chama
 `mascara_codigo_da_inscricao` antes da foto: o código está no endereço da página,
-e por ele nas mensagens de console. Escreva os passos da rodada como scripts curtos
+e por ele nas mensagens de console. As de exceção já saem mascaradas.
+Escreva os passos da rodada como scripts curtos
 ao lado dele, apontando `EXPLORE_OUT` para o diretório da rodada — os
 screenshots contêm dado real e não podem cair no repositório. A extensão do
 Chrome pode estar indisponível; Selenium headless + screenshots avaliadas por
