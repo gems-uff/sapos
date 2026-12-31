@@ -33,7 +33,7 @@ RSpec.describe "Foto da inscrição: arquivo ou câmera", type: :feature, js: tr
       start_date: Date.current - 1.day, end_date: Date.current + 5.days, edit_date: Date.current + 5.days
     )
     @application = create_application(process, name: "Candidata")
-    visit edit_admission_apply_path(admission_id: process.simple_id, id: @application.token)
+    visit_application_edit(@application)
     page.execute_script(<<~JS)
       Webcam.attach = function() {};
       Webcam.reset = function() {};

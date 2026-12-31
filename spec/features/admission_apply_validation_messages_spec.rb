@@ -187,7 +187,7 @@ RSpec.describe "Admission apply: texto configurado nas mensagens de validação"
   # A mesma lista que o servidor cobra
   # (spec/requests/admissions/application_photo_format_spec.rb).
   it "recusa no campo da foto a extensão que a foto do aluno não aceita", :aggregate_failures do
-    visit new_admission_apply_path(admission_id: @process.simple_id)
+    visit_application_form(@process)
 
     all = ".jpg, .jpeg, .gif, .png"
     {

@@ -360,16 +360,15 @@ RSpec.describe "Quantidade de cartas da candidatura", type: :request do
     before(:each) do
       allow(ExceptionNotifier).to receive(:notify_exception)
       @processo.update!(
-        require_session: false, end_date: Date.current + 5.days, edit_date: Date.current + 5.days, min_letters: 1, max_letters: 1
+        end_date: Date.current + 5.days, edit_date: Date.current + 5.days, min_letters: 1, max_letters: 1
       )
     end
 
     def inscrever(cartas)
-      post admission_apply_index_path(admission_id: @processo.simple_id), params: { record: {
-        name: "Nova", email: "nova-inscricao@example.com", filled_form_attributes: formulario("dado"),
-        letter_requests_attributes: cartas,
-      } }
-      Admissions::AdmissionApplication.find_by(email: "nova-inscricao@example.com")
+      submit_application(
+        @processo, name: "Nova", email: "nova-inscricao@example.com",
+        filled_form_attributes: formulario("dado"), letter_requests_attributes: cartas
+      )
     end
 
     # Inscrição já enviada, que ainda não entrou em fase nenhuma.
@@ -378,6 +377,7 @@ RSpec.describe "Quantidade de cartas da candidatura", type: :request do
     end
 
     def reenviar(inscricao, cartas, valor: "corrigido")
+      enter_application(inscricao)
       put admission_apply_path(admission_id: @processo.simple_id, id: inscricao.token), params: { record: {
         filled_form_attributes: formulario(valor, inscricao), letter_requests_attributes: cartas,
       } }
@@ -387,22 +387,30 @@ RSpec.describe "Quantidade de cartas da candidatura", type: :request do
       { name: "Nova", email: email }
     end
 
+    # A inscrição começada no edital continua não enviada, sem carta nenhuma.
+    def espera_nao_enviada(inscricao)
+      expect(inscricao.filled_form.is_filled).to be(false)
+      expect(cartas(inscricao)).to eq(0)
+    end
+
     def espera_recusa(chave)
       expect(response).to have_http_status(:ok)
       expect(response.body).to include(aviso(chave, 1))
     end
 
     it "grava a inscricao com a carta exigida" do
-      expect(cartas(inscrever({ "0" => nova_carta }))).to eq(1)
+      inscricao = inscrever({ "0" => nova_carta })
+      expect(inscricao.filled_form.is_filled).to be(true)
+      expect(cartas(inscricao)).to eq(1)
     end
 
     it "recusa a inscricao sem a carta exigida" do
-      expect(inscrever({})).to be_nil
+      espera_nao_enviada(inscrever({}))
       espera_recusa(:min_letters)
     end
 
     it "recusa a inscricao com mais cartas do que o maximo" do
-      expect(inscrever({ "0" => nova_carta, "1" => nova_carta("mais-uma@example.com") })).to be_nil
+      espera_nao_enviada(inscrever({ "0" => nova_carta, "1" => nova_carta("mais-uma@example.com") }))
       espera_recusa(:max_letters)
     end
 
