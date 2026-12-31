@@ -128,9 +128,23 @@ exercitar, anotado nela ao fechar, mais o que o diff toca e a suíte não alcan�
 
 ### 3. O número da versão
 
-Quem define é o mantenedor. Se ele não informar, proponha o incremento de patch
-sobre a última tag (`git tag -l --sort=-v:refname | head -3`; `7.15.20` → `7.15.21`)
-e **peça confirmação antes de criar a tag** — o incremento pode não ser de patch.
+O número é `MAIOR.MENOR.CORREÇÃO` sobre a última tag
+(`git tag -l --sort=-v:refname | head -3`), e o nível sai do que a versão
+entrega a quem usa:
+
+- **MAIOR** (`7.15.20` → `8.0.0`): sai feature grande, do porte de um módulo
+  novo.
+- **MENOR** (`7.15.20` → `7.16.0`): sai feature.
+- **CORREÇÃO** (`7.15.20` → `7.15.21`): sai conserto. Conta como conserto o
+  acréscimo pequeno dentro de uma função que já existe (a opção de mês numa
+  busca, por exemplo), a atualização de dependência e a Task.
+
+O número não mede o trabalho de atualizar: migration que altera dado ou passo
+manual vão no corpo da release, não no número. Olhe o conteúdo de cada issue
+atendida, não só o Type dela.
+
+Proponha o número ao mantenedor com a issue que definiu o nível, e **peça
+confirmação antes de criar a tag**: quem define é ele.
 
 ### 4. Tag anotada
 
