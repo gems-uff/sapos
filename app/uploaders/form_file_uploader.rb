@@ -72,7 +72,8 @@ class FormFileUploader < CarrierWave::Uploader::Base
   # end
 
   # A extensao aceita e conferida em Admissions::FilledFormField
-  # (validate_file_field): a lista do campo ou DEFAULT_FILE_EXTENSIONS.
+  # (validate_file_field): a lista do campo ou DEFAULT_FILE_EXTENSIONS e, no
+  # campo da foto do aluno, photo_extensions.
 
   # Override the filename of the uploaded files:
   # Avoid using model.id or version_name here, see uploader/store.rb for details.

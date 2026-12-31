@@ -27,7 +27,8 @@ class Admissions::FilledFormField < ActiveRecord::Base
   # PostScript, que e linguagem de programacao. O download (FilesController) ja
   # nao abre como pagina o que nao e PDF ou imagem; esta lista impede que o
   # formulario publico sirva para distribuir executavel. O limite de tamanho
-  # (size_of_file) vale para todos.
+  # (size_of_file) vale para todos. O campo da foto do aluno tem lista propria
+  # (photo_extensions).
   DEFAULT_FILE_EXTENSIONS = %w[
     pdf doc docx odt rtf txt xls xlsx
     jpg jpeg png gif webp heic
@@ -249,6 +250,19 @@ class Admissions::FilledFormField < ActiveRecord::Base
     end
   end
 
+  # Extensoes, com o ponto, que o campo da foto do aluno aceita. A foto vai para
+  # o cadastro do aluno, e vale o que a configuracao do campo e o ProfileUploader
+  # tem em comum ou, sem nada em comum, a lista inteira do ProfileUploader. O jpg
+  # vale sempre, porque e o formato da foto tirada pela webcam. O navegador
+  # (_as_student_photo) confere por esta mesma lista.
+  def self.photo_extensions(configuration)
+    accepted = ProfileUploader.new.extension_allowlist
+    configured = Array(configuration["values"]).map { |ext| ext.to_s.strip.downcase.delete_prefix(".") }
+    common = accepted & configured
+    extensions = common.empty? ? accepted : common | ["jpg"]
+    extensions.map { |ext| ".#{ext}" }
+  end
+
   def validate_file_field(configuration, is_photo: false)
     # O arquivo marcado para remocao ainda esta no campo durante a validacao:
     # o CarrierWave so o tira ao gravar.
@@ -257,10 +271,13 @@ class Admissions::FilledFormField < ActiveRecord::Base
     end
     return if self.file.blank? || self.file.file.blank?
     filename = self.file.filename.downcase
-    if configuration["values"]
-      values = configuration["values"].dup
-      values << ".jpg" if is_photo
-      if values.none? { |ext| filename.end_with?(ext.downcase) }
+    if is_photo
+      # So o envio novo: a foto gravada quando a lista era outra fica como esta.
+      return unless self.unsaved_upload? || self.file_moved_to_other_field?
+      extensions = self.class.photo_extensions(configuration)
+      add_error(:extension, valid: extensions.join(", ")) unless filename.end_with?(*extensions)
+    elsif configuration["values"]
+      if configuration["values"].none? { |ext| filename.end_with?(ext.downcase) }
         add_error(:extension, valid: configuration["values"].join(", "))
       end
     elsif DEFAULT_FILE_EXTENSIONS.none? { |ext| filename.end_with?(".#{ext}") }

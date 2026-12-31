@@ -32,6 +32,9 @@ RSpec.describe "Admission apply: texto configurado nas mensagens de validação"
       wrong_file: "Historico #{marker(5)}",
       student_date: "Nascimento #{marker(7)}",
       photo: "Foto #{marker(8)}",
+      photo_unlisted: "Foto sem extensoes",
+      photo_mixed: "Foto com pdf e png",
+      photo_disjoint: "Foto com pdf",
     }
   end
 
@@ -68,6 +71,18 @@ RSpec.describe "Admission apply: texto configurado nas mensagens de validação"
       names[:photo] => {
         field_type: Admissions::FormField::STUDENT_FIELD,
         configuration: { "field" => "photo", "values" => [".png"] }
+      },
+      names[:photo_unlisted] => {
+        field_type: Admissions::FormField::STUDENT_FIELD,
+        configuration: { "field" => "photo" }
+      },
+      names[:photo_mixed] => {
+        field_type: Admissions::FormField::STUDENT_FIELD,
+        configuration: { "field" => "photo", "values" => [".pdf", ".PNG"] }
+      },
+      names[:photo_disjoint] => {
+        field_type: Admissions::FormField::STUDENT_FIELD,
+        configuration: { "field" => "photo", "values" => [".pdf"] }
       },
     })
     @process = FactoryBot.create(
@@ -167,5 +182,31 @@ RSpec.describe "Admission apply: texto configurado nas mensagens de validação"
     run_validations
     expect(messages(names[:date])).to be_empty
     expect(messages(names[:student_date])).to be_empty
+  end
+
+  # A mesma lista que o servidor cobra
+  # (spec/requests/admissions/application_photo_format_spec.rb).
+  it "recusa no campo da foto a extensão que a foto do aluno não aceita", :aggregate_failures do
+    visit new_admission_apply_path(admission_id: @process.simple_id)
+
+    all = ".jpg, .jpeg, .gif, .png"
+    {
+      photo_unlisted: [all, %w[jpg JPEG gif png], %w[pdf webp heic]],
+      photo_mixed: [".png, .jpg", %w[png jpg], %w[pdf gif]],
+      photo_disjoint: [all, %w[jpg jpeg gif png], %w[pdf]],
+    }.each do |key, (offered, accepted, refused)|
+      refused.each do |extension|
+        set_file(names[key], "retrato.#{extension}", 10)
+        run_validations
+        expect(messages(names[key])).to include(
+          "#{names[key]} possui extensão inválida. Opções permitidas: #{offered}"
+        ), "#{key}: #{extension}"
+      end
+      accepted.each do |extension|
+        set_file(names[key], "retrato.#{extension}", 10)
+        run_validations
+        expect(messages(names[key])).to be_empty, "#{key}: #{extension}"
+      end
+    end
   end
 end

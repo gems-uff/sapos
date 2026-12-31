@@ -169,10 +169,20 @@ RSpec.describe Admissions::AdmissionApplication, "cópia para o aluno e envio de
       expect(student.obs).to be_nil
     end
 
-    # O campo do formulário aceita PDF; a foto do aluno, não (ProfileUploader).
+    # A candidatura que guardou o arquivo quando o campo ainda o aceitava: o
+    # envio novo confere a extensão, e o gravado não é conferido de novo.
+    def application_with_stored_photo(file, fields = {})
+      application = create_application(@process, fields:)
+      form_field = @process.form_template.fields.find_by!(name: "foto")
+      FactoryBot.build(:filled_form_field, filled_form: application.filled_form, form_field:, value: nil, file:)
+        .save!(validate: false)
+      application.reload
+    end
+
+    # A candidatura antiga pode guardar PDF; a foto do aluno não o aceita (ProfileUploader).
     context "com arquivo que a foto do aluno não aceita" do
       before(:each) do
-        @application = create_application(@process, fields: { "nome" => "Ana Maria", "foto" => { file: pdf } })
+        @application = application_with_stored_photo(pdf, "nome" => "Ana Maria")
         @com_foto = create_application(@process, fields: { "foto" => { file: png } })
         @student = FactoryBot.create(:student)
       end
@@ -207,7 +217,7 @@ RSpec.describe Admissions::AdmissionApplication, "cópia para o aluno e envio de
         @com_foto.update_student(@student, only_photo: true)
         @student.save!
         photo = @student.reload.photo_before_type_cast
-        empty = create_application(@process, fields: { "foto" => { file: zero_byte("vazio.pdf", "application/pdf") } })
+        empty = application_with_stored_photo(zero_byte("vazio.pdf", "application/pdf"))
         expect(empty.fields_hash["foto"].file.identifier).to end_with(".pdf")
 
         empty.update_student(@student)
@@ -244,7 +254,7 @@ RSpec.describe Admissions::AdmissionApplication, "cópia para o aluno e envio de
     it "não deixa rastro da foto conferida, aceita ou recusada" do
       stored = CarrierWave::Storage::ActiveRecord::ActiveRecordFile
       applications = [png, pdf, zero_byte("vazio.pdf", "application/pdf"), zero_byte("vazio.png", "image/png")].map do |file|
-        create_application(@process, fields: { "foto" => { file: } })
+        application_with_stored_photo(file)
       end
 
       Dir.mktmpdir do |directory|

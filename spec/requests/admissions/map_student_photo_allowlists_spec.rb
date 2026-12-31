@@ -6,11 +6,12 @@
 require "rails_helper"
 
 # A foto que o candidato envia no formulario de inscricao passa ao aluno no
-# mapeamento. O campo do formulario aceita mais formatos (documentos, outras
-# imagens) do que a foto do aluno; na passagem valem as listas e o tamanho minimo
-# do envio direto da foto (ProfileUploader). O arquivo recusado nao chega ao aluno, o motivo
-# fica na observacao que o formulario de mapeamento oferece, e o resto do
-# mapeamento segue.
+# mapeamento. O campo do formulario confere so a extensao, e a candidatura antiga
+# pode guardar formato que ele ja nao aceita (documentos, outras imagens); na
+# passagem valem as listas e o tamanho minimo do envio direto da foto
+# (ProfileUploader). O arquivo recusado nao chega ao aluno, o motivo fica na
+# observacao que o formulario de mapeamento oferece, e o resto do mapeamento
+# segue.
 RSpec.describe "Foto da candidatura no mapeamento em aluno", type: :request do
   include AdmissionsScenarioHelpers
 
@@ -42,6 +43,15 @@ RSpec.describe "Foto da candidatura no mapeamento em aluno", type: :request do
       @process, name: "Candidata", email: "candidata@example.com",
       values: { "Retrato" => { file: arquivo(nome, tipo, conteudo) } }
     )
+  end
+
+  # A candidatura que guardou o arquivo quando o campo ainda o aceitava.
+  def candidatura_antiga_com_foto(nome, tipo, conteudo)
+    application = candidatura_com_foto("retrato.png", "image/png", imagem)
+    campo = application.filled_form.fields.first
+    campo.file = arquivo(nome, tipo, conteudo)
+    campo.save!(validate: false)
+    application.reload
   end
 
   def entra_a_secretaria
@@ -106,7 +116,8 @@ RSpec.describe "Foto da candidatura no mapeamento em aluno", type: :request do
     "zero byte, com extensao aceita" => ["vazio.png", "image/png", ""],
   }.each do |caso, (nome, tipo, conteudo)|
     it "mapeia o aluno sem a foto que o envio direto recusa, com o motivo na observacao: #{caso}" do
-      application = candidatura_com_foto(nome, tipo, conteudo)
+      aceita_hoje = nome.end_with?(".png")
+      application = aceita_hoje ? candidatura_com_foto(nome, tipo, conteudo) : candidatura_antiga_com_foto(nome, tipo, conteudo)
       entra_a_secretaria
 
       student = mapeia(application)

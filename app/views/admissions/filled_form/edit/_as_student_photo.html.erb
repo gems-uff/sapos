@@ -16,6 +16,7 @@
   file_id = "file_#{SecureRandom.random_number(1_000_000)}"
   options[:class] = filled_class
   max_upload_size_mb = CustomVariable.max_upload_size_mb
+  photo_extensions = Admissions::FilledFormField.photo_extensions(configuration)
 %>
 
 <li class="form-element <%= configuration["required"] ? "required" : "" %>">
@@ -52,19 +53,13 @@ $(document).ready(function() {
         "activerecord.errors.models.admissions/filled_form_field.filesize",
         count: max_upload_size_mb)].join(" ").to_json %>
     }
-    <% if configuration["values"] %>
-      <%
-        extensions = configuration["values"].dup
-        extensions << ".jpg"
-      %>
-      let filename = file.name.toLowerCase();
-      let extensions = <%= raw extensions.to_json %>;
-      if (!extensions.some((ext) => filename.endsWith(ext.toLowerCase()))) {
-        return <%= raw [form_field.name, I18n.t(
-          "activerecord.errors.models.admissions/filled_form_field.extension",
-          valid: configuration["values"].join(', '))].join(" ").to_json %>
-      }
-    <% end %>
+    let filename = file.name.toLowerCase();
+    let extensions = <%= raw photo_extensions.to_json %>;
+    if (!extensions.some((ext) => filename.endsWith(ext))) {
+      return <%= raw [form_field.name, I18n.t(
+        "activerecord.errors.models.admissions/filled_form_field.extension",
+        valid: photo_extensions.join(", "))].join(" ").to_json %>
+    }
     return "" ;
   }
 
