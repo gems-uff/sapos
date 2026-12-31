@@ -186,8 +186,7 @@ class AdmissionsWorkflowLoader
         shared_form: json["shared_form_id"] && template(json["shared_form_id"]),
         candidate_form: json["candidate_form_id"] && template(json["candidate_form_id"]),
         consolidation_form: json["consolidation_form_id"] && template(json["consolidation_form_id"]),
-        approval_condition: condition(json["approval_condition"]),
-        keep_in_phase_condition: condition(json["keep_in_phase_condition"])
+        approval_condition: condition(json["approval_condition"])
       )
     end
 

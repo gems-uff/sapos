@@ -76,10 +76,9 @@ RSpec.describe Admissions::FormCondition, "avaliação", type: :model do
   end
 
   describe ".check_truth composta" do
-    it "sem condição ou com modo nenhum devolve o default" do
+    it "sem condição ou com modo nenhum é verdadeira" do
       expect(truth(nil)).to be true
-      expect(truth(nil, default: false)).to be false
-      expect(truth(Admissions::FormCondition.new(mode: Admissions::FormCondition::NONE), default: false)).to be false
+      expect(truth(Admissions::FormCondition.new(mode: Admissions::FormCondition::NONE))).to be true
     end
 
     it "E exige todas e OU basta uma" do

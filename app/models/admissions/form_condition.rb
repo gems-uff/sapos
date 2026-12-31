@@ -146,9 +146,9 @@ class Admissions::FormCondition < ActiveRecord::Base
     end
   end
 
-  def self.check_truth(condition, should_raise: nil, default: true, &block)
-    return default if condition.nil?
-    return default if condition.mode == NONE
+  def self.check_truth(condition, should_raise: nil, &block)
+    return true if condition.nil?
+    return true if condition.mode == NONE
     case condition.mode
     when AND
       condition.form_conditions.all? do |child|

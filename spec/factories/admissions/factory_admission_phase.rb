@@ -10,7 +10,6 @@ FactoryBot.define do
     "admissions/admission_phase"
   ] do
     # association :approval_condition, factory: form_condition
-    # association :keep_in_phase_condition, factory: form_condition
     # association :consolidation_form, factory: form_template
     # association :candidate_form, factory: form_template
     name { "Fase 1" }

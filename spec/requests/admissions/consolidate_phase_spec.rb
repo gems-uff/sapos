@@ -6,8 +6,7 @@
 require "rails_helper"
 
 # Consolidação de fase pela tela "Situação do processo" (#681): a ação separa
-# os candidatos em aprovados, reprovados, cancelados, mantidos, com erro e sem
-# comitê; move os aprovados para a fase seguinte, criando as pendências dela;
+# os candidatos em aprovados, reprovados, cancelados, com erro e sem comitê; move os aprovados para a fase seguinte, criando as pendências dela;
 # recalcula os rankings da fase; e recusa consolidação não parcial fora de
 # ordem. Cada exemplo lê o resultado no flash e no banco.
 RSpec.describe "Admissions::AdmissionProcesses#consolidate_phase", type: :request do
@@ -22,8 +21,7 @@ RSpec.describe "Admissions::AdmissionProcesses#consolidate_phase", type: :reques
     @process = create_closed_admission_process(@template, simple_url: "consolidate-request")
     @phase1 = add_phase(
       @process, 1, name: "Análise",
-      approval_condition: field_condition("nota", Admissions::FormCondition::GE, "7"),
-      keep_in_phase_condition: field_condition("nota", Admissions::FormCondition::GE, "5")
+      approval_condition: field_condition("nota", Admissions::FormCondition::GE, "7")
     )
     @phase2 = add_phase(@process, 2, name: "Entrevista")
     # Fase seguinte com comitê: sem nenhum, a passagem de fase acusa "comitê
@@ -80,21 +78,17 @@ RSpec.describe "Admissions::AdmissionProcesses#consolidate_phase", type: :reques
   describe "consolidação de uma fase" do
     it "distribui os candidatos e leva só os aprovados adiante" do
       approved = candidate("8")
-      kept = candidate("6")
       reproved = candidate("4")
 
       consolidate(@phase1)
 
       expect(flash[:info]).to eq([
         I18n.t("#{I18N}.title", phase: "Análise"),
-        I18n.t("#{I18N}.not_approved", count: 1),
         I18n.t("#{I18N}.reproved", count: 1),
         I18n.t("#{I18N}.approved", count: 1),
       ].join(". "))
       expect(approved.reload.admission_phase).to eq(@phase2)
       expect(approved.status).to be_nil
-      expect(kept.reload.admission_phase).to eq(@phase1)
-      expect(kept.status).to be_nil
       expect(reproved.reload.admission_phase).to eq(@phase1)
       expect(reproved.status).to eq(Admissions::AdmissionApplication::REPROVED)
     end

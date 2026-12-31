@@ -32,10 +32,9 @@ RSpec.describe "Condição criada pelo link da lista", type: :request do
     "configuração de ranking" => [:ranking_config, :form_condition],
     "configuração de relatório" => [:admission_report_config, :form_condition],
     "aprovação na fase" => [:admission_phase, :approval_condition],
-    "permanência na fase" => [:admission_phase, :keep_in_phase_condition],
     "seletor de ranking" => [:ranking_machine, :form_condition],
   }.each do |label, (factory, column)|
-    not_linked = ["permanência na fase", "seletor de ranking"].include?(label)
+    not_linked = label == "seletor de ranking"
     options = not_linked ? { pending: "issue #850" } : {}
     it "fica ligada ao registro: #{label}#{" (controle)" unless not_linked}", **options do
       record = FactoryBot.create(factory)

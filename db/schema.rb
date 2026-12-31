@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_210000) do
   create_table "accomplishments", force: :cascade do |t|
     t.date "conclusion_date"
     t.datetime "created_at", precision: nil, null: false
@@ -128,7 +128,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_120000) do
     t.boolean "committee_can_see_other_individual", default: false, null: false
     t.integer "consolidation_form_id"
     t.datetime "created_at", null: false
-    t.integer "keep_in_phase_condition_id"
     t.integer "member_form_id"
     t.string "name"
     t.integer "shared_form_id"
@@ -136,7 +135,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_120000) do
     t.index ["approval_condition_id"], name: "index_admission_phases_on_approval_condition_id"
     t.index ["candidate_form_id"], name: "index_admission_phases_on_candidate_form_id"
     t.index ["consolidation_form_id"], name: "index_admission_phases_on_consolidation_form_id"
-    t.index ["keep_in_phase_condition_id"], name: "index_admission_phases_on_keep_in_phase_condition_id"
     t.index ["member_form_id"], name: "index_admission_phases_on_member_form_id"
     t.index ["shared_form_id"], name: "index_admission_phases_on_shared_form_id"
   end

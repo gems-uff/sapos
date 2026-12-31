@@ -25,8 +25,6 @@ class Admissions::AdmissionPhase < ActiveRecord::Base
 
   belongs_to :approval_condition, optional: true,
     class_name: "Admissions::FormCondition", foreign_key: "approval_condition_id"
-  belongs_to :keep_in_phase_condition, optional: true,
-    class_name: "Admissions::FormCondition", foreign_key: "keep_in_phase_condition_id"
   belongs_to :member_form, optional: true,
     class_name: "Admissions::FormTemplate", foreign_key: "member_form_id"
   belongs_to :shared_form, optional: true,
@@ -52,7 +50,6 @@ class Admissions::AdmissionPhase < ActiveRecord::Base
     super
     self.admission_phase_committees = other.admission_phase_committees.map(&:dup)
     self.approval_condition = other.approval_condition.dup
-    self.keep_in_phase_condition = other.keep_in_phase_condition.dup
   end
 
   def committee_users_for_candidate(candidate, should_raise: nil)

@@ -372,10 +372,9 @@ RSpec.describe Admissions::AdmissionPhase, "pendências e formulários", type: :
   end
 
   describe "#initialize_dup" do
-    it "duplica comitês da fase e as duas condições" do
+    it "duplica comitês da fase e a condição de aprovação" do
       approval = field_condition("area", Admissions::FormCondition::EQUALS, "IA")
-      keep = field_condition("area", Admissions::FormCondition::EQUALS, "BD")
-      @phase.update!(approval_condition: approval, keep_in_phase_condition: keep)
+      @phase.update!(approval_condition: approval)
       add_committee(@phase, [@ia_reviewer])
 
       copy = @phase.dup
@@ -384,7 +383,6 @@ RSpec.describe Admissions::AdmissionPhase, "pendências e formulários", type: :
       expect(copy.admission_phase_committees[0]).not_to eq(@phase.admission_phase_committees[0])
       expect(copy.approval_condition.value).to eq("IA")
       expect(copy.approval_condition).to be_new_record
-      expect(copy.keep_in_phase_condition.value).to eq("BD")
     end
   end
 end

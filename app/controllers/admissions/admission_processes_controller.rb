@@ -158,7 +158,6 @@ class Admissions::AdmissionProcessesController < ApplicationController
         subtext: "Nenhum comitê satisfaz condições para avaliar os seguintes candidatos",
         visible: true
       },
-      not_approved: { candidates: [] },
       reproved: { candidates: [] },
       canceled: { candidates: [] },
       approved: { candidates: [] },
@@ -204,8 +203,6 @@ class Admissions::AdmissionProcessesController < ApplicationController
         @buckets[:approved][:candidates] << candidate
       when Admissions::AdmissionApplication::REPROVED
         @buckets[:reproved][:candidates] << candidate
-      when nil
-        @buckets[:not_approved][:candidates] << candidate
       else
         @buckets[:errors][:candidates] << candidate
       end

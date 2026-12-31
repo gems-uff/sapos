@@ -5,8 +5,8 @@
 
 require "rails_helper"
 
-# Consolidação de fase de uma candidatura (#681): a decisão aprovado, reprovado,
-# continua na fase ou erro, a partir das condições da fase e do formulário de
+# Consolidação de fase de uma candidatura (#681): a decisão aprovado, reprovado
+# ou erro, a partir da condição de aprovação da fase e do formulário de
 # consolidação; o desfazer dessa decisão; e o estado descritivo que a lista de
 # candidaturas mostra a partir das pendências.
 RSpec.describe Admissions::AdmissionApplication, "consolidação de fase", type: :model do
@@ -17,8 +17,7 @@ RSpec.describe Admissions::AdmissionApplication, "consolidação de fase", type:
     @process = create_closed_admission_process(@template, simple_url: "consolidacao-spec")
     @phase = add_phase(
       @process, 1, name: "Análise",
-      approval_condition: field_condition("nota", Admissions::FormCondition::GE, "7"),
-      keep_in_phase_condition: field_condition("nota", Admissions::FormCondition::GE, "5")
+      approval_condition: field_condition("nota", Admissions::FormCondition::GE, "7")
     )
   end
 
@@ -40,20 +39,16 @@ RSpec.describe Admissions::AdmissionApplication, "consolidação de fase", type:
       )
     end
 
-    it "mantém na fase quando só a condição de permanência é satisfeita" do
-      expect(application_with_grade("6").consolidate_phase(@phase)).to eq({})
-    end
-
-    it "reprova quando nenhuma das condições é satisfeita" do
+    it "reprova quando a condição de aprovação não é satisfeita" do
       expect(application_with_grade("4").consolidate_phase(@phase)).to eq(
         { status: Admissions::AdmissionApplication::REPROVED, status_message: nil }
       )
     end
 
-    it "reprova quando não há condição de permanência" do
-      @phase.update!(keep_in_phase_condition: nil)
-      expect(application_with_grade("6").consolidate_phase(@phase)[:status]).to eq(
-        Admissions::AdmissionApplication::REPROVED
+    it "aprova quando a fase não tem condição de aprovação" do
+      @phase.update!(approval_condition: nil)
+      expect(application_with_grade("4").consolidate_phase(@phase)[:status]).to eq(
+        Admissions::AdmissionApplication::APPROVED
       )
     end
 
@@ -109,7 +104,7 @@ RSpec.describe Admissions::AdmissionApplication, "consolidação de fase", type:
       end
 
       it "decide pela condição sobre o campo calculado" do
-        # nota 2: dobro 4 não aprova, e 2 < 5 tampouco mantém na fase.
+        # nota 2: dobro 4 não aprova.
         @application.filled_form.fields.first.update!(value: "2")
         expect(@application.consolidate_phase(@phase)[:status]).to eq(
           Admissions::AdmissionApplication::REPROVED
@@ -154,12 +149,6 @@ RSpec.describe Admissions::AdmissionApplication, "consolidação de fase", type:
       application = application_with_grade("8")
       expect(application.consolidate_phase!(@phase)).to eq(Admissions::AdmissionApplication::APPROVED)
       expect(application.reload.status).to eq(Admissions::AdmissionApplication::APPROVED)
-    end
-
-    it "não muda nada quando a candidatura continua na fase" do
-      application = application_with_grade("6")
-      expect(application.consolidate_phase!(@phase)).to be_nil
-      expect(application.reload.status).to be_nil
     end
 
     it "grava a mensagem do erro como texto" do

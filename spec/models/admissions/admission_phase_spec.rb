@@ -17,7 +17,6 @@ RSpec.describe Admissions::AdmissionPhase, type: :model do
   it { should have_many(:admission_process_rankings).dependent(:nullify) }
 
   it { should belong_to(:approval_condition).required(false) }
-  it { should belong_to(:keep_in_phase_condition).required(false) }
   it { should belong_to(:member_form).required(false) }
   it { should belong_to(:shared_form).required(false) }
   it { should belong_to(:consolidation_form).required(false) }
