@@ -229,26 +229,12 @@ class Admissions::AdmissionProcess < ActiveRecord::Base
       replaced = links.select { |link| link.persisted? && link.admission_phase_id_changed? }
       gone = (@removed_phases.to_a + replaced).group_by(&:admission_phase_id_in_database).except(*kept)
       gone.each do |phase_id, gone_links|
-        uses = phase_uses(phase_id)
+        uses = Admissions::AdmissionPhase.uses(phase_id, admission_applications)
         next if uses.empty?
 
         name = Admissions::AdmissionPhase.find(phase_id).name
         uses.each { |error, count| errors.add(:base, error, count: count, phase: name) }
         links.concat(gone_links - links)
       end
-    end
-
-    # Quantas candidaturas deste edital estão na fase, e quantas das outras têm
-    # parecer ou resultado preenchido nela, pela mensagem que cabe a cada caso.
-    def phase_uses(phase_id)
-      inside = admission_applications.where(admission_phase_id: phase_id).ids
-      evaluated = [Admissions::AdmissionPhaseEvaluation, Admissions::AdmissionPhaseResult].flat_map do |model|
-        model.joins(:filled_form).where(
-          admission_phase_id: phase_id, admission_application_id: admission_applications.select(:id),
-          filled_form: { is_filled: true }
-        ).pluck(:admission_application_id)
-      end
-      { phase_with_applications: inside.size, phase_with_evaluations: (evaluated.uniq - inside).size }
-        .select { |_error, count| count > 0 }
     end
 end

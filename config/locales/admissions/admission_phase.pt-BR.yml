@@ -18,6 +18,17 @@ pt-BR:
         admission_process_phases: Editais de seleção
         candidate_can_edit: "Candidato pode editar"
         committee_can_see_other_individual: "Comitê pode ver preenchimento de formulário individual de outros membros"
+
+    errors:
+      models:
+        admissions/admission_phase:
+          phase_with_applications:
+            one: "Não é possível excluir a fase %{phase}: há %{count} candidatura nela."
+            other: "Não é possível excluir a fase %{phase}: há %{count} candidaturas nela."
+          phase_with_evaluations:
+            one: "Não é possível excluir a fase %{phase}: %{count} candidatura que já passou por ela tem parecer ou resultado preenchido nela, que seria apagado."
+            other: "Não é possível excluir a fase %{phase}: %{count} candidaturas que já passaram por ela têm parecer ou resultado preenchido nela, que seria apagado."
+
     models:
       admissions/admission_phase:
         one: "Fase"

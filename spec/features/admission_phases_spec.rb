@@ -98,4 +98,19 @@ RSpec.describe "AdmissionPhases features", type: :feature do
       expect(child_condition.value).to eq "aprovado"
     end
   end
+
+  # O que é recusado e o que sai estão em
+  # spec/requests/admissions/admission_phase_destroy_spec.rb.
+  describe "exclusão", js: true do
+    it "da fase em uso mostra o motivo na lista, e a fase continua nela" do
+      phase = FactoryBot.create(:admission_phase, name: "Entrevista")
+      FactoryBot.create(:admission_application, admission_phase: phase)
+      login_as(@user)
+      visit url_path
+      accept_confirm { find("#as_#{plural_name}-destroy-#{phase.id}-link").click }
+
+      expect(page).to have_css(".error-message", text: "Não é possível excluir a fase Entrevista: há 1 candidatura nela.")
+      expect(page).to have_css("td.name-column", text: "Entrevista")
+    end
+  end
 end

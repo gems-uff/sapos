@@ -12,7 +12,7 @@ RSpec.describe Admissions::AdmissionPhase, type: :model do
   it { should have_many(:admission_phase_results).dependent(:destroy) }
   it { should have_many(:admission_phase_evaluations).dependent(:destroy) }
   it { should have_many(:admission_process_phases).dependent(:destroy) }
-  it { should have_many(:admission_applications).dependent(:destroy) }
+  it { should have_many(:admission_applications).dependent(:restrict_with_exception) }
   it { should have_many(:admission_pendencies).dependent(:destroy) }
   it { should have_many(:admission_process_rankings).dependent(:nullify) }
 

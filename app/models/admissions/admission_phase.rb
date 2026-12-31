@@ -16,7 +16,7 @@ class Admissions::AdmissionPhase < ActiveRecord::Base
     class_name: "Admissions::AdmissionPhaseEvaluation"
   has_many :admission_process_phases, dependent: :destroy,
     class_name: "Admissions::AdmissionProcessPhase"
-  has_many :admission_applications, dependent: :destroy,
+  has_many :admission_applications, dependent: :restrict_with_exception,
     class_name: "Admissions::AdmissionApplication"
   has_many :admission_pendencies, dependent: :destroy,
     class_name: "Admissions::AdmissionPendency"
@@ -34,11 +34,29 @@ class Admissions::AdmissionPhase < ActiveRecord::Base
 
   validates :name, presence: true
   after_commit :update_pendencies
+  # Antes dos dependent: :destroy das associações, que apagam o que a seleção
+  # produziu na fase.
+  before_destroy :keep_phase_in_use, prepend: true
 
   accepts_nested_attributes_for :approval_condition,
     reject_if: :all_blank,
     allow_destroy: true
 
+  # Quantas das candidaturas dadas estão na fase, e quantas das outras têm
+  # parecer ou resultado preenchido nela, pela mensagem que cabe a cada caso. A
+  # fase com algum uso não sai do edital (AdmissionProcess#phases_in_use_kept)
+  # nem do cadastro.
+  def self.uses(phase_id, applications = Admissions::AdmissionApplication.all)
+    inside = applications.where(admission_phase_id: phase_id).ids
+    evaluated = [Admissions::AdmissionPhaseEvaluation, Admissions::AdmissionPhaseResult].flat_map do |model|
+      model.joins(:filled_form).where(
+        admission_phase_id: phase_id, admission_application_id: applications.select(:id),
+        filled_form: { is_filled: true }
+      ).pluck(:admission_application_id)
+    end
+    { phase_with_applications: inside.size, phase_with_evaluations: (evaluated.uniq - inside).size }
+      .select { |_error, count| count > 0 }
+  end
 
   def to_label
     "#{self.name}"
@@ -213,4 +231,13 @@ class Admissions::AdmissionPhase < ActiveRecord::Base
     end
     result
   end
+
+  private
+    def keep_phase_in_use
+      uses = self.class.uses(id)
+      return if uses.empty?
+
+      uses.each { |error, count| errors.add(:base, error, count: count, phase: name) }
+      throw :abort
+    end
 end
