@@ -1,5 +1,5 @@
 <% if ["Admissions::RankingConfigsController"].include? controller.class.name %>
-  <% associated = associated.sort_by { |f| [f.order, f.id]} %>
+  <% associated = sort_subform_rows(associated) %>
   <div style="font-size: 11px;">* Se o campo de vagas ficar em branco, vagas serão consumidas do que estiver especificado em grupo.</div>
   <div style="font-size: 11px;">* Se o campo de grupo ficar em branco, vagas do processo são independentes.</div>
 <% end %>

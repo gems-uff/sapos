@@ -237,6 +237,13 @@ module ApplicationHelper
     title_part + body_part
   end
 
+  # Linhas do subformulário pela ordem e, na mesma ordem, pelo id. No formulário
+  # recusado, a linha nova não tem id, e a ordem de qualquer uma pode vir em
+  # branco: sem ordem vai para o fim, e sem id fica depois das gravadas.
+  def sort_subform_rows(rows)
+    rows.sort_by { |row| [row.order || Float::INFINITY, row.id || Float::INFINITY] }
+  end
+
   def role_selector(current_user)
     unless current_user.blank? || current_user.roles.length < 2
       form_with url: change_role_path, method: :post, local: true do

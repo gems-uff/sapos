@@ -4,7 +4,7 @@
     "Admissions::ConsolidationTemplatesController"
   ]
   if valid_controllers.include? controller.class.name
-   associated = associated.sort_by { |f| [f.order, f.id]}
+   associated = sort_subform_rows(associated)
   end
 %>
 <%= render(partial: 'active_scaffold_overrides/horizontal_subform', locals: {
