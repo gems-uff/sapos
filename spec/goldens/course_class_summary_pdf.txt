@@ -1,5 +1,5 @@
 ── página 1 ──
-RESU M O SEM ESTR A L
+R ESU MO SEMESTR A L
 
  NOME DA DISCIPLINA SEMESTRE/ANO AULAS DADAS
 
@@ -52,7 +52,7 @@ RESU M O SEM ESTR A L
 
  SAPOS - Terça, 15 de Junho de 2021, 10:30 h
 ── página 2 ──
-L I S TA D E E - M A I L S
+L I S T A D E E - M A I L S
  NOME DA DISCIPLINA SEMESTRE/ANO AULAS DADAS
 
  Engenharia de Software 1º/2020

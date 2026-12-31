@@ -1,5 +1,5 @@
 ── página 1 ──
-QUA D RO D E H OR Á R IOS ( 2020/1)
+QU A D R O D E HOR Á R IOS ( 2020/1)
 
  Disciplina Segunda Terça Quarta Quinta Sexta Professor
 
@@ -8,8 +8,8 @@ QUA D RO D E H OR Á R IOS ( 2020/1)
  * * * * *
  Engenharia de Software João Pereira
 
-* Horário a combinar com o orientador
 
+* Horário a combinar com o orientador
 ** Aulas presenciais no bloco E.
 
 

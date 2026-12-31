@@ -74,7 +74,7 @@ module ClassSchedulesPdfHelper
     unless CustomVariable.class_schedule_text.blank?
       pdf.move_down 5
       pdf.text "<b>#{star_text}* #{
-        CustomVariable.class_schedule_text
+        typed_text(CustomVariable.class_schedule_text)
       }</b>", inline_format: true
       # star_text += "*"
     end

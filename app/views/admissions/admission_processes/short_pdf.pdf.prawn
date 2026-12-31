@@ -5,7 +5,7 @@
 
 new_document("to_pdf.pdf", admission_process_pdf_t("short_pdf.filename"), pdf_type: :report) do |pdf|
   admission_applications_table(pdf, admission_process: @admission_process)
-  pdf.font("Courier", size: 8) do
+  pdf.font("FreeMono", size: 8) do
     options = {
       at: [pdf.bounds.right - 100, -10],
       width: 100,

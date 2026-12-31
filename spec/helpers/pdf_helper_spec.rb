@@ -153,7 +153,14 @@ RSpec.describe PdfHelper, type: :helper do
   end
 
   describe "print_multipage_text_with_alignments" do
-    let(:pdf) { Prawn::Document.new }
+    # A bare page with the font families of the documents, and nothing printed.
+    let(:pdf) do
+      families = nil
+      helper.new_document("fonts.pdf", "Fontes", pdf_config: ReportConfiguration.new(signature_type: :no_signature)) do |document|
+        families = document.font_families
+      end
+      Prawn::Document.new.tap { |document| document.font_families.update(families) }
+    end
 
     # Reads back what was printed. Prawn writes the text of a page as hex
     # strings, and it may break a word into more than one of them.
@@ -227,6 +234,36 @@ RSpec.describe PdfHelper, type: :helper do
       expect do
         helper.print_multipage_text_with_alignments(pdf, text, 500, 560)
       end.not_to raise_error
+    end
+  end
+
+  # What a text area of the browser sends: "\r\n" at the end of the lines, and
+  # maybe a tab. None of the embedded fonts has a glyph for the tab.
+  describe "the text typed in a text area" do
+    # The page with a header and a body, as what is drawn and where.
+    def drawn(header, body)
+      config = ReportConfiguration.new(text: header, signature_type: :no_signature)
+      document = helper.new_document("typed.pdf", "Título", pdf_config: config) do |pdf|
+        helper.print_multipage_text_with_alignments(pdf, body, 500, 560)
+      end
+      PDF::Reader.new(StringIO.new(document)).pages.map do |page|
+        page.runs.map { |run| [run.text, run.x.round(2), run.y.round(2)] }
+      end
+    end
+
+    it "prints a line that ends with a carriage return as one that does not" do
+      header = "Universidade\nInstituto\nPrograma\nCidade"
+      body = "<b>uma linha\noutra</b>\n<i>mais uma\ne a última</i>"
+
+      crlf = drawn(header.gsub("\n", "\r\n"), body.gsub("\n", "\r\n"))
+
+      expect(crlf).to eq(drawn(header, body))
+      expect(crlf.size).to eq(1)
+    end
+
+    it "prints a tab as a space" do
+      expect(drawn("Programa\tde Pós", "Aluno:\tFulano <b>de\tTal</b>"))
+        .to eq(drawn("Programa de Pós", "Aluno: Fulano <b>de Tal</b>"))
     end
   end
 

@@ -42,7 +42,7 @@ module PdfHelper
         pdf.stroke_bounds
         pdf.pad(15) do
           pdf.text(
-            "<b>#{pdf_config.text}</b>",
+            "<b>#{typed_text(pdf_config.text)}</b>",
             align: :center, font_size: 9, inline_format: true
           )
         end
@@ -97,6 +97,14 @@ module PdfHelper
         end
       end
     end
+  end
+
+  # O texto digitado numa caixa do navegador traz "\r\n", e pode trazer
+  # tabulação. As fontes não têm a tabulação, que sairia como um quadrado; o
+  # "\r" viria de uma fonte de reserva de linha mais alta, e o cabeçalho de
+  # quatro linhas não caberia na caixa dele.
+  def typed_text(text)
+    text.to_s.delete("\r").tr("\t", " ")
   end
 
   def signature_footer(pdf, options = {})
@@ -364,6 +372,15 @@ module PdfHelper
         italic: noto_font_directory + "NotoSansMath-Regular.ttf",
         bold_italic: noto_font_directory + "NotoSansMath-Regular.ttf"
       })
+
+      # Helvetica, Times-Roman e Courier não vão dentro do arquivo, e o caractere
+      # que elas não têm impede o documento de sair. O texto sem fonte escolhida
+      # sai na FreeSans, e o modelo de declaração que pede uma das três com
+      # <font name="..."> recebe a família equivalente.
+      { "Helvetica" => "FreeSans", "Times-Roman" => "FreeSerif", "Courier" => "FreeMono" }.each do |standard, embedded|
+        pdf.font_families.update(standard => pdf.font_families[embedded])
+      end
+      pdf.font "FreeSans"
 
       # adicionar fonts com mais caracteres diferentes como Noto ou DejaVu
       fallback_families = ["NotoSansMath", "FreeSans", "FreeMono", "FreeSerif", "DejaVuSans", "DejaVuSerif", "DejaVuSansMono"]
@@ -652,9 +669,9 @@ module PdfHelper
 
   def print_multipage_text_with_alignments(pdf, text, box_width, box_height, align = :justify, used_box_height = 0)
     pdf.move_down 30
-    pdf.font("Times-Roman", size: 12) do
+    pdf.font("FreeSerif", size: 12) do
       pdf.fill_color "000000"
-      segments = parse_align_segments(text, align)
+      segments = parse_align_segments(typed_text(text), align)
       segments.each do |seg|
         # the text is printed as markup: the template wrote it and the data
         # that filled it was escaped by the formatter that rendered it

@@ -5,11 +5,11 @@
 
 require "rails_helper"
 
-# O corpo da declaração é escrito em Times-Roman, fonte embutida do PDF. O
-# caractere que ela não tem sai por uma fonte de reserva; o que nenhuma tem
-# levanta Prawn::Errors::IncompatibleStringEncoding. O boletim, escrito com
-# fonte TTF, imprime a mesma matrícula.
-RSpec.describe "Declaração com caractere que nenhuma fonte do PDF tem", type: :request do
+# O caractere que falta na fonte do texto sai por uma fonte de reserva; o que
+# nenhuma tem sai como o quadrado de "caractere ausente". Com fonte padrão do PDF
+# (Helvetica, Times), que não vai dentro do arquivo, ele levantaria
+# Prawn::Errors::IncompatibleStringEncoding e o documento não sairia.
+RSpec.describe "PDF com caractere que nenhuma fonte tem", type: :request do
   include_context "consulta somente-leitura na conexao do teste"
 
   before(:each) do
@@ -37,6 +37,10 @@ RSpec.describe "Declaração com caractere que nenhuma fonte do PDF tem", type: 
     )
   end
 
+  def printed_text
+    PDF::Reader.new(StringIO.new(response.body)).pages.map(&:text).join("\n")
+  end
+
   it "gera a declaração com caractere de uma fonte de reserva (controle)" do
     enrollment_of("Aluna Ω")
     generate_assertion
@@ -48,9 +52,53 @@ RSpec.describe "Declaração com caractere que nenhuma fonte do PDF tem", type: 
     expect(response).to have_http_status(:ok)
   end
 
-  it "gera a declaração com caractere que nenhuma fonte tem", pending: "issue #654" do
+  it "gera a declaração com caractere que nenhuma fonte tem" do
     enrollment_of("Aluna 李")
     generate_assertion
     expect(response).to have_http_status(:ok)
+    expect(printed_text).to include("Aluno: Aluna")
+  end
+
+  it "gera a declaração com o caractere em negrito e itálico" do
+    @assertion.update!(assertion_template: "<b>{{ nome }}</b> <i>{{ nome }}</i> <b><i>{{ nome }}</i></b> fim")
+    enrollment_of("Aluna 李")
+    generate_assertion
+    expect(response).to have_http_status(:ok)
+    expect(printed_text).to include("fim")
+  end
+
+  # O modelo da declaração pode pedir a fonte pelo nome.
+  it "gera a declaração cujo modelo pede uma fonte padrão do PDF" do
+    @assertion.update!(assertion_template: %w[Courier Helvetica Times-Roman].map { |font|
+      "<font name=\"#{font}\">{{ nome }} <b>{{ nome }}</b></font>"
+    }.join(" ") + " fim")
+    enrollment_of("Aluna 李")
+    generate_assertion
+    expect(response).to have_http_status(:ok)
+    expect(printed_text).to include("fim")
+  end
+
+  it "gera o documento com o caractere no texto do cabeçalho" do
+    ReportConfiguration.create!(
+      name: "Cabecalho", text: "Programa 李 Ω", signature_type: :no_signature, use_at_report: true,
+      order: 1, x: 0, y: 0, scale: 1
+    )
+    get to_pdf_advisements_path(format: :pdf)
+    expect(response).to have_http_status(:ok)
+    expect(printed_text).to match(/Programa .+ Ω/)
+  end
+
+  it "gera o quadro de horários com o caractere no texto da variável" do
+    FactoryBot.create(:custom_variable, variable: "class_schedule_text", value: "Aulas no bloco 李 Ω")
+    get class_schedule_pdf_class_schedule_path(FactoryBot.create(:class_schedule), format: :pdf)
+    expect(response).to have_http_status(:ok)
+    expect(printed_text).to match(/Aulas no bloco .+ Ω/)
+  end
+
+  it "gera o resumo da turma com o caractere no nome do professor" do
+    course_class = FactoryBot.create(:course_class, professor: FactoryBot.create(:professor, name: "Docente 李 Ω"))
+    get summary_pdf_course_class_path(course_class, format: :pdf)
+    expect(response).to have_http_status(:ok)
+    expect(printed_text).to match(/Docente .+ Ω/)
   end
 end

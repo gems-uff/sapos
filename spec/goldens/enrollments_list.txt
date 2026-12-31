@@ -1,5 +1,5 @@
 ── página 1 ──
-R e la t ó r io d e Ma trícu las
+Rel a tó r io d e M a trícu la s
  Nome do Aluno Número de Matrícula Data de Admissão Desligamento
 
 Ana Conceição M2020001 Março/2020

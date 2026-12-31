@@ -5,12 +5,12 @@
 
 require "rails_helper"
 
-# O Prawn procura o caractere que falta na fonte do texto em cada fonte de
-# reserva, na ordem da lista e no estilo do texto. A FreeSerif é a quarta: a
-# letra tailandesa sai dela em qualquer estilo. O telefone só está na FreeSerif
-# em pé; em itálico ele sai da DejaVuSans, que vem depois, e a busca passa pela
-# FreeSerif para chegar lá. ✅, ❌ e ❗ só existem na FreeSerif em pé, e é com ela
-# que saem dentro do texto em itálico ou negrito.
+# O corpo do documento sai na FreeSerif, no estilo do texto. O caractere que
+# falta nesse estilo é procurado em cada fonte de reserva, na ordem da lista e
+# no mesmo estilo. A letra tailandesa está na FreeSerif em qualquer estilo. O
+# telefone só está na FreeSerif em pé; em itálico ele sai da DejaVuSans. ✅, ❌ e
+# ❗ só existem na FreeSerif em pé, e é com ela que saem dentro do texto em
+# itálico ou negrito.
 RSpec.describe "Itálico no PDF com caractere das últimas fontes de reserva", type: :request do
   before(:each) do
     sign_in create_confirmed_user([FactoryBot.create(:role_administrador)], "adm.italico@ic.uff.br", "Adm")
@@ -54,20 +54,21 @@ RSpec.describe "Itálico no PDF com caractere das últimas fontes de reserva", t
       generate(format(markup, "Contato ก secretaria"))
       expect(@page.text).to include("Contato ก secretaria")
       expect(fonts).to include(freeserif)
+      expect(fonts).not_to include(dejavu, "FreeSerif")
     end
 
     it "tira da fonte seguinte o caractere em #{style} que a FreeSerif não tem" do
       generate(format(markup, "Contato ☎ secretaria"))
       expect(@page.text).to include("Contato ☎ secretaria")
-      expect(fonts).to include(dejavu)
-      expect(fonts).not_to include(freeserif)
+      expect(fonts).to include(dejavu, freeserif)
+      expect(fonts).not_to include("FreeSerif")
     end
   end
 
   {
-    "itálico" => ["<i>%s</i>", "Times-Italic"],
-    "negrito" => ["<b>%s</b>", "Times-Bold"],
-    "negrito itálico" => ["<b><i>%s</i></b>", "Times-BoldItalic"],
+    "itálico" => ["<i>%s</i>", "FreeSerifItalic"],
+    "negrito" => ["<b>%s</b>", "FreeSerifBold"],
+    "negrito itálico" => ["<b><i>%s</i></b>", "FreeSerifBoldItalic"],
   }.each do |style, (markup, text_font)|
     %w[✅ ❌ ❗].each do |symbol|
       it "imprime em pé, no texto em #{style}, o #{symbol} que só existe em pé" do
