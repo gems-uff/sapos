@@ -81,7 +81,10 @@ class Advisement < ApplicationRecord
   def enrollment_has_main_advisor
     return if enrollment.blank?
     advisements = enrollment_advisements
-    advisements << self if new_record? && advisements.exclude?(self)
+    # A orientação nova e a que chega de outra matrícula ainda não estão entre as
+    # gravadas nesta. A matrícula de origem não é conferida.
+    arriving = new_record? || enrollment_id_changed?
+    advisements << self if arriving && advisements.exclude?(self)
 
     return if advisements.blank? && main_advisor
 

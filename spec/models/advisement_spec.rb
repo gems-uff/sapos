@@ -99,6 +99,21 @@ RSpec.describe Advisement, type: :model do
         expect(@co_advisement).to have_error(:main_advisor_required).on(:base)
       end
 
+      it "should have error when a main advisement moves to an enrollment that already has one" do
+        moved = FactoryBot.create(:advisement, enrollment: FactoryBot.create(:enrollment, level: @level),
+                                               main_advisor: true, professor: create_accredited_professor(@level))
+        moved.enrollment = @enrollment
+        expect(moved).to have_error(:main_advisor_uniqueness).on(:base)
+
+        moved.main_advisor = false
+        expect(moved).to have(0).errors_on(:base)
+      end
+
+      it "should not have error when the main advisement moves and leaves the co-advisement behind" do
+        @main.enrollment = FactoryBot.create(:enrollment, level: @level)
+        expect(@main).to have(0).errors_on(:base)
+      end
+
       it "should have error when the main advisement is marked for removal" do
         expect(@enrollment.advisements.find { |a| a == @co_advisement }).to have(0).errors_on(:base)
         @enrollment.advisements.find { |a| a == @main }.mark_for_destruction
