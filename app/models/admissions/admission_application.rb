@@ -121,7 +121,7 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
     apply.email_address_changed?
   }
 
-  validate :number_of_letters_in_filled_form
+  validate :number_of_letters_in_filled_form, if: :letter_quantity_due?
 
   before_validation :strip_email
   after_validation :hold_email_change_for_confirmation
@@ -149,6 +149,20 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
     [candidate_arel[:admission_phase_id].eq(phase_id).to_sql]
   end
 
+  # Ligado por fill_forms quando quem submete e o candidato e a pagina lhe
+  # oferece a inscricao, com as cartas.
+  attr_accessor :main_form_sent_by_candidate
+
+  # A quantidade de cartas e cobrada de quem pode acerta-la: do candidato que
+  # envia a inscricao, e de quem acrescenta ou remove carta. O parecer, o
+  # cancelamento, a consolidacao e o resto nao dependem dela, porque o edital
+  # pode mudar o minimo ou o maximo depois do envio. A carta que entra ou sai
+  # neste save esta em memoria: nao ha o que buscar no banco.
+  def letter_quantity_due?
+    main_form_sent_by_candidate ||
+      association(:letter_requests).target.any? { |letter| letter.new_record? || letter.marked_for_destruction? }
+  end
+
   def number_of_letters_in_filled_form
     return if self.filled_form.blank?
     return if self.admission_process.blank?
@@ -157,10 +171,11 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
 
     min_count = self.admission_process.min_letters.to_i
     max_count = self.admission_process.max_letters.to_i
-    if self.letter_requests.length < min_count
+    count = self.letter_requests.reject(&:marked_for_destruction?).size
+    if count < min_count
       self.errors.add(:base, :min_letters, count: min_count)
     end
-    if max_count > 0 && self.letter_requests.length > max_count
+    if max_count > 0 && count > max_count
       self.errors.add(:base, :max_letters, count: max_count)
     end
   end
@@ -478,7 +493,9 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
       evaluations: params.delete(:evaluations_attributes),
     }
     rankings_params = params.delete(:rankings_attributes)
-    if self.can_edit_main_form?(can_edit_override:, check_candidate_permission:)
+    can_edit_main_form = self.can_edit_main_form?(can_edit_override:, check_candidate_permission:)
+    self.main_form_sent_by_candidate = check_candidate_permission && can_edit_main_form
+    if can_edit_main_form
       if params[:filled_form_attributes].present?
         params[:filled_form_attributes] = sanitize_filled_form_params(
           self.filled_form, params[:filled_form_attributes], always_submitted:, refilling:

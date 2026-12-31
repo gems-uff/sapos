@@ -90,6 +90,10 @@ RSpec.describe Admissions::AdmissionProcess, type: :model do
     # insensitive) is covered in spec/models/uniqueness_spec.rb (neutral) and
     # spec/models/uniqueness_collation_spec.rb (MariaDB only).
     describe "number_of_letters_in_filled_form" do
+      # A quantidade so e cobrada no envio pelo candidato e quando a lista de
+      # cartas muda (letter_quantity_due?).
+      before(:each) { admission_application.main_form_sent_by_candidate = true }
+
       context "should be valid when" do
         it "filled_form is blank" do
           admission_application.filled_form = nil
@@ -140,6 +144,47 @@ RSpec.describe Admissions::AdmissionProcess, type: :model do
           admission_application.letter_requests.build
           admission_application.letter_requests.build
           expect(admission_application).to have_error(:max_letters).with_parameters(count: 1).on :base
+        end
+      end
+      context "when the candidate is not sending the main form" do
+        before(:each) do
+          @admission_process.min_letters = 1
+          @admission_process.max_letters = 1
+          admission_application.main_form_sent_by_candidate = false
+        end
+
+        it "does not check the letters already saved" do
+          expect(admission_application).not_to have_error(:min_letters).with_parameters(count: 1).on :base
+        end
+        it "checks when a letter is added" do
+          2.times { admission_application.letter_requests.build }
+          expect(admission_application).to have_error(:max_letters).with_parameters(count: 1).on :base
+        end
+        it "checks when a letter is removed, without counting it" do
+          admission_application.save!
+          FactoryBot.create(:letter_request, admission_application: admission_application)
+          admission_application.letter_requests.reset
+          admission_application.letter_requests.to_a.sole.mark_for_destruction
+          expect(admission_application).to have_error(:min_letters).with_parameters(count: 1).on :base
+        end
+      end
+      context "when assign_form receives a submission from the candidate" do
+        before(:each) do
+          admission_application.main_form_sent_by_candidate = nil
+          @admission_process.min_letters = 1
+        end
+
+        def submit
+          admission_application.assign_form({}, check_candidate_permission: true)
+          admission_application.errors.of_kind?(:base, :min_letters)
+        end
+
+        it "checks when the main form is open to the candidate" do
+          expect(submit).to be true
+        end
+        it "does not check in a phase that keeps the main form, and the letters, closed" do
+          admission_application.admission_phase = FactoryBot.create(:admission_phase, candidate_can_edit: false)
+          expect(submit).to be false
         end
       end
     end

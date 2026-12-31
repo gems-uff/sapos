@@ -388,16 +388,15 @@ RSpec.describe "Troca do e-mail do pedido de carta pela tela interna", type: :re
         espera_lista_de_antes
       end
 
-      # A quantidade é cobrada de quem grava, seja quem for: a falta de carta,
-      # quem corrige é a edição total.
-      it "nao grava nada na candidatura com menos cartas que o minimo, e diz o motivo" do
+      # A quantidade só é cobrada da comissão quando ela tira uma carta: a falta
+      # de carta, quem corrige é a edição total (issue #809).
+      it "grava o parecer e o resto na candidatura com menos cartas que o minimo" do
         @processo.update!(min_letters: 2)
 
         dar_parecer(@inscricao, letter_requests_attributes: { "0" => existente })
 
-        expect(response.body).to include("É necessário indicar ao menos 2 pessoas")
-        expect(parecer_gravado?(@inscricao)).to be(false)
-        espera_lista_de_antes(telefone: "2100")
+        expect(parecer_gravado?(@inscricao)).to be(true)
+        espera_lista_de_antes
       end
 
       it "nao remove a carta ja respondida de candidatura com menos cartas que o minimo" do
@@ -478,9 +477,9 @@ RSpec.describe "Troca do e-mail do pedido de carta pela tela interna", type: :re
       espera_lista_de_antes(telefone: "2100")
     end
 
-    # A candidatura abaixo do mínimo que recebesse o parecer ficaria pronta para
-    # consolidar, e a consolidação, que cobra a quantidade ao gravar cada uma,
-    # pararia nela com as anteriores já aprovadas.
+    # A candidatura abaixo do mínimo recebe o parecer, fica pronta para
+    # consolidar e segue com as outras: a consolidação não cobra a quantidade
+    # (issue #809).
     describe "a consolidacao da fase com uma candidatura sem a carta que o processo exige" do
       before(:each) do
         administrador = usuario(:role_administrador)
@@ -508,26 +507,20 @@ RSpec.describe "Troca do e-mail do pedido de carta pela tela interna", type: :re
         post consolidate_phase_admission_process_path(@processo), params: { consolidate_phase_id: @fase.id }
       end
 
-      it "grava so o parecer das que tem a carta" do
+      it "grava o parecer das tres" do
         expect([@inscricao, @sem_carta, @terceira].map { |inscricao| parecer_gravado?(inscricao) })
-          .to eq([true, false, true])
+          .to eq([true, true, true])
       end
 
-      it "parcial, leva adiante as que tem a carta e deixa a outra na fase" do
-        consolidar
+      { "parcial" => true, "nao parcial" => false }.each do |forma, parcial|
+        it "#{forma}, leva as tres adiante" do
+          @processo.phases.find_by!(admission_phase: @fase).update!(partial_consolidation: parcial)
 
-        expect(flash[:error]).to be_blank
-        expect(fases_e_situacoes).to eq([[@seguinte.id, nil], [@fase.id, nil], [@seguinte.id, nil]])
-      end
+          consolidar
 
-      it "nao parcial, recusa por pendencia sem mexer em nenhuma" do
-        @processo.phases.find_by!(admission_phase: @fase).update!(partial_consolidation: false)
-
-        consolidar
-
-        expect(flash[:error]).to be_present
-        expect(flash[:error]).not_to include("Erro ao consolidar fase")
-        expect(fases_e_situacoes).to eq([[@fase.id, nil]] * 3)
+          expect(flash[:error]).to be_blank
+          expect(fases_e_situacoes).to eq([[@seguinte.id, nil]] * 3)
+        end
       end
     end
 
