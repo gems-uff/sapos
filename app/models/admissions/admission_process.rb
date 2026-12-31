@@ -8,7 +8,12 @@ class Admissions::AdmissionProcess < ActiveRecord::Base
 
   has_many :admission_applications, dependent: :restrict_with_exception,
     class_name: "Admissions::AdmissionApplication"
+  # A fase impede excluir o edital, mas a que sai do formulário dele é apagada:
+  # sem o callback, o writer da associação seguiria o dependent e anularia
+  # admission_process_id. O que a seleção produziu na fase aponta para
+  # AdmissionPhase, e fica.
   has_many :phases, dependent: :restrict_with_exception,
+    before_remove: :destroy_removed_phase,
     class_name: "Admissions::AdmissionProcessPhase"
   has_many :rankings, dependent: :destroy,
     class_name: "Admissions::AdmissionProcessRanking"
@@ -202,4 +207,9 @@ class Admissions::AdmissionProcess < ActiveRecord::Base
       end
     end
   end
+
+  private
+    def destroy_removed_phase(process_phase)
+      process_phase.destroy! if process_phase.persisted?
+    end
 end
