@@ -155,9 +155,9 @@
 == course_classes | cc_b_atual
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: allocations class_enrollments class_enrollments_count course enrollments name professor semester show year | não edita
 == course_research_areas | disciplina_area
-  professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: não lê
+  professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: course research_area show | não edita
 == course_research_lines | disciplina_linha
-  professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: não lê
+  professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: course research_line show | não edita
 == course_types | (primeiro CourseType)
   professor (sem lançamento de nota), professor (nota no semestre corrente), professor (nota em todo semestre), professor sem professor vinculado: ficha: allow_multiple_classes has_score name on_demand schedulable show show_class_name | não edita
 == courses | (primeiro Course)

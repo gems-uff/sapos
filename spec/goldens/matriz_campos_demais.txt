@@ -201,16 +201,20 @@
   desconhecido, aluno, aluno sem aluno vinculado: não lê
   professor e coordenador, atuando como professor: ficha: allocations class_enrollments class_enrollments_count course enrollments name professor semester show year | não edita
 == course_research_areas | disciplina_area
-  desconhecido, professor e coordenador, atuando como coordenação, professor e coordenador, atuando como professor, aluno, aluno sem aluno vinculado: não lê
+  desconhecido, aluno, aluno sem aluno vinculado: não lê
+  professor e coordenador, atuando como coordenação: ficha: course research_area show | formulário edita: course research_area | grava: course | recusa: course_id created_at id research_area_id | em linha grava: (nada) | em linha recusa: course course_id created_at id research_area_id | sem teste: research_area updated_at versions
+  professor e coordenador, atuando como professor: ficha: course research_area show | não edita
 == course_research_lines | disciplina_linha
-  desconhecido, professor e coordenador, atuando como coordenação, professor e coordenador, atuando como professor, aluno, aluno sem aluno vinculado: não lê
+  desconhecido, aluno, aluno sem aluno vinculado: não lê
+  professor e coordenador, atuando como coordenação: ficha: course research_line show | formulário edita: course research_line | grava: (nada) | recusa: course course_id created_at id research_line_id | em linha grava: (nada) | em linha recusa: course course_id created_at id research_line_id | sem teste: research_line updated_at versions
+  professor e coordenador, atuando como professor: ficha: course research_line show | não edita
 == course_types | (primeiro CourseType)
   desconhecido, aluno, aluno sem aluno vinculado: não lê
   professor e coordenador, atuando como coordenação: ficha: allow_multiple_classes has_score name on_demand schedulable show show_class_name | formulário edita: allow_multiple_classes has_score name on_demand schedulable show_class_name | grava: allow_multiple_classes has_score name on_demand schedulable show_class_name | recusa: created_at id | em linha grava: (nada) | em linha recusa: allow_multiple_classes created_at has_score id name on_demand schedulable show_class_name | sem teste: courses updated_at versions
   professor e coordenador, atuando como professor: ficha: allow_multiple_classes has_score name on_demand schedulable show show_class_name | não edita
 == courses | (primeiro Course)
   desconhecido, aluno, aluno sem aluno vinculado: não lê
-  professor e coordenador, atuando como coordenação: ficha: available code content course_research_areas course_research_lines course_type credits name show workload | formulário edita: available code content course_type credits name workload | grava: available code content course_type credits name workload | recusa: course_type_id created_at id | em linha grava: (nada) | em linha recusa: available code content course_type course_type_id created_at credits id name workload | sem teste: course_classes course_research_areas course_research_lines research_areas research_lines updated_at versions
+  professor e coordenador, atuando como coordenação: ficha: available code content course_research_areas course_research_lines course_type credits name show workload | formulário edita: available code content course_type credits name workload | grava: available code content course_type credits name workload | recusa: course_type_id created_at id | em linha grava: (nada) | em linha recusa: available code content course_type course_type_id created_at credits id name workload | course_research_areas[edita: research_area; trava: (nada); grava: (nada); recusa: (nada)] | course_research_lines[edita: research_line; trava: (nada); grava: (nada); recusa: (nada)] | sem teste: course_classes course_research_areas course_research_lines research_areas research_lines updated_at versions
   professor e coordenador, atuando como professor: ficha: available code content course_research_areas course_research_lines course_type credits name show workload | não edita
 == deferral_types | tipo_prorrogacao
   desconhecido, aluno, aluno sem aluno vinculado: não lê

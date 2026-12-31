@@ -1431,13 +1431,13 @@ student_enrollment: can? (nada)
   cc_b_atual: = classe
   accessible_by: {todas} => [cc_a_antiga cc_a_atual cc_b_atual] 3/3
 -- CourseResearchArea
-  classe: (nada)
+  classe: (tudo)
   disciplina_area: = classe
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {todas} => [disciplina_area] 1/1
 -- CourseResearchLine
-  classe: (nada)
+  classe: (tudo)
   disciplina_linha: = classe
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {todas} => [disciplina_linha] 1/1
 -- CourseType
   classe: (tudo)
   accessible_by: {todas} => [+3 sem rótulo] 3/3
@@ -1837,13 +1837,13 @@ student_enrollment: can? (nada)
   cc_b_atual: = classe
   accessible_by: {todas} => [cc_a_antiga cc_a_atual cc_b_atual] 3/3
 -- CourseResearchArea
-  classe: (nada)
+  classe: (tudo)
   disciplina_area: = classe
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {todas} => [disciplina_area] 1/1
 -- CourseResearchLine
-  classe: (nada)
+  classe: (tudo)
   disciplina_linha: = classe
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {todas} => [disciplina_linha] 1/1
 -- CourseType
   classe: (tudo)
   accessible_by: {todas} => [+3 sem rótulo] 3/3
@@ -2243,13 +2243,13 @@ student_enrollment: can? (nada)
   cc_b_atual: = classe
   accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [cc_a_antiga cc_a_atual cc_b_atual] 3/3; {demais} => [] 0/3
 -- CourseResearchArea
-  classe: (nada)
+  classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   disciplina_area: = classe
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [disciplina_area] 1/1; {demais} => [] 0/1
 -- CourseResearchLine
-  classe: (nada)
+  classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   disciplina_linha: = classe
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [disciplina_linha] 1/1; {demais} => [] 0/1
 -- CourseType
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [+3 sem rótulo] 3/3; {demais} => [] 0/3
@@ -2649,13 +2649,13 @@ student_enrollment: can? (nada)
   cc_b_atual: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [cc_a_antiga cc_a_atual cc_b_atual] 3/3; {add_existing duplicate edit edit_associated execute_now new_existing notify post_grades read_pendencies set_invalid set_requested set_valid update update_column} => [cc_a_atual] 1/3; {demais} => [] 0/3
 -- CourseResearchArea
-  classe: (nada)
+  classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   disciplina_area: = classe
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [disciplina_area] 1/1; {demais} => [] 0/1
 -- CourseResearchLine
-  classe: (nada)
+  classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   disciplina_linha: = classe
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [disciplina_linha] 1/1; {demais} => [] 0/1
 -- CourseType
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [+3 sem rótulo] 3/3; {demais} => [] 0/3
@@ -3055,13 +3055,13 @@ student_enrollment: can? (nada)
   cc_b_atual: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [cc_a_antiga cc_a_atual cc_b_atual] 3/3; {add_existing duplicate edit edit_associated execute_now new_existing notify post_grades read_pendencies set_invalid set_requested set_valid update update_column} => [cc_a_antiga cc_a_atual] 2/3; {demais} => [] 0/3
 -- CourseResearchArea
-  classe: (nada)
+  classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   disciplina_area: = classe
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [disciplina_area] 1/1; {demais} => [] 0/1
 -- CourseResearchLine
-  classe: (nada)
+  classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   disciplina_linha: = classe
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [disciplina_linha] 1/1; {demais} => [] 0/1
 -- CourseType
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [+3 sem rótulo] 3/3; {demais} => [] 0/3
@@ -3461,13 +3461,13 @@ student_enrollment: can? (nada)
   cc_b_atual: = classe
   accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [cc_a_antiga cc_a_atual cc_b_atual] 3/3; {demais} => [] 0/3
 -- CourseResearchArea
-  classe: (nada)
+  classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   disciplina_area: = classe
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [disciplina_area] 1/1; {demais} => [] 0/1
 -- CourseResearchLine
-  classe: (nada)
+  classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   disciplina_linha: = classe
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [disciplina_linha] 1/1; {demais} => [] 0/1
 -- CourseType
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [+3 sem rótulo] 3/3; {demais} => [] 0/3
@@ -3867,13 +3867,13 @@ student_enrollment: can? (nada)
   cc_b_atual: = classe
   accessible_by: {todas} => [cc_a_antiga cc_a_atual cc_b_atual] 3/3
 -- CourseResearchArea
-  classe: (nada)
+  classe: (tudo)
   disciplina_area: = classe
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {todas} => [disciplina_area] 1/1
 -- CourseResearchLine
-  classe: (nada)
+  classe: (tudo)
   disciplina_linha: = classe
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {todas} => [disciplina_linha] 1/1
 -- CourseType
   classe: (tudo)
   accessible_by: {todas} => [+3 sem rótulo] 3/3
@@ -4273,13 +4273,13 @@ student_enrollment: can? (nada)
   cc_b_atual: = classe
   accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [cc_a_antiga cc_a_atual cc_b_atual] 3/3; {demais} => [] 0/3
 -- CourseResearchArea
-  classe: (nada)
+  classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   disciplina_area: = classe
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [disciplina_area] 1/1; {demais} => [] 0/1
 -- CourseResearchLine
-  classe: (nada)
+  classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   disciplina_linha: = classe
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [disciplina_linha] 1/1; {demais} => [] 0/1
 -- CourseType
   classe: academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf
   accessible_by: {academic_transcript_pdf browse builtin cities class_schedule_pdf grades_report_pdf help index list preview read render_field row set_query_date show show_search simulate states summary_pdf summary_xls to_pdf} => [+3 sem rótulo] 3/3; {demais} => [] 0/3

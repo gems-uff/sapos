@@ -31,9 +31,9 @@ class Ability
   ]
 
   COURSE_MODELS = [
-    ResearchArea, ResearchLine, Course, CourseType, CourseClass, ClassSchedule,
-    ClassEnrollment, Allocation, EnrollmentRequest, ClassEnrollmentRequest,
-    EnrollmentRequestComment,
+    ResearchArea, ResearchLine, Course, CourseResearchArea, CourseResearchLine,
+    CourseType, CourseClass, ClassSchedule, ClassEnrollment, Allocation,
+    EnrollmentRequest, ClassEnrollmentRequest, EnrollmentRequestComment,
   ]
 
   EDUCATION_MODELS = [
