@@ -2,10 +2,10 @@
   form_field = field.object.form_field
   values = form_field.get_values_map("values")
   other_options = { class: filled_class }
-  # Com required, o Rails poe uma opcao em branco no alto da lista; sem ele, a
-  # lista sem resposta abre na primeira opcao.
   other_options[:required] = "required" if configuration["required"]
   values = values.map { |k, v| [v, k] }
+  # A opcao em branco vem sempre, para que quem nao mexer na lista nao grave a
+  # primeira opcao sem perceber. No campo obrigatorio ela nao vale como resposta.
 %>
 
 <li class="form-element <%= configuration["required"] ? "required" : "" %>">
@@ -16,6 +16,6 @@
         <span class="filled-form-description"><%= form_field.description %></span>
       <% end %>
     </dt>
-    <dd> <%= field.select :value, values, {}, other_options %> </dd>
+    <dd> <%= field.select :value, values, { include_blank: true }, other_options %> </dd>
   </dl>
 </li>

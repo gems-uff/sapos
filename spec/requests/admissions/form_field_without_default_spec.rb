@@ -21,7 +21,7 @@ RSpec.describe "Campo do formulário ao abrir", type: :request do
     field::DATE => [{}, nil, "01/02/2020"],
     field::SINGLE_CHECKBOX => [{}, "0", "1"],
     field::RADIO => [opcoes, "", "Parcial"],
-    field::SELECT => [opcoes.merge("required" => true), "", "Parcial"],
+    field::SELECT => [opcoes, "", "Parcial"],
     field::COLLECTION_CHECKBOX => [opcoes.merge("default_values" => ["Integral"]), [""], ["", "Parcial"]],
   }
 
@@ -60,14 +60,5 @@ RSpec.describe "Campo do formulário ao abrir", type: :request do
         expect(resposta_em(pagina_de_edicao(inscricao))).to eq(resposta)
       end
     end
-  end
-
-  # Sem a marca de obrigatório a lista não tem opção em branco, e o navegador
-  # mostra a primeira.
-  it "a seleção não obrigatória abre na primeira opção" do
-    pagina = pagina_de_edicao(create_application(processo_com(field::SELECT, opcoes)))
-
-    expect(pagina.css("select option").map { |opcao| opcao["value"] }).to eq(%w[Integral Parcial])
-    expect(resposta_em(pagina)).to eq("Integral")
   end
 end
