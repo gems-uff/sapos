@@ -345,7 +345,9 @@ module AdmissionRemovalChecks
            Campos que os têm (form_fields): #{describe_ids(ids)}.
            Nenhum campo abre mais já respondido nem com texto de exemplo na caixa.
            Na versão anterior, na configuração desses campos, apague os textos (o da Seleção e o do Radio só
-           aparecem com a marca ligada), desligue a marca e esvazie as opções selecionadas por padrão. Antes:
+           aparecem com a marca ligada) e esvazie as opções selecionadas por padrão. No Checkbox Único,
+           desligue a marca. Na Seleção, não desligue a marca: sem ela, a lista do campo não obrigatório abre
+           na primeira opção até a atualização. Antes:
            - a instrução ao candidato cabe na descrição do campo;
            - a opção que só existe entre as selecionadas por padrão tem de entrar em "Opções", ou some das
              respostas já dadas.

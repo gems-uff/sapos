@@ -20,7 +20,9 @@ class RemoveDefaultAndPlaceholderFromFormFields < ActiveRecord::Migration[8.1]
     remove_from_configurations(DEFAULT_KEYS)
   end
 
-  # As chaves tiradas não tinham efeito, e a versão anterior funciona sem elas.
+  # A versão anterior funciona sem as chaves tiradas. Só uma tinha efeito: a
+  # marca da Seleção não obrigatória, sem a qual a lista volta a abrir na
+  # primeira opção.
   def down
   end
 end

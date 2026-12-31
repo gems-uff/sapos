@@ -300,13 +300,16 @@ RSpec.describe CheckAdmissionFeaturesBeforeRemoval do
   end
 
   # A opção em branco do campo Seleção vem sempre (#855): a que abria em branco
-  # pela marca, sem texto, não muda, e a mensagem não a cita.
+  # pela marca, sem texto, não muda, e a mensagem não a cita. Para a que abria
+  # respondida, a mensagem manda apagar o texto e deixar a marca: na versão
+  # anterior, sem a marca, a lista abre na primeira opção.
   it "não acusa a seleção que abria em branco, e segue acusando a que abria respondida" do
     campo(7, "default_check" => true, "default" => "", "values" => ["A"])
     expect(mensagem).to be_nil
 
     campo(8, "default_check" => true, "default" => "A", "values" => ["A"])
     expect(mensagem).to include("(form_fields): 1 (id 8).")
-    expect(mensagem).not_to match(/primeira opção|Não informado/)
+    expect(mensagem).to include("Na Seleção, não desligue a marca")
+    expect(mensagem).not_to match(/passa a abrir|Não informado/)
   end
 end
