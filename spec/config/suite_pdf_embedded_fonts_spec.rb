@@ -20,9 +20,9 @@ RSpec.describe "Conferencia de fonte embutida nos PDFs da suite", type: :helper 
   end
 
   it "acusa a fonte padrao do PDF, com o nome do documento e o da fonte" do
-    problems = problems_of { |pdf| pdf.font("Times-Bold") { pdf.text("corpo") } }
+    problems = problems_of { |pdf| pdf.font("Symbol") { pdf.text("corpo") } }
 
-    expect(problems).to eq(["teste.pdf: fonte fora do arquivo: Times-Bold"])
+    expect(problems).to eq(["teste.pdf: fonte fora do arquivo: Symbol"])
   end
 
   it "acusa o PDF sem fonte nenhuma" do

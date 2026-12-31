@@ -150,6 +150,12 @@ RSpec.describe PdfHelper, type: :helper do
 
       expect(rows).to eq(["P&D <x>   second", "abcdefghijsecond"])
     end
+
+    it "does not print a control character, and aligns without it" do
+      rows = printed_rows([["ab\u0002cd", "second"], ["abc\tef", "second"]])
+
+      expect(rows).to eq(["abcd  second", "abc efsecond"])
+    end
   end
 
   describe "print_multipage_text_with_alignments" do
@@ -213,6 +219,19 @@ RSpec.describe PdfHelper, type: :helper do
       end
     end
 
+    # A letter taller than the page would go to the next page forever.
+    it "prints a letter that is taller than the page in the size that fits" do
+      pages = 0
+      allow(pdf).to receive(:start_new_page).and_wrap_original do |original, *args|
+        raise "it never ends" if (pages += 1) > 10
+        original.call(*args)
+      end
+
+      helper.print_multipage_text_with_alignments(pdf, "<font size=\"700\">i</font> fim", 500, 560)
+
+      expect(printed_pages(pdf).join).to include("fim")
+    end
+
     it "prints a text with the markup of the toolbar" do
       text = "Declaramos que\n" \
         "<div style=\"text-align: center;\"><strong>Fulano</strong></div>\n" \
@@ -241,9 +260,9 @@ RSpec.describe PdfHelper, type: :helper do
   # maybe a tab. None of the embedded fonts has a glyph for the tab.
   describe "the text typed in a text area" do
     # The page with a header and a body, as what is drawn and where.
-    def drawn(header, body)
+    def drawn(header, body, title: "Título")
       config = ReportConfiguration.new(text: header, signature_type: :no_signature)
-      document = helper.new_document("typed.pdf", "Título", pdf_config: config) do |pdf|
+      document = helper.new_document("typed.pdf", title, pdf_config: config) do |pdf|
         helper.print_multipage_text_with_alignments(pdf, body, 500, 560)
       end
       PDF::Reader.new(StringIO.new(document)).pages.map do |page|
@@ -264,6 +283,28 @@ RSpec.describe PdfHelper, type: :helper do
     it "prints a tab as a space" do
       expect(drawn("Programa\tde Pós", "Aluno:\tFulano <b>de\tTal</b>"))
         .to eq(drawn("Programa de Pós", "Aluno: Fulano <b>de Tal</b>"))
+      expect(drawn("Programa", "corpo", title: "Boletim\tFinal"))
+        .to eq(drawn("Programa", "corpo", title: "Boletim Final"))
+    end
+
+    # Text pasted from a PDF or an editor brings characters that nobody sees.
+    ["\u0002", "\v", "\f", "\u001F", "\u007F", "\u0085"].each do |char|
+      it "does not print #{char.dump}, in the header, in the title or in the body" do
+        plain = drawn("Universidade", "uma palavra <b>uma palavra</b> <i>uma palavra</i>", title: "Declaração")
+
+        expect(drawn("Univer#{char}sidade", "uma palavra <b>uma palavra</b> <i>uma palavra</i>", title: "Declaração"))
+          .to eq(plain)
+        expect(drawn("Universidade", "uma palavra <b>uma palavra</b> <i>uma palavra</i>", title: "Decla#{char}ração"))
+          .to eq(plain)
+        expect(drawn("Universidade", "uma pa#{char}lavra <b>uma pa#{char}lavra</b> <i>uma pa#{char}lavra</i>", title: "Declaração"))
+          .to eq(plain)
+      end
+    end
+
+    it "keeps every character that is seen, and the line break" do
+      text = "a\u00A0b – c — “d” ‘e’ … € º ª ç ã\n\u00AD\u200Bfim"
+
+      expect(helper.typed_text(text)).to eq(text)
     end
   end
 
@@ -338,6 +379,26 @@ RSpec.describe PdfHelper, type: :helper do
         Dir.children(File.dirname(path)).include?(File.basename(path))
       end
       expect(missing).to be_empty
+    end
+
+    {
+      "Helvetica" => "FreeSans", "Helvetica-Bold" => "FreeSansBold",
+      "Helvetica-Oblique" => "FreeSansOblique", "Helvetica-BoldOblique" => "FreeSansBoldOblique",
+      "Times-Roman" => "FreeSerif", "Times-Bold" => "FreeSerifBold",
+      "Times-Italic" => "FreeSerifItalic", "Times-BoldItalic" => "FreeSerifBoldItalic",
+      "Courier" => "FreeMono", "Courier-Bold" => "FreeMonoBold",
+      "Courier-Oblique" => "FreeMonoOblique", "Courier-BoldOblique" => "FreeMonoBoldOblique",
+    }.each do |standard, embedded|
+      it "should print with #{embedded} the text that asks for #{standard}" do
+        config = ReportConfiguration.new(signature_type: :no_signature)
+        document = helper.new_document("fonts.pdf", "Fontes", pdf_config: config) do |pdf|
+          @file = File.basename(pdf.find_font(standard).name, ".ttf")
+          helper.print_multipage_text_with_alignments(pdf, "<font name=\"#{standard}\">corpo 李</font>", 500, 560)
+        end
+
+        expect(@file).to eq(embedded)
+        expect(PdfEmbeddedFonts.problem_in(document)).to be_nil
+      end
     end
 
     # The file that Prawn picks for a character, looking in the fallback fonts

@@ -101,4 +101,11 @@ RSpec.describe "PDF com caractere que nenhuma fonte tem", type: :request do
     expect(response).to have_http_status(:ok)
     expect(printed_text).to match(/Docente .+ Ω/)
   end
+
+  it "imprime o nome do professor sem o caractere de controle que veio com ele" do
+    course_class = FactoryBot.create(:course_class, professor: FactoryBot.create(:professor, name: "Do\u0002cente Inventado"))
+    get summary_pdf_course_class_path(course_class, format: :pdf)
+    expect(response).to have_http_status(:ok)
+    expect(printed_text).to include("Docente Inventado")
+  end
 end

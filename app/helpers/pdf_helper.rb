@@ -11,6 +11,10 @@ module PdfHelper
   HEIGHT = 90
   FOOTER_TOP_MARGIN = 2
 
+  # A linha mais alta entre as fontes do documento, a da NotoSansMath, em
+  # relação ao tamanho da letra.
+  TALLEST_LINE = 1.5
+
   WATERMARK_ANGLE = 60
   WATERMARK_FONT_SIZE = 25
   # Folga entre a marca d'água e a borda do papel. Sem ela, o papel em que a
@@ -64,7 +68,7 @@ module PdfHelper
         pdf.fill_color "ffffff"
         pdf.pad(5) do
           pdf.text(
-            "<b>#{title}</b>",
+            "<b>#{typed_text(title)}</b>",
             font_size: 11, align: :center,
             inline_format: true, character_spacing: 2.4
           )
@@ -99,12 +103,13 @@ module PdfHelper
     end
   end
 
-  # O texto digitado numa caixa do navegador traz "\r\n", e pode trazer
-  # tabulação. As fontes não têm a tabulação, que sairia como um quadrado; o
-  # "\r" viria de uma fonte de reserva de linha mais alta, e o cabeçalho de
-  # quatro linhas não caberia na caixa dele.
+  # O texto digitado numa caixa do navegador traz "\r\n", e o colado de um PDF ou
+  # de um editor pode trazer tabulação e outros caracteres de controle, que
+  # ninguém vê. As fontes não os têm, e eles sairiam como um quadrado; o "\r"
+  # viria de uma fonte de reserva de linha mais alta, e o cabeçalho de quatro
+  # linhas não caberia na caixa dele.
   def typed_text(text)
-    text.to_s.delete("\r").tr("\t", " ")
+    text.to_s.tr("\t", " ").gsub(/[[:cntrl:]&&[^\n]]/, "")
   end
 
   def signature_footer(pdf, options = {})
@@ -281,6 +286,7 @@ module PdfHelper
   # inline_format alonga o texto e não o que se lê, então não entra na conta.
   def text_table(pdf, data_table, default_margin_indent)
     printed_size = ->(field) { field.to_s.gsub(/&(?:amp|lt|gt);/, " ").size }
+    data_table = data_table.map { |row| Array(row).map { |field| field && typed_text(field) } }
     index = 0
     rows = data_table.collect { |row| "" }
     while true do
@@ -376,9 +382,14 @@ module PdfHelper
       # Helvetica, Times-Roman e Courier não vão dentro do arquivo, e o caractere
       # que elas não têm impede o documento de sair. O texto sem fonte escolhida
       # sai na FreeSans, e o modelo de declaração que pede uma das três com
-      # <font name="..."> recebe a família equivalente.
+      # <font name="..."> recebe a família equivalente. O nome que já diz o estilo
+      # (Times-Bold) recebe o arquivo daquele estilo.
       { "Helvetica" => "FreeSans", "Times-Roman" => "FreeSerif", "Courier" => "FreeMono" }.each do |standard, embedded|
-        pdf.font_families.update(standard => pdf.font_families[embedded])
+        files = pdf.font_families[embedded]
+        pdf.font_families[standard].each do |style, name|
+          pdf.font_families.update(name => files.transform_values { files[style] })
+        end
+        pdf.font_families.update(standard => files)
       end
       pdf.font "FreeSans"
 
@@ -690,7 +701,11 @@ module PdfHelper
         used_box_height += next_box
         pdf.move_down next_box
         while not_printed.size > 0
-          printing = not_printed
+          # a letter taller than the page would go to the next page forever
+          printing = not_printed.map do |fragment|
+            next fragment if fragment[:size].nil?
+            fragment.merge(size: [fragment[:size], box_height / TALLEST_LINE].min)
+          end
           pdf.start_new_page
           not_printed = pdf.formatted_text_box printing,
             at: [left, pdf.cursor],
