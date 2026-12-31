@@ -25,6 +25,18 @@ module MigrationScratchHelpers
     scratch_connection.execute("INSERT INTO #{table} (#{columns.join(", ")}) VALUES (#{values.join(", ")})")
   end
 
+  # Os editais, com as fases e os rankings de cada um, como as conferências da
+  # seleção de alunos os leem. O bloco acrescenta colunas ao edital.
+  def scratch_admission_processes
+    scratch_connection.create_table(:admission_processes) do |t|
+      t.string :name
+      %i[start_date end_date edit_date].each { |column| t.date column }
+      yield t if block_given?
+    end
+    scratch_connection.create_table(:admission_process_phases) { |t| t.integer :admission_process_id, :admission_phase_id }
+    scratch_connection.create_table(:admission_process_rankings) { |t| t.integer :admission_process_id, :ranking_config_id }
+  end
+
   def scratch_columns(table)
     scratch_connection.columns(table).map(&:name)
   end

@@ -49,11 +49,12 @@ module AdmissionRemovalChecks
       return if items.empty?
 
       raise [
-        "A seleção de alunos usa recursos que esta versão remove (#{items.size}). Nada foi removido, " \
-        "e o banco continua servindo à versão anterior.",
+        "A seleção de alunos usa recursos que esta versão remove (#{items.size}). Nenhum deles foi removido ainda.",
         *items.map.with_index(1) { |item, number| "#{number}. #{item}" },
-        "Para atualizar, faça o que cada item pede e rode rake db:migrate de novo.\n" \
-        "Para continuar usando algum dos recursos, volte o código à versão anterior.\n#{ISSUE}",
+        "Para atualizar, faça o que cada item pede e rode rake db:migrate de novo. Os comandos, quando há, valem na\n" \
+        "hora, também para a versão que está no ar, e só mudam as linhas listadas: anote antes o que o SELECT mostra.\n" \
+        "Para continuar usando algum dos recursos, volte o código à versão imediatamente anterior a esta, que\n" \
+        "funciona com o banco como ele está.\n#{ISSUE}",
       ].join("\n\n")
     end
 
@@ -70,9 +71,28 @@ module AdmissionRemovalChecks
       ].join("\n\n")
     end
 
+    # Um item da mensagem: o recurso e, recuados, as frases e os comandos.
+    def item(title, *lines)
+      [title, *lines.flatten.compact.flat_map { |line| line.split("\n") }.map { |line| "   #{line}" }].join("\n")
+    end
+
+    # O comando que mostra as linhas listadas e o que as muda, e só a elas.
+    def show_and_update(table, ids, columns, assignments)
+      where = "WHERE id IN (#{ids.join(", ")})"
+      "  SELECT id, name, #{columns.join(", ")} FROM #{table} #{where};\n" \
+      "  UPDATE #{table} SET #{assignments} #{where};"
+    end
+
+    # A coluna que não existe mais é a de um recurso já removido.
+    def column_left?(table, column)
+      connection.column_exists?(table, column)
+    end
+
     # A regra vale quando a condição existe e não é a de modo "Nenhuma", que o
     # sistema já tratava como fase sem a regra.
     def keep_in_phase_condition_in_use
+      return unless column_left?(:admission_phases, :keep_in_phase_condition_id)
+
       ids = select_values(<<~SQL.squish)
         SELECT admission_phases.id FROM admission_phases
         INNER JOIN form_conditions ON form_conditions.id = admission_phases.keep_in_phase_condition_id
@@ -81,38 +101,76 @@ module AdmissionRemovalChecks
       SQL
       return if ids.empty?
 
-      <<~MSG.strip
-        "Condição de não-reprovação" da fase
-           Fases que a têm: #{describe_ids(ids)}.
-           Sem ela, quem não cumprir a condição de aprovação passa a ser reprovado.
-           Se pode ser assim, tire-a das fases:
-             UPDATE admission_phases SET keep_in_phase_condition_id = NULL;
-      MSG
+      item(
+        '"Condição de não-reprovação" da fase',
+        "Fases que a têm: #{describe_ids(ids)}; em edital aberto hoje: #{describe_ids(phases_in_open_processes(ids))}.",
+        "Sem ela, quem não cumprir a condição de aprovação passa a ser reprovado.",
+        "Se pode ser assim, tire-a das fases:",
+        show_and_update(:admission_phases, ids, %w[keep_in_phase_condition_id], "keep_in_phase_condition_id = NULL")
+      )
     end
 
     def candidate_can_see_flags_in_use
       phases, rankings = FLAGS.keys.map { |table| ids_with_flag_on(table) }
       return if phases.empty? && rankings.empty?
 
-      <<~MSG.strip
-        Marcas que mostram ao candidato o trabalho da comissão
-           Fases com "Candidato pode ver preenchimento de ...": #{describe_ids(phases)}.
-           Configurações de ranking com "Candidato pode ver posição": #{describe_ids(rankings)}.
-           Sem elas, a página da inscrição deixa de mostrar pareceres, consolidação e posição.
-           Se pode ser assim, desligue-as:
-             UPDATE admission_phases SET candidate_can_see_member = 0, candidate_can_see_shared = 0,
-               candidate_can_see_consolidation = 0;
-             UPDATE ranking_configs SET candidate_can_see = 0;
-      MSG
+      item(
+        "Marcas que mostram ao candidato o trabalho da comissão",
+        "Fases com \"Candidato pode ver preenchimento de ...\": #{describe_ids(phases)}; " \
+        "em edital aberto hoje: #{describe_ids(phases_in_open_processes(phases))}.",
+        "Configurações de ranking com \"Candidato pode ver posição\": #{describe_ids(rankings)}; " \
+        "em edital aberto hoje: #{describe_ids(rankings_in_open_processes(rankings))}.",
+        "Sem elas, a página da inscrição deixa de mostrar pareceres, consolidação e posição.",
+        "Se pode ser assim, desligue-as:",
+        { admission_phases: phases, ranking_configs: rankings }.filter_map { |table, ids|
+          columns = flags_left(table)
+          show_and_update(table, ids, columns, columns.map { |column| "#{column} = 0" }.join(", ")) if ids.any?
+        }
+      )
+    end
+
+    def flags_left(table)
+      FLAGS.fetch(table).select { |column| column_left?(table, column) }
     end
 
     def ids_with_flag_on(table)
-      on = FLAGS.fetch(table).map { |column| "#{column} = #{connection.quoted_true}" }.join(" OR ")
+      flags = flags_left(table)
+      return [] if flags.empty?
+
+      on = flags.map { |column| "#{column} = #{connection.quoted_true}" }.join(" OR ")
       select_values("SELECT id FROM #{table} WHERE #{on} ORDER BY id")
+    end
+
+    # O edital com a inscrição ou a edição no prazo.
+    def open_processes
+      today = connection.quote(Date.current)
+      "SELECT id FROM admission_processes WHERE start_date <= #{today} AND (end_date >= #{today} OR edit_date >= #{today})"
+    end
+
+    def phases_in_open_processes(ids)
+      return [] if ids.empty?
+
+      select_values(<<~SQL.squish)
+        SELECT DISTINCT admission_phase_id FROM admission_process_phases
+        WHERE admission_phase_id IN (#{ids.join(", ")}) AND admission_process_id IN (#{open_processes})
+        ORDER BY admission_phase_id
+      SQL
+    end
+
+    def rankings_in_open_processes(ids)
+      return [] if ids.empty?
+
+      select_values(<<~SQL.squish)
+        SELECT DISTINCT ranking_config_id FROM admission_process_rankings
+        WHERE ranking_config_id IN (#{ids.join(", ")}) AND admission_process_id IN (#{open_processes})
+        ORDER BY ranking_config_id
+      SQL
     end
 
     # A fase usa o recurso quando o modelo de formulário escolhido existe.
     def candidate_form_in_use
+      return unless column_left?(:admission_phases, :candidate_form_id)
+
       phases = select_values(<<~SQL.squish)
         SELECT admission_phases.id FROM admission_phases
         INNER JOIN form_templates ON form_templates.id = admission_phases.candidate_form_id
@@ -127,15 +185,48 @@ module AdmissionRemovalChecks
       unsent = results_with_unsent_answers
       return if phases.empty? && sent.empty? && unsent.empty?
 
-      <<~MSG.strip
-        Segundo formulário preenchido pelo candidato numa fase
-           Fases com "Formulário de candidato" escolhido: #{describe_ids(phases)}.
-           Formulários que o candidato enviou (admission_phase_results): #{describe_ids(sent)}.
-           Formulários não enviados, mas com resposta ou arquivo gravado: #{describe_ids(unsent)}.
-           Se a seleção pode ficar sem ele, tire-o das fases:
-             UPDATE admission_phases SET candidate_form_id = NULL;
-           Resposta gravada deixaria de aparecer no sistema, e nenhuma tela a apaga: guarde-a pelo relatório
-           completo do edital, na versão anterior, e escreva na issue abaixo antes de atualizar.
+      item(
+        "Segundo formulário preenchido pelo candidato numa fase",
+        "Fases com \"Formulário de candidato\" escolhido: #{describe_ids(phases)}; " \
+        "em edital aberto hoje: #{describe_ids(phases_in_open_processes(phases))}.",
+        "Formulários que o candidato enviou (admission_phase_results): #{describe_ids(sent)}.",
+        "Formulários não enviados, mas com resposta ou arquivo gravado: #{describe_ids(unsent)}.",
+        "Se a seleção pode ficar sem ele, siga esta ordem: sem o formulário na fase, o relatório perde as respostas.",
+        (KEEP_SENT_ANSWERS if sent.any?), (keep_unsent_answers(unsent) if unsent.any?),
+        (["- Só depois de guardar as respostas, tire o formulário das fases:",
+          show_and_update(:admission_phases, phases, %w[candidate_form_id], "candidate_form_id = NULL")] if phases.any?)
+      )
+    end
+
+    KEEP_SENT_ANSWERS = <<~MSG
+      - Guarde as respostas enviadas, na versão anterior, pelo relatório completo do edital. Elas impedem a
+        atualização e nenhuma tela as apaga: com elas guardadas, escreva na issue abaixo.
+    MSG
+    private_constant :KEEP_SENT_ANSWERS
+
+    # A resposta não enviada não sai em relatório nenhum. O valor padrão gravado
+    # entra aqui porque a linha não diz de onde o valor veio: quem apaga é a
+    # pessoa, depois de ver.
+    def keep_unsent_answers(ids)
+      results = "admission_phase_results WHERE id IN (#{ids.join(", ")})"
+      <<~MSG
+        - As respostas não enviadas não saem em relatório. Esta consulta as mostra, para guardar as que
+          interessarem (o arquivo se abre em /files/ seguido do que está em file):
+          SELECT r.id, a.id AS candidatura, a.name, p.name AS fase, c.name AS campo, f.value, f.list, f.file,
+            s.level, s.institution, s.course
+            FROM admission_phase_results r
+            INNER JOIN filled_form_fields f ON f.filled_form_id = r.filled_form_id
+            LEFT JOIN admission_applications a ON a.id = r.admission_application_id
+            LEFT JOIN admission_phases p ON p.id = r.admission_phase_id
+            LEFT JOIN form_fields c ON c.id = f.form_field_id
+            LEFT JOIN filled_form_field_scholarities s ON s.filled_form_field_id = f.id
+            WHERE r.id IN (#{ids.join(", ")}) ORDER BY r.id, f.id;
+          Pode haver ali só o valor padrão de um campo, gravado quando a equipe salvou a candidatura, sem que o
+          candidato o tenha visto. O que não interessa guardar, ou já foi guardado, se apaga assim:
+          DELETE FROM filled_form_field_scholarities WHERE filled_form_field_id IN (SELECT id FROM filled_form_fields
+            WHERE filled_form_id IN (SELECT filled_form_id FROM #{results}));
+          UPDATE filled_form_fields SET value = NULL, list = NULL, file = NULL
+            WHERE filled_form_id IN (SELECT filled_form_id FROM #{results});
       MSG
     end
 
@@ -169,19 +260,22 @@ module AdmissionRemovalChecks
     end
 
     def require_session_in_use
+      return unless column_left?(:admission_processes, :require_session)
+
       ids = select_values(<<~SQL.squish)
         SELECT id FROM admission_processes WHERE require_session = #{connection.quoted_false} ORDER BY id
       SQL
       return if ids.empty?
 
-      <<~MSG.strip
-        Inscrição sem o código por e-mail
-           Editais com "Fluxo com sessão" desmarcado, abertos ou encerrados: #{describe_ids(ids)}.
-           Para abrir a inscrição, também a já enviada, o candidato passa a informar o e-mail e o código que
-           recebeu; o link sozinho deixa de bastar.
-           Se pode ser assim, ligue a marca:
-             UPDATE admission_processes SET require_session = 1;
-      MSG
+      open = select_values("#{open_processes} AND id IN (#{ids.join(", ")}) ORDER BY id")
+      item(
+        "Inscrição sem o código por e-mail",
+        "Editais com \"Fluxo com sessão\" desmarcado: #{describe_ids(ids)}; abertos hoje: #{describe_ids(open)}.",
+        "Para abrir a inscrição, também a já enviada, o candidato passa a informar o e-mail e o código que",
+        "recebeu; o link sozinho deixa de bastar.",
+        "Se pode ser assim, ligue a marca:",
+        show_and_update(:admission_processes, ids, %w[require_session], "require_session = 1")
+      )
     end
 
     def sql_options_in_use
@@ -222,8 +316,9 @@ module AdmissionRemovalChecks
            - a instrução ao candidato cabe na descrição do campo;
            - a opção que só existe entre as selecionadas por padrão tem de entrar em "Opções", ou some das
              respostas já dadas;
-           - a Seleção não obrigatória passa a abrir na primeira opção: se abria em branco, ponha no alto da
-             lista uma opção como "Não informado", ou torne o campo obrigatório.
+           - a Seleção não obrigatória passa a abrir na primeira opção, também no formulário em que a resposta
+             já gravada está em branco: quem o reabrir e salvar sem mexer nela grava essa opção. Se o campo abria
+             em branco, ponha no alto da lista uma opção como "Não informado", ou torne-o obrigatório.
       MSG
     end
 

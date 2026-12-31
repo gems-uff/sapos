@@ -13,6 +13,7 @@ RSpec.describe RemoveCandidateFormFromAdmissionPhases do
   tables = %i[admission_pendencies admission_phase_results filled_forms filled_form_fields filled_form_field_scholarities]
 
   before(:each) do
+    scratch_admission_processes
     scratch_connection.create_table(:form_templates) { |t| t.string :name }
     scratch_connection.create_table(:admission_phases) do |t|
       t.string :name
@@ -79,7 +80,7 @@ RSpec.describe RemoveCandidateFormFromAdmissionPhases do
     scratch_insert(:admission_phases, id: 12, name: "Com formulário", candidate_form_id: 1)
     scratch_insert(:admission_pendencies, id: 2, mode: "Candidato")
 
-    expect { run_migration(described_class, :up) }.to raise_error(/escolhido: 1 \(id 12\)\.$.*enviou \(admission_phase_results\): 0\.$.*gravado: 0\.$.*issues\/855/m)
+    expect { run_migration(described_class, :up) }.to raise_error(/escolhido: 1 \(id 12\); em edital aberto hoje: 0\.$.*enviou \(admission_phase_results\): 0\.$.*gravado: 0\.$.*issues\/855/m)
     expect(scratch_columns(:admission_phases)).to include("candidate_form_id")
     expect(counts).to eq([2, 1, 1, 1, 1])
   end
@@ -87,7 +88,7 @@ RSpec.describe RemoveCandidateFormFromAdmissionPhases do
   it "para sem mudar nada quando há formulário respondido, mesmo sem fase configurada" do
     result(2, "Candidato", filled: true)
 
-    expect { run_migration(described_class, :up) }.to raise_error(/escolhido: 0\.$.*enviou \(admission_phase_results\): 1 \(id 2\)\.$.*gravado: 0\.$/m)
+    expect { run_migration(described_class, :up) }.to raise_error(/escolhido: 0; em edital aberto hoje: 0\.$.*enviou \(admission_phase_results\): 1 \(id 2\)\.$.*gravado: 0\.$/m)
     expect(scratch_columns(:admission_phases)).to include("candidate_form_id")
     expect(counts).to eq([1, 2, 2, 2, 2])
   end

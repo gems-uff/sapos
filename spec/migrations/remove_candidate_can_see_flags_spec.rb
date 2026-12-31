@@ -11,6 +11,7 @@ require Rails.root.join("db/migrate/20261230210100_remove_candidate_can_see_flag
 # com uso, para antes de mudar o banco.
 RSpec.describe RemoveCandidateCanSeeFlags do
   before(:each) do
+    scratch_admission_processes
     described_class::FLAGS.each do |table, flags|
       scratch_connection.create_table(table) do |t|
         t.string :name
@@ -38,7 +39,7 @@ RSpec.describe RemoveCandidateCanSeeFlags do
         scratch_insert(table, id: 7, name: "Ligada", flag => true)
         before = columns_left
 
-        expect { run_migration(described_class, :up) }.to raise_error(/: 1 \(id 7\)\.$.*issues\/855/m)
+        expect { run_migration(described_class, :up) }.to raise_error(/: 1 \(id 7\); em edital aberto hoje: 0\.$.*issues\/855/m)
         expect(columns_left).to eq(before)
         expect(scratch_count(table)).to eq(2)
       end
