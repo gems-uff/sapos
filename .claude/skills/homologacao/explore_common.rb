@@ -19,10 +19,13 @@ PASS = ENV["SAPOS_STAGING_PASS"] || abort("defina SAPOS_STAGING_PASS")
 abort "URL sem 'staging': #{BASE}" unless BASE.include?("staging")
 
 # Sem default: um diretório fixo aqui apontaria para a captura de uma rodada
-# antiga e misturaria as saídas de rodadas diferentes.
-OUT = ENV["EXPLORE_OUT"] ||
-  abort("defina EXPLORE_OUT com o diretório da rodada (fora do repositório)")
-FileUtils.mkdir_p(OUT)
+# antiga e misturaria as saídas de rodadas diferentes. Script que não grava nada
+# define SEM_SAIDA antes de carregar esta base, e dispensa a variável.
+unless defined?(SEM_SAIDA)
+  OUT = ENV["EXPLORE_OUT"].to_s.strip
+  abort "defina EXPLORE_OUT com o diretório da rodada (fora do repositório)" if OUT.empty?
+  FileUtils.mkdir_p(OUT)
+end
 
 # Variavel sem default: o valor e dado da instalacao (um processo seletivo, por
 # exemplo), e um padrao fixado aqui miraria registro que outra instalacao nao

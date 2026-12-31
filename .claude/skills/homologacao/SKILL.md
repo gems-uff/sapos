@@ -577,24 +577,37 @@ manda e-mail: vem **depois** da captura do lado "depois". Só a pré-inscrição
 teste (os blocos 1 e 3 abaixo, com o `pre` no meio) entra antes de uma captura,
 na passada de escrita de cada lado, e sai antes da foto.
 
+As variáveis e funções que os três blocos usam. Shell novo não as tem: repita este
+bloco no começo dele.
+
 ```bash
 set -a; source ~/.sapos_staging_env; set +a
 S=.claude/skills/homologacao
+export EXPLORE_OUT=<pasta do lado>/email      # fora do repositório
 eh_staging() { [[ $SAPOS_STAGING_APP_USER == *staging* ]] || { echo "APP_USER sem 'staging': $SAPOS_STAGING_APP_USER" >&2; return 1; }; }
 na_instancia() { eh_staging || return 1
-  ssh "$SAPOS_STAGING_SSH" "sudo -i -u $SAPOS_STAGING_APP_USER bash -lc \"cd $SAPOS_STAGING_APP_DIR && $1\""; }
+  ssh -n "$SAPOS_STAGING_SSH" "sudo -i -u $SAPOS_STAGING_APP_USER bash -lc \"cd $SAPOS_STAGING_APP_DIR && $1\""; }
 runner() { eh_staging || return 1
   ssh "$SAPOS_STAGING_SSH" "f=\$(mktemp /tmp/r.XXXXXX.rb); chmod 644 \$f; cat > \$f; \
-  sudo -i -u $SAPOS_STAGING_APP_USER bash -lc \"cd $SAPOS_STAGING_APP_DIR && bundle exec rails runner \$f $2\"; rm -f \$f" < "$1"; }
-
-# 1. desligar o reCAPTCHA e destravar o e-mail para o endereço de teste
-na_instancia "sed -i 's/should_use_recaptcha = true/should_use_recaptcha = false/' config/environments/production.rb && touch tmp/restart.txt"
-runner $S/trava_email.rb <endereço de teste>
-bundle exec ruby $S/conferir_redirect_email.rb          # tem de sair 1 (destravada)
-
-# 2. os passos, lendo o código e o link na caixa de teste entre um e outro
-export EXPLORE_OUT=$DEPOIS/email
+  sudo -i -u $SAPOS_STAGING_APP_USER bash -lc \"cd $SAPOS_STAGING_APP_DIR && bundle exec rails runner \$f $2\"; \
+  rc=\$?; rm -f \$f; exit \$rc" < "$1"; }
 exercicio() { bundle exec ruby $S/exercicio_email_inscricao.rb "$@"; }
+```
+
+**Bloco 1: desligar o reCAPTCHA e destravar o e-mail para o endereço de teste.**
+Só siga com `DESTRAVADO` na tela; sem ele, faça o bloco 3 e procure a causa.
+
+```bash
+na_instancia "sed -i 's/should_use_recaptcha = true/should_use_recaptcha = false/' config/environments/production.rb && touch tmp/restart.txt" &&
+  runner $S/trava_email.rb <endereço de teste> &&
+  bundle exec ruby $S/conferir_redirect_email.rb destravada &&
+  echo DESTRAVADO
+```
+
+**Bloco 2: os passos, um de cada vez**, lendo o código e o link na caixa de teste
+entre um e outro.
+
+```bash
 exercicio pre       <edital> "ZZ-TESTE-HOMOLOG Candidata" zz-teste-homolog-a@example.com
 exercicio enviar    <edital> zz-teste-homolog-a@example.com <código>
 exercicio enviar    <edital> zz-teste-homolog-a@example.com <código> zz-teste-homolog-b@example.com
@@ -605,14 +618,27 @@ exercicio confirmar "<link do pedido novo>"          # e de novo: o link vale um
 exercicio abrir     <edital> zz-teste-homolog-a@example.com <código antigo>
 exercicio abrir     <edital> zz-teste-homolog-b@example.com <código novo>
 exercicio recuperar <edital> zz-teste-homolog-b@example.com
+```
 
-# 3. desfazer, nesta ordem, e conferir pela tela
+**Bloco 3: desfazer, nesta ordem, e conferir pela tela.** Os três primeiros
+comandos rodam todos, mesmo que um falhe. O bloco termina com `TRAVAS REPOSTAS` na
+tela e o `git status` dele sem o `production.rb`; até lá, repita-o antes de
+capturar, de fechar o edital ou de fazer deploy.
+
+```bash
 runner $S/trava_email.rb VAZIA
 na_instancia "git checkout -- config/environments/production.rb && git status --short && touch tmp/restart.txt"
 runner $S/limpa_exercicio_email.rb
-bundle exec ruby $S/conferir_redirect_email.rb          # tem de sair 0 (travada)
-curl -s "$SAPOS_STAGING_URL/admissions/<edital>" | grep -c g-recaptcha   # tem de ser > 0
+bundle exec ruby $S/conferir_redirect_email.rb travada &&
+  curl -s "$SAPOS_STAGING_URL/admissions/<edital>" | grep -q g-recaptcha &&
+  echo "TRAVAS REPOSTAS" || echo "TRAVAS NAO REPOSTAS: a trava de e-mail ou o g-recaptcha"
 ```
+
+**Confira a trava sempre com o estado esperado** (`travada` ou `destravada`): o
+`conferir_redirect_email.rb` sai 0 só quando a cópia está nele, e erro de uso,
+login recusado ou script não encontrado sai com outro código. Sem o argumento ele
+serve para ler o estado, na linha que imprime: ali o código 1 é "destravada", e é
+também o do Ruby que não achou o script.
 
 `<edital>` é o endereço (`simple_url`) de um processo **aberto**; a cópia
 costuma ter algum sem inscrição nenhuma, que é o melhor exemplar
@@ -725,8 +751,7 @@ qual campo.
 O formulário só abre com o código de uma inscrição. Antes da sonda, desligue o
 reCAPTCHA e destrave o e-mail (ver "Exercício de e-mail da inscrição") e comece
 uma pré-inscrição de teste; o código chega na caixa de teste. Cada
-`--confirmar` gasta uma. Antes de fechar o processo, faça o bloco 3 do exercício
-(travas e `limpa_exercicio_email.rb`), que apaga também as mensagens.
+`--confirmar` gasta uma.
 
 ```bash
 bundle exec ruby $S/abrir_processo_seletivo.rb abrir 5
@@ -734,10 +759,21 @@ export SAPOS_PROCESSO_URL=<simple_url do 5>
 export SAPOS_INSCRICAO_EMAIL=zz-teste-homolog-a@example.com
 EXPLORE_OUT=$OUT bundle exec ruby $S/exercicio_email_inscricao.rb pre \
   $SAPOS_PROCESSO_URL "ZZ-TESTE-HOMOLOG Candidata" $SAPOS_INSCRICAO_EMAIL
+```
+
+Espere o código e tire-o da última mensagem, como no exercício de e-mail:
+
+```bash
 export SAPOS_INSCRICAO_CODIGO=<código recebido>
 EXPLORE_OUT=$OUT bundle exec ruby $S/probe_submissao.rb              # só o bloqueio, não escreve
 EXPLORE_OUT=$OUT bundle exec ruby $S/probe_submissao.rb --confirmar  # submete e apaga o que criou
-# aqui, o bloco 3 do exercício: o g-recaptcha que ele confere só aparece com o edital aberto
+```
+
+Agora o bloco 3 do exercício, com o edital ainda aberto: o g-recaptcha que ele
+confere só aparece assim, e o `limpa_exercicio_email.rb` apaga também as
+mensagens. Com `TRAVAS REPOSTAS` na tela, feche:
+
+```bash
 bundle exec ruby $S/abrir_processo_seletivo.rb fechar 5
 ```
 
@@ -841,17 +877,18 @@ uma pré-inscrição (o `--confirmar` a gasta: são duas na rodada), e repõe tu
 e a sonda para sem medir.
 
 ```bash
-# passo 0: o valor VIVO de redirect_email (ver "Regras de segurança"). Sai 0 na
-# trava (""), 1 com endereco (redireciona), 2 AUSENTE (nil: PERIGO, nao escreva),
-# 3 sem medida (a tela nao listou nada). Roda tambem com a conta de papel unico
-# que a reimportacao deixa, entao vem antes do preparar_aluno_de_teste.rb.
-EXPLORE_OUT=$LADO/escrita bundle exec ruby $S/conferir_redirect_email.rb
+# passo 0: o valor VIVO de redirect_email (ver "Regras de segurança"). Fora de
+# "travada" a escrita não roda: AUSENTE é PERIGO e vai ao mantenedor; com endereço,
+# feche a trava (trava_email.rb VAZIA) e repita. Roda também com a conta de papel
+# único que a reimportação deixa, então vem antes do preparar_aluno_de_teste.rb.
 # LADO=$ANTES antes de capturar o antes; LADO=$DEPOIS antes de capturar o depois.
-EXPLORE_OUT=$LADO/escrita bundle exec ruby $S/probe_escrita.rb              # diagnostico
-EXPLORE_OUT=$LADO/escrita bundle exec ruby $S/probe_escrita.rb --confirmar  # ciclo de foto
+# O probe_escrita.rb roda primeiro como diagnóstico, depois o ciclo de foto.
+bundle exec ruby $S/conferir_redirect_email.rb travada &&
+  EXPLORE_OUT=$LADO/escrita bundle exec ruby $S/probe_escrita.rb &&
+  EXPLORE_OUT=$LADO/escrita bundle exec ruby $S/probe_escrita.rb --confirmar
 
 # formulário público, com os blocos das seções citadas:
-#   a. destravar: bloco 1 de "Exercício de e-mail da inscrição" (confere sai 1)
+#   a. destravar: bloco 1 de "Exercício de e-mail da inscrição" (termina em DESTRAVADO)
 #   b. OUT=$LADO/submissao_escrita e o bloco de "Submeter o formulário", inteiro:
 #      ele repõe as travas (bloco 3 do exercício) antes de fechar o processo
 
@@ -859,8 +896,8 @@ diff $ANTES/escrita/probe_escrita.json $DEPOIS/escrita/probe_escrita.json
 diff $ANTES/submissao_escrita/probe_submissao.json $DEPOIS/submissao_escrita/probe_submissao.json
 ```
 
-A passada de cada lado termina quando as três conferências do bloco 3 batem:
-`git status` sem o `production.rb`, trava em 0 e g-recaptcha na tela. O
+A passada de cada lado termina quando o bloco 3 termina: `TRAVAS REPOSTAS` e o
+`git status` sem o `production.rb`. O
 `limpa_exercicio_email.rb` do mesmo bloco apaga também as mensagens da
 pré-inscrição e do envio, que senão ficam em `notification_logs`.
 
@@ -1125,7 +1162,7 @@ discordam.
 - **Destravar para exercitar e-mail:** o `trava_email.rb` troca a variável no
   servidor, por `rails runner`, sem nunca apagá-la; `<endereço>` destrava
   redirecionando e `VAZIA` repõe a trava. Antes e depois, confira pela tela com
-  o `conferir_redirect_email.rb` (sai 1 destravada, 0 travada). Deixe destravada
+  o `conferir_redirect_email.rb destravada` e o `… travada`. Deixe destravada
   só enquanto o exercício roda, e fora do horário em que a instalação agenda a
   `maintenance:run`: ela dispara as notificações agendadas, e com a variável
   destravada elas saem todas para o endereço de teste. O envio grava uma linha
