@@ -8,7 +8,9 @@ require "rails_helper"
 # Os subformulários da seleção que têm ordem desenham as linhas por ela, e, na
 # mesma ordem, pelo id. O formulário que o servidor recusa volta com o que foi
 # enviado: a linha nova ainda não tem id, e a ordem dela pode vir em branco ou
-# repetir a de outra. Nada disso pode derrubar o formulário (#859).
+# repetir a de outra. Nada disso pode derrubar o formulário (#859). A linha
+# gravada sem ordem fica no começo, onde o banco a põe, porque a tela renumera
+# as linhas pela posição, e salvar não pode mudar a sequência que valia.
 RSpec.describe "Ordem das linhas do subformulário na seleção", type: :request do
   include AdmissionsScenarioHelpers
 
@@ -134,13 +136,57 @@ RSpec.describe "Ordem das linhas do subformulário na seleção", type: :request
         expect(shown_rows(association)).to eq([[first.id, "1"], [second.id, "1"], [third.id, "2"], [fourth.id, "2"]])
       end
 
-      it "abre com a linha gravada sem ordem no fim" do
-        without_order, first = create_rows(nil, 1)
+      it "abre com as linhas gravadas sem ordem no começo, pelo id, como o banco as lê" do
+        second, without_order, first, also_without_order = create_rows(2, nil, 1, nil)
         get "#{@path}/edit"
 
         expect(response).to have_http_status(:ok)
-        expect(shown_rows(association)).to eq([[first.id, "1"], [without_order.id, ""]])
+        expect(shown_rows(association)).to eq([[without_order.id, ""], [also_without_order.id, ""], [first.id, "1"], [second.id, "2"]])
+        expect(shown_rows(association).map(&:first)).to eq(@parent.public_send(association).reorder(:order, :id).ids)
       end
+
+      it "volta com a linha gravada sem ordem no começo e a nova sem ordem no fim" do
+        first, without_order = create_rows(1, nil)
+        refused_with(first, without_order, order: "")
+
+        expect(shown_rows(association)).to eq([[without_order.id, ""], [first.id, "1"], [nil, ""]])
+      end
+    end
+  end
+
+  # Na mesma ordem e sem id, só a posição no envio distingue as linhas. A
+  # ordenação do Ruby não a guarda no empate, e a troca só aparece com mais linhas.
+  describe "linhas novas empatadas, em form_templates" do
+    def refused_names(tied:, order:, saved: 0)
+      template = FactoryBot.create(:form_template)
+      sent = Array.new(saved) do |index|
+        field = FactoryBot.create(:form_field, form_template: template, name: "Gravado #{index + 1}", order: index + 1)
+        [field.id.to_s, { id: field.id.to_s, name: field.name, order: field.order.to_s }]
+      end
+      sent += Array.new(tied) do |index|
+        [(1700000000000 + index).to_s, { name: "Novo #{index + 1}", field_type: Admissions::FormField::TEXT, order: order }]
+      end
+      put form_template_path(template), params: { record: { name: "", fields: { "0" => "" }.merge(sent.to_h) } }
+
+      expect(response).to have_http_status(:ok)
+      Nokogiri::HTML(response.body).css("input[name^='record[fields]'][name$='[name]']").map { |input| input["value"] }
+    end
+
+    def names(prefix, count)
+      Array.new(count) { |index| "#{prefix} #{index + 1}" }
+    end
+
+    { "sem ordem" => "", "de mesma ordem" => "1" }.each do |kind, order|
+      [9, 12].each do |count|
+        it "voltam na sequência do envio: #{count} #{kind}" do
+          expect(refused_names(tied: count, order: order)).to eq(names("Novo", count))
+        end
+      end
+    end
+
+    it "voltam na sequência do envio, depois da gravada de mesma ordem: 6 gravadas e 2 novas" do
+      first, *others = names("Gravado", 6)
+      expect(refused_names(saved: 6, tied: 2, order: "1")).to eq([first, "Novo 1", "Novo 2", *others])
     end
   end
 
@@ -195,13 +241,17 @@ RSpec.describe "Ordem das linhas do subformulário na seleção", type: :request
         .transform_values { |inputs| inputs.map { |input| input["value"].to_s } }
     end
 
-    { ["2", "1", "3"] => ["1", "2", "3"], ["", "2", "1"] => ["1", "2", ""], ["2", "1", "1"] => ["1", "1", "2"] }
-      .each do |sent, shown|
-        it "volta com os grupos e as colunas enviados com as ordens #{sent.inspect}" do
-          refused_with(*sent)
+    # Sem id em nenhuma linha, a ordem repetida nunca derrubou este formulário.
+    {
+      ["2", "1", "3"] => [["1", "2", "3"], " (controle)"],
+      ["2", "1", "1"] => [["1", "1", "2"], " (controle)"],
+      ["", "2", "1"] => [["1", "2", ""], ""],
+    }.each do |sent, (shown, control)|
+      it "volta com os grupos e as colunas enviados com as ordens #{sent.inspect}#{control}" do
+        refused_with(*sent)
 
-          expect(shown_orders).to eq(true => shown, false => shown)
-        end
+        expect(shown_orders).to eq(true => shown, false => shown)
       end
+    end
   end
 end

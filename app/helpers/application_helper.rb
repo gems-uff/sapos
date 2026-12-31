@@ -237,11 +237,15 @@ module ApplicationHelper
     title_part + body_part
   end
 
-  # Linhas do subformulário pela ordem e, na mesma ordem, pelo id. No formulário
-  # recusado, a linha nova não tem id, e a ordem de qualquer uma pode vir em
-  # branco: sem ordem vai para o fim, e sem id fica depois das gravadas.
+  # Linhas do subformulário pela ordem e, na mesma ordem, pelo id. A gravada sem
+  # ordem vai para o começo, onde o order(:order, :id) do banco a põe. A nova, que
+  # volta sem id no formulário recusado, fica depois das gravadas de mesma ordem
+  # e, sem ordem, no fim. O índice desempata: o sort_by não guarda a sequência.
   def sort_subform_rows(rows)
-    rows.sort_by { |row| [row.order || Float::INFINITY, row.id || Float::INFINITY] }
+    last = Float::INFINITY
+    rows.each_with_index.sort_by do |row, index|
+      [row.order || (row.id ? -last : last), row.id || last, index]
+    end.map(&:first)
   end
 
   def role_selector(current_user)
