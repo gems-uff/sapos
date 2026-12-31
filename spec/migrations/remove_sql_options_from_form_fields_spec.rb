@@ -11,7 +11,10 @@ require Rails.root.join("db/migrate/20261230210400_remove_sql_options_from_form_
 # de mudar o banco.
 RSpec.describe RemoveSqlOptionsFromFormFields do
   before(:each) do
-    scratch_connection.create_table(:form_fields) { |t| t.text :configuration }
+    scratch_connection.create_table(:form_fields) do |t|
+      t.string :field_type
+      t.text :configuration
+    end
   end
 
   def field(id, configuration)
@@ -53,7 +56,7 @@ RSpec.describe RemoveSqlOptionsFromFormFields do
       field(1, "values" => ["A"], "values_use_sql" => false)
       field(7, configuration)
 
-      expect { expect { run_migration(described_class, :up) }.to raise_error(/: 1 \(form_fields de id 7\)\..*issues\/855/m) }
+      expect { expect { run_migration(described_class, :up) }.to raise_error(/\(form_fields\): 1 \(id 7\)\..*issues\/855/m) }
         .not_to change { configurations }
     end
   end

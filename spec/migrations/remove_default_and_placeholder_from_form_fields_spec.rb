@@ -75,7 +75,7 @@ RSpec.describe RemoveDefaultAndPlaceholderFromFormFields do
       field(1, form_field::STRING, "default" => "")
       field(7, type, configuration)
 
-      expect { expect { run_migration(described_class, :up) }.to raise_error(/: 1 \(form_fields de id 7\)\..*issues\/855/m) }
+      expect { expect { run_migration(described_class, :up) }.to raise_error(/\(form_fields\): 1 \(id 7\)\..*issues\/855/m) }
         .not_to change { configurations }
     end
   end

@@ -69,7 +69,7 @@ RSpec.describe RemoveCandidateFormFromAdmissionPhases do
     scratch_insert(:admission_phases, id: 12, name: "Com formulário", candidate_form_id: 1)
     scratch_insert(:admission_pendencies, id: 2, mode: "Candidato")
 
-    expect { run_migration(described_class, :up) }.to raise_error(/escolhido: 1 \(id 12\)$.*"Candidato"\): 0$.*issues\/855/m)
+    expect { run_migration(described_class, :up) }.to raise_error(/escolhido: 1 \(id 12\)\.$.*enviou \(admission_phase_results\): 0\.$.*issues\/855/m)
     expect(scratch_columns(:admission_phases)).to include("candidate_form_id")
     expect(counts).to eq([2, 1, 1, 1, 1])
   end
@@ -77,7 +77,7 @@ RSpec.describe RemoveCandidateFormFromAdmissionPhases do
   it "para sem mudar nada quando há formulário respondido, mesmo sem fase configurada" do
     result(2, "Candidato", filled: true)
 
-    expect { run_migration(described_class, :up) }.to raise_error(/escolhido: 0$.*"Candidato"\): 1$/m)
+    expect { run_migration(described_class, :up) }.to raise_error(/escolhido: 0\.$.*enviou \(admission_phase_results\): 1 \(id 2\)\.$/m)
     expect(scratch_columns(:admission_phases)).to include("candidate_form_id")
     expect(counts).to eq([1, 2, 2, 2, 2])
   end

@@ -38,7 +38,7 @@ RSpec.describe RemoveCandidateCanSeeFlags do
         scratch_insert(table, id: 7, name: "Ligada", flag => true)
         before = columns_left
 
-        expect { run_migration(described_class, :up) }.to raise_error(/: 1 \(id 7\)$.*issues\/855/m)
+        expect { run_migration(described_class, :up) }.to raise_error(/: 1 \(id 7\)\.$.*issues\/855/m)
         expect(columns_left).to eq(before)
         expect(scratch_count(table)).to eq(2)
       end

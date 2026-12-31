@@ -28,7 +28,7 @@ RSpec.describe RemoveRequireSessionFromAdmissionProcesses do
     scratch_insert(:admission_processes, id: 7, name: "Sem código", require_session: false)
     scratch_insert(:admission_processes, id: 9, name: "Outro", require_session: false)
 
-    expect { run_migration(described_class, :up) }.to raise_error(/: 2 \(id 7, 9\)\..*issues\/855/m)
+    expect { run_migration(described_class, :up) }.to raise_error(/encerrados: 2 \(id 7, 9\)\..*issues\/855/m)
     expect(scratch_columns(:admission_processes)).to include("require_session")
     expect(scratch_count(:admission_processes)).to eq(3)
   end

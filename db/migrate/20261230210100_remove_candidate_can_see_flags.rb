@@ -3,20 +3,19 @@
 
 # frozen_string_literal: true
 
+require_relative "support/admission_removal_checks"
+
 # O candidato deixa de ver, na página da inscrição, os pareceres, o cálculo da
 # nota e a posição no ranking (#855). Saem as quatro marcas que os mostravam:
 # três na fase, uma na configuração de ranking.
 #
 # A migration não decide por quem usa as marcas: com alguma ligada, ela para
-# antes de mudar o banco (abort_if_in_use).
+# antes de mudar o banco (AdmissionRemovalChecks).
 class RemoveCandidateCanSeeFlags < ActiveRecord::Migration[8.1]
-  FLAGS = {
-    admission_phases: %i[candidate_can_see_member candidate_can_see_shared candidate_can_see_consolidation],
-    ranking_configs: %i[candidate_can_see],
-  }.freeze
+  include AdmissionRemovalChecks
 
   def up
-    abort_if_in_use
+    abort_if_in_use(:candidate_can_see_flags)
     FLAGS.each { |table, columns| remove_columns table, *columns }
   end
 
@@ -26,34 +25,4 @@ class RemoveCandidateCanSeeFlags < ActiveRecord::Migration[8.1]
       columns.each { |column| add_column table, column, :boolean, default: false, null: false }
     end
   end
-
-  private
-    def abort_if_in_use
-      phases = ids_with_flag_on(:admission_phases)
-      rankings = ids_with_flag_on(:ranking_configs)
-      return if phases.empty? && rankings.empty?
-
-      raise <<~MSG
-        Há marcas ligadas que mostram ao candidato o trabalho da comissão, e esta versão as remove:
-        - fases com "Candidato pode ver preenchimento de ...": #{describe_ids(phases)}
-        - configurações de ranking com "Candidato pode ver posição": #{describe_ids(rankings)}
-        Nada foi apagado. Se o candidato pode deixar de ver pareceres, consolidação e posição na página
-        da inscrição, desligue as marcas e rode a migração de novo:
-          UPDATE admission_phases SET candidate_can_see_member = 0, candidate_can_see_shared = 0,
-            candidate_can_see_consolidation = 0;
-          UPDATE ranking_configs SET candidate_can_see = 0;
-        Para continuar usando o recurso, desfaça as migrações desta versão que já rodaram
-        (rake db:rollback STEP=n) antes de voltar o código à versão anterior.
-        A remoção está explicada em https://github.com/gems-uff/sapos/issues/855
-      MSG
-    end
-
-    def ids_with_flag_on(table)
-      on = FLAGS.fetch(table).map { |column| "#{column} = #{connection.quoted_true}" }.join(" OR ")
-      select_values("SELECT id FROM #{table} WHERE #{on} ORDER BY id")
-    end
-
-    def describe_ids(ids)
-      ids.empty? ? "nenhuma" : "#{ids.size} (id #{ids.join(", ")})"
-    end
 end
