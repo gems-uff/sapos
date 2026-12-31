@@ -676,6 +676,20 @@ e não acha a inscrição pelo antigo.
   da busca pode mostrar qualquer um. Abra a conversa inteira e compare a hora: a
   mensagem certa é posterior à hora que o passo imprimiu, entre colchetes no
   começo da linha (`tela do edital`, na pré-inscrição). Sem mensagem posterior, ela ainda não chegou.
+- **A linha `DESFECHO` do `enviar` diz o que houve com o envio:**
+  - `ACEITO PELO SERVIDOR`: gravou; o aviso logo abaixo traz a mensagem da tela.
+  - `BARRADO PELO NAVEGADOR`: nada saiu da página. A lista nomeia cada campo que
+    falta ou está errado, com o motivo; costuma ser campo que a sonda não soube
+    preencher.
+  - `RECUSADO PELO SERVIDOR`: o navegador deixou passar e o servidor não gravou.
+    A lista traz os motivos, e saiu um e-mail de exceção (ver "Regras de
+    segurança"). É achado: navegador e servidor discordam.
+  - `RESPONDIDO COM ALERTA`: leia o aviso. Ou nada foi gravado (processo fechado,
+    por exemplo), ou gravou e a mensagem não saiu.
+  - `SEM RESPOSTA` e `INDEFINIDO`: não medido; a linha diz onde olhar.
+
+  `formulario aberto, ainda sem preencher: N campo(s)` vem antes do envio e é só
+  a contagem do que falta preencher.
 - **O código vem no resumo da mensagem e o link no corpo.** A sonda os mascara
   no que imprime; não os copie para relatório, issue ou PR.
 
