@@ -7,7 +7,8 @@ require "rails_helper"
 
 # A gravação recusada, no navegador: a página volta com o motivo, com os
 # formulários ainda abertos como a pessoa os deixou e funcionando, e com o que
-# foi digitado no formulário fechado como texto para copiar. O que volta em
+# foi digitado no formulário fechado como texto para copiar. Ao candidato, que só
+# tem o formulário de inscrição, volta sempre o texto. O que volta em
 # cada tipo de campo e em cada recusa está em
 # spec/requests/admissions/admission_application_refused_form_spec.rb e
 # spec/requests/admissions/apply_refused_form_spec.rb.
@@ -30,14 +31,13 @@ RSpec.describe "Gravação recusada da candidatura: o que foi digitado volta", t
       "Formacao" => { field_type: field::SCHOLARITY, configuration: { values: %w[Graduação Mestrado], statuses: %w[Completo Incompleto] } },
     })
     @parecer = create_admission_template("Parecer", { "Nota" => field::STRING, "Motivo" => field::TEXT })
-    @complemento = create_admission_template("Complemento", { "Projeto" => field::TEXT })
     @process = create_closed_admission_process(
       @template, simple_url: "recusa-#{SecureRandom.hex(4)}", staff_can_edit: true, require_session: false,
       edit_date: Date.current + 5.days, min_letters: 0, max_letters: 3,
       letter_template: create_admission_template("Carta", { "Opiniao" => field::TEXT }, template_type: Admissions::FormTemplate::RECOMMENDATION_LETTER)
     )
     @primeira, @segunda = [1, 2].map do |ordem|
-      add_phase(@process, ordem, name: "Etapa #{ordem}", member_form: @parecer, candidate_form: @complemento,
+      add_phase(@process, ordem, name: "Etapa #{ordem}", member_form: @parecer,
         can_edit_candidate: true, candidate_can_edit: true)
     end
     @membro = professor_user("recusa-membro@ic.uff.br")
@@ -178,7 +178,7 @@ RSpec.describe "Gravação recusada da candidatura: o que foi digitado volta", t
     espera_na_area("Etapa 2 (recusa-membro)", marcacao)
     within(".as_form.update") do
       espera_inscricao_devolvida
-      expect(all(:checkbox, caixas).map(&:checked?)).to eq([true, false, false])
+      expect(all(:checkbox, caixas).map(&:checked?)).to eq([true, false])
       find("input[type=file]", visible: :all).attach_file(Rails.root.join("spec/fixtures/user.png"))
     end
     atualizar
@@ -187,115 +187,96 @@ RSpec.describe "Gravação recusada da candidatura: o que foi digitado volta", t
     espera_inscricao_gravada
   end
 
-  describe "ao candidato" do
-    def abrir
-      visit edit_admission_apply_path(admission_id: @process.simple_id, id: @application.token)
-    end
+  { "arquivo" => { field_type: field::FILE },
+    "foto" => { field_type: field::STUDENT_FIELD, configuration: JSON.dump(field: "photo") } }.each do |tipo, atributos|
+    describe "à comissão, com a remoção de #{tipo} pedida" do
+      before(:each) do
+        campo = @template.fields.find_by!(name: "Comprovante")
+        campo.update!(atributos)
+        @gravado = @application.filled_form.fields.find_or_create_by!(form_field: campo)
+        @gravado.update!(file: Rack::Test::UploadedFile.new(Rails.root.join("spec/fixtures/user.png")))
+        login_as(@membro)
+        visit edit_admission_application_path(@application)
+        click_link "Remover #{tipo}"
+        fill_in "Nota", with: "9"
+        passar_para(@segunda)
+        atualizar
+        expect(page).to have_selector(".refused-submission")
+      end
 
-    def enviar
-      find("#submit").click
-    end
+      # O campo como o clique em "Remover" o deixa: o arquivo sai da vista e
+      # dá lugar à escolha de outro.
+      def espera_remocao_marcada(tipo)
+        expect(page).to have_selector("input[type=file]", visible: true, count: 1)
+        expect(page).to have_no_link("Remover #{tipo}")
+        expect(page).to have_link("Webcam") if tipo == "foto"
+      end
 
-    it "com a página aberta antes de a inscrição passar de fase" do
-      abrir
-      preencher_inscricao
-      click_link "Adicionar carta"
-      find("#letters input[name$='[name]']").set("Recomendador")
-      find("#letters input[name$='[email]']").set("rec@example.com")
-      fill_in "Projeto", with: marcacao
-      passar_para(@segunda)
-      antes = dados
-      enviar
+      it "volta marcada, e enviar de novo remove" do
+        espera_remocao_marcada(tipo)
+        atualizar
 
-      expect(page).to have_content(I18n.t("errors.admissions.closed_form"))
-      espera_na_area("Etapa 1 (Candidato)", marcacao)
-      expect(dados).to eq(antes)
-      expect(page).to have_field("Projeto", with: "")
-      espera_inscricao_devolvida
-      expect(find("#letters input[name$='[name]']").value).to eq("Recomendador")
-      find("input[type=file]", visible: :all).attach_file(Rails.root.join("spec/fixtures/user.png"))
-      fill_in "Projeto", with: "Projeto da segunda"
-      enviar
+        expect(page).to have_no_selector(edit_div)
+        expect(Admissions::FilledFormField.find(@gravado.id).file).to be_blank
+      end
 
-      expect(page).to have_content("Inscrição editada com sucesso")
-      espera_inscricao_gravada
-      expect(@application.letter_requests.reload.map(&:email)).to eq(["rec@example.com"])
-    end
+      it "volta marcada, e outro arquivo escolhido fica no lugar" do
+        espera_remocao_marcada(tipo)
+        find("input[type=file]").attach_file(Rails.root.join("spec/fixtures/user.png"))
+        atualizar
 
-    { "arquivo" => { field_type: field::FILE },
-      "foto" => { field_type: field::STUDENT_FIELD, configuration: JSON.dump(field: "photo") } }.each do |tipo, atributos|
-      describe "com a remoção de #{tipo} pedida" do
-        before(:each) do
-          campo = @template.fields.find_by!(name: "Comprovante")
-          campo.update!(atributos)
-          @gravado = @application.filled_form.fields.find_or_create_by!(form_field: campo)
-          @gravado.update!(file: Rack::Test::UploadedFile.new(Rails.root.join("spec/fixtures/user.png")))
-          abrir
-          click_link "Remover #{tipo}"
-          fill_in "Projeto", with: "Projeto da primeira"
-          passar_para(@segunda)
-          enviar
-          expect(page).to have_selector(".refused-submission")
-        end
-
-        # O campo como o clique em "Remover" o deixa: o arquivo sai da vista e
-        # dá lugar à escolha de outro.
-        def espera_remocao_marcada(tipo)
-          expect(page).to have_selector("input[type=file]", visible: true, count: 1)
-          expect(page).to have_no_link("Remover #{tipo}")
-          expect(page).to have_link("Webcam") if tipo == "foto"
-        end
-
-        it "volta marcada, e enviar de novo remove" do
-          espera_remocao_marcada(tipo)
-          enviar
-
-          expect(page).to have_content("Inscrição editada com sucesso")
-          expect(Admissions::FilledFormField.find(@gravado.id).file).to be_blank
-        end
-
-        it "volta marcada, e outro arquivo escolhido fica no lugar" do
-          espera_remocao_marcada(tipo)
-          find("input[type=file]").attach_file(Rails.root.join("spec/fixtures/user.png"))
-          enviar
-
-          expect(page).to have_content("Inscrição editada com sucesso")
-          expect(Admissions::FilledFormField.find(@gravado.id).file).to be_present
-        end
+        expect(page).to have_no_selector(edit_div)
+        expect(Admissions::FilledFormField.find(@gravado.id).file).to be_present
       end
     end
+  end
 
-    it "sem formulário aberto, na página da inscrição" do
-      abrir
-      fill_in "Apelido", with: "Digitado"
-      fill_in "Projeto", with: marcacao
-      @segunda.update!(candidate_form: nil, candidate_can_edit: false)
-      @process.update!(edit_date: Date.current - 1.day)
-      passar_para(@segunda)
-      enviar
+  describe "ao candidato, na página da inscrição" do
+    before(:each) do
+      visit edit_admission_apply_path(admission_id: @process.simple_id, id: @application.token)
+      fill_in "Apelido", with: marcacao
+    end
 
-      expect(page).to have_content(I18n.t("errors.admissions.closed_process"))
-      espera_na_area("Etapa 1 (Candidato)", marcacao)
-      within(".refused-submission") { expect(page).to have_content("Digitado") }
+    def espera_devolvido_na_pagina(motivo, texto)
+      antes = dados
+      find("#submit").click
+
+      expect(page).to have_content(I18n.t("errors.admissions.#{motivo}"))
+      espera_na_area("Candidatura", texto)
       expect(page).to have_no_selector("#apply_form")
+      expect(dados).to eq(antes)
+    end
+
+    it "com a página aberta antes de a inscrição passar a uma fase que não a deixa editar" do
+      @segunda.update!(candidate_can_edit: false)
+      passar_para(@segunda)
+
+      espera_devolvido_na_pagina("closed_form", marcacao)
+    end
+
+    it "com o prazo de edição encerrado" do
+      @process.update!(edit_date: Date.current - 1.day)
+
+      espera_devolvido_na_pagina("closed_process", marcacao)
     end
   end
 
   # A seção recolhida e a validação do navegador, na página devolvida.
   it "a página devolvida recolhe seção e confere os campos obrigatórios" do
-    visit edit_admission_apply_path(admission_id: @process.simple_id, id: @application.token)
+    login_as(@membro)
+    visit edit_admission_application_path(@application)
     fill_in "Apelido", with: "Digitado"
-    fill_in "Projeto", with: "Projeto da primeira"
+    fill_in "Nota", with: "9"
     passar_para(@segunda)
-    find("#submit").click
+    atualizar
     expect(page).to have_selector(".refused-submission")
 
     fill_in "Apelido", with: ""
     first("a.visibility-toggle", text: "Ocultar").click
     expect(page).to have_no_field("Apelido")
-    find("#submit").click
+    atualizar
 
     expect(page).to have_field("Apelido", with: "")
-    expect(page).to have_selector("#apply_form")
+    expect(page).to have_selector(edit_div)
   end
 end

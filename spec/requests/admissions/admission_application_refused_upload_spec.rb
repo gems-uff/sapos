@@ -39,7 +39,7 @@ RSpec.describe "Tela interna da candidatura com arquivo recebido e nao gravado",
     filled_form.fields.joins(:form_field).find_by!(form_field: { name: nome })
   end
 
-  # Edicao total: A e o formulario de inscricao, B o de candidato da fase.
+  # Edicao total: A e o formulario de inscricao, B o compartilhado da fase.
   def monta_edicao_total(com_obs:)
     @user = create_confirmed_user([FactoryBot.create(:role_administrador)], "adm.recusa@ic.uff.br", "Adm")
     sign_in @user
@@ -51,11 +51,11 @@ RSpec.describe "Tela interna da candidatura com arquivo recebido e nao gravado",
       simple_url: "interna-#{SecureRandom.hex(4)}", form_template: template,
       start_date: Date.current - 40.days, end_date: Date.current - 10.days, edit_date: Date.current - 5.days)
     @phase = add_phase(@process, 1,
-      candidate_form: create_admission_template("Documentos", { "Comprovante" => Admissions::FormField::FILE }))
+      shared_form: create_admission_template("Documentos", { "Comprovante" => Admissions::FormField::FILE }))
     fields = { "Curriculo" => "" }
     fields["Obs"] = "ok" if com_obs
     @application = create_application(@process, admission_phase: @phase, fields:)
-    @result = create_phase_result(@application, @phase, Admissions::AdmissionPhaseResult::CANDIDATE,
+    @result = create_phase_result(@application, @phase, Admissions::AdmissionPhaseResult::SHARED,
       filled: false, fields: { "Comprovante" => "" })
     @form_a = @application.filled_form
     @form_b = @result.filled_form
@@ -117,7 +117,7 @@ RSpec.describe "Tela interna da candidatura com arquivo recebido e nao gravado",
       {
         filled_form_attributes: form_params(@form_a, fields_a),
         results_attributes: { "0" => {
-          id: @result.id, admission_phase_id: @phase.id, mode: Admissions::AdmissionPhaseResult::CANDIDATE,
+          id: @result.id, admission_phase_id: @phase.id, mode: Admissions::AdmissionPhaseResult::SHARED,
           filled_form_attributes: form_params(@form_b, fields_b)
         } },
       }

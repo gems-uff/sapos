@@ -89,7 +89,7 @@ class Admissions::RefusedSubmission
         letter = nil unless letter && (@shown || reads?(letter))
         name = letter && @shown ? I18n.t("admissions.refused_submission.letter", name: letter.name) :
           Admissions::LetterRequest.model_name.human
-        unless refilled_main? && (letter || adds_letters?)
+        unless refilled_main? && (letter || @permissions[:can_edit_override])
           add_form(name, attribute_changes(letter || Admissions::LetterRequest.new, entry, %i[name email telephone]))
         end
         if letter.nil?
@@ -135,11 +135,6 @@ class Admissions::RefusedSubmission
       @refilled && @application.can_edit_main_form?(**@permissions.except(:committee_permission_user))
     end
 
-    # Se quem edita acrescenta pedido de carta.
-    def adds_letters?
-      @permissions[:can_edit_override] || @permissions[:check_candidate_permission]
-    end
-
     # O formulario de fase que a pagina nao mostra, em geral porque a
     # candidatura voltou de fase, mas que a tela interna deixa a pessoa ler de
     # outro jeito: o ja gravado, pelo Ability (o parecer de outro membro, so na
@@ -164,9 +159,7 @@ class Admissions::RefusedSubmission
         return if phase.member_form.nil? || phase.admission_committees.none? { |committee| committee.users.any? { |user| user.id.to_s == member } }
         object = Admissions::AdmissionPhaseEvaluation.new(admission_phase: phase, user_id: member)
       else
-        template = { Admissions::AdmissionPhaseResult::SHARED => phase.shared_form,
-                     Admissions::AdmissionPhaseResult::CANDIDATE => phase.candidate_form }[entry[:mode]]
-        return if template.nil?
+        return if phase.shared_form.nil? || entry[:mode] != Admissions::AdmissionPhaseResult::SHARED
         object = Admissions::AdmissionPhaseResult.new(admission_phase: phase, mode: entry[:mode])
       end
       object if reads?(object.filled_form.form_template)

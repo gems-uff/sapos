@@ -19,13 +19,11 @@ RSpec.describe "Formulários de fase na edição da candidatura", type: :request
     inscricao = create_admission_template("Inscricao", { "Dado" => Admissions::FormField::STRING })
     @ficha = create_admission_template("Ficha", { "Resumo" => Admissions::FormField::STRING })
     @parecer = create_admission_template("Parecer", { "Nota" => Admissions::FormField::STRING })
-    @complemento = create_admission_template("Complemento", { "Extra" => Admissions::FormField::STRING })
     @processo = create_closed_admission_process(
       inscricao, simple_url: "formularios-de-fase", staff_can_edit: true, require_session: false
     )
     @primeira, @segunda = [1, 2].map do |ordem|
-      add_phase(@processo, ordem, shared_form: @ficha, member_form: @parecer, candidate_form: @complemento,
-        can_edit_candidate: true)
+      add_phase(@processo, ordem, shared_form: @ficha, member_form: @parecer, can_edit_candidate: true)
     end
   end
 
@@ -44,7 +42,6 @@ RSpec.describe "Formulários de fase na edição da candidatura", type: :request
   def preencher(membro, fase, valor)
     create_evaluation(@inscricao, fase, membro, fields: { "Nota" => valor })
     create_phase_result(@inscricao, fase, Admissions::AdmissionPhaseResult::SHARED, fields: { "Resumo" => valor })
-    create_phase_result(@inscricao, fase, Admissions::AdmissionPhaseResult::CANDIDATE, fields: { "Extra" => valor })
   end
 
   def usuario(papel)
@@ -53,13 +50,13 @@ RSpec.describe "Formulários de fase na edição da candidatura", type: :request
     create_confirmed_user([FactoryBot.create(papel)], "fases-membro@ic.uff.br", "Gestor")
   end
 
-  # Os formulários da fase: o parecer, a ficha e o do candidato.
+  # Os formulários da fase: o parecer e a ficha.
   def formularios(fase)
     inscricao = Admissions::AdmissionApplication.find(@inscricao.id)
-    { parecer: inscricao.evaluations.find_by!(admission_phase: fase) }.merge(
-      { ficha: Admissions::AdmissionPhaseResult::SHARED, candidato: Admissions::AdmissionPhaseResult::CANDIDATE }
-        .transform_values { |modo| inscricao.results.find_by!(admission_phase: fase, mode: modo) }
-    )
+    {
+      parecer: inscricao.evaluations.find_by!(admission_phase: fase),
+      ficha: inscricao.results.find_by!(admission_phase: fase, mode: Admissions::AdmissionPhaseResult::SHARED),
+    }
   end
 
   def valores(fase)
@@ -67,7 +64,7 @@ RSpec.describe "Formulários de fase na edição da candidatura", type: :request
   end
 
   def todos(valor)
-    { parecer: [valor], ficha: [valor], candidato: [valor] }
+    { parecer: [valor], ficha: [valor] }
   end
 
   # O que a página manda de um formulário de fase já existente.
@@ -82,7 +79,7 @@ RSpec.describe "Formulários de fase na edição da candidatura", type: :request
     }
   end
 
-  def envio(fases, valor, quais: %i[parecer ficha candidato])
+  def envio(fases, valor, quais: %i[parecer ficha])
     enviados = fases.flat_map { |fase| formularios(fase).slice(*quais).to_a }
     pareceres, resultados = enviados.partition { |nome, _| nome == :parecer }
     { evaluations_attributes: pareceres, results_attributes: resultados }.compact_blank.transform_values do |lista|
@@ -156,13 +153,12 @@ RSpec.describe "Formulários de fase na edição da candidatura", type: :request
     pagina = Nokogiri::HTML(response.body)
     pagina.css("input[name$='[admission_phase_id]']").map do |campo|
       modo = pagina.at_css("input[name='#{campo["name"].sub("admission_phase_id", "mode")}']")
-      nome = { nil => :parecer, Admissions::AdmissionPhaseResult::SHARED => :ficha,
-               Admissions::AdmissionPhaseResult::CANDIDATE => :candidato }.fetch(modo && modo["value"])
+      nome = { nil => :parecer, Admissions::AdmissionPhaseResult::SHARED => :ficha }.fetch(modo && modo["value"])
       [Admissions::AdmissionPhase.find(campo["value"]), nome]
     end
   end
 
-  def da_fase(*fases, quais: %i[parecer ficha candidato])
+  def da_fase(*fases, quais: %i[parecer ficha])
     fases.product(quais)
   end
 
@@ -181,12 +177,6 @@ RSpec.describe "Formulários de fase na edição da candidatura", type: :request
 
       it "não altera o próprio parecer da fase anterior" do
         gravar(envio([@primeira], "outro", quais: [:parecer]))
-
-        expect(valores(@primeira)).to eq(todos("de antes"))
-      end
-
-      it "não altera o formulário do candidato da fase anterior, mesmo que a atual deixe editá-lo" do
-        gravar(envio([@primeira], "outro", quais: [:candidato]))
 
         expect(valores(@primeira)).to eq(todos("de antes"))
       end
@@ -232,7 +222,7 @@ RSpec.describe "Formulários de fase na edição da candidatura", type: :request
       end
     end
 
-    { parecer: "o parecer", ficha: "a ficha", candidato: "o formulário do candidato" }.each do |nome, descricao|
+    { parecer: "o parecer", ficha: "a ficha" }.each do |nome, descricao|
       it "não grava o parecer da fase em curso quando o envio traz também #{descricao} da anterior" do
         da_anterior = envio([@primeira], "outro", quais: [nome]).transform_values { |entradas| { "9" => entradas["0"] } }
 
@@ -259,19 +249,12 @@ RSpec.describe "Formulários de fase na edição da candidatura", type: :request
       end
     end
 
-    it "não grava nada quando o envio traz o formulário do candidato, na fase que não deixa editá-lo" do
-      @segunda.update!(can_edit_candidate: false)
-
-      espera_envio_recusado { gravar(envio([@segunda], "novo")) }
-    end
-
     it "controle: na fase que não deixa editar o candidato, preenche o parecer e a ficha" do
       @segunda.update!(can_edit_candidate: false)
 
-      expect(oferecidos).to include(*da_fase(@segunda, quais: %i[parecer ficha]))
-      expect(oferecidos).not_to include([@segunda, :candidato])
+      expect(oferecidos).to match_array(da_fase(@segunda))
       gravar(digitar(envio_da_pagina, "novo"))
-      expect(valores(@segunda)).to eq(todos("novo").merge(candidato: [""]))
+      expect(valores(@segunda)).to eq(todos("novo"))
     end
 
     it "controle: preenche os da fase cuja consolidação deu erro" do
@@ -345,7 +328,7 @@ RSpec.describe "Formulários de fase na edição da candidatura", type: :request
 
       it "controle: grava o que a página manda com todos os formulários habilitados e preenchidos" do
         enviado = digitar(envio_da_pagina(habilitar: true, override: true), "corrigido")
-        expect(enviado["results_attributes"].size + enviado["evaluations_attributes"].size).to eq(6)
+        expect(enviado["results_attributes"].size + enviado["evaluations_attributes"].size).to eq(4)
 
         gravar(enviado, edicao_total: true)
 
@@ -395,7 +378,7 @@ RSpec.describe "Formulários de fase na edição da candidatura", type: :request
       end
     end
 
-    { parecer: "o parecer", ficha: "a ficha", candidato: "o formulário do candidato" }.each do |nome, descricao|
+    { parecer: "o parecer", ficha: "a ficha" }.each do |nome, descricao|
       it "não grava o nome quando o envio traz também #{descricao} da fase desfeita" do
         da_desfeita = envio([@segunda], "digitado", quais: [nome])
         @inscricao.undo_consolidation
@@ -460,22 +443,12 @@ RSpec.describe "Formulários de fase na edição da candidatura", type: :request
     end
   end
 
-  it "controle: o candidato preenche pela página pública o formulário dele na fase em curso" do
-    candidatura_na_segunda_fase(usuario(:role_professor))
-
-    put admission_apply_path(admission_id: @processo.simple_id, id: @inscricao.token),
-      params: { record: envio([@segunda], "do candidato", quais: [:candidato]) }
-
-    expect(response).to have_http_status(:redirect)
-    expect(valores(@segunda)).to eq(todos("").merge(candidato: ["do candidato"]))
-  end
-
   # A candidatura está numa fase sem nada que o membro possa preencher. Da
   # primeira fase ficou a pendência de outro avaliador, que não deu parecer, e
   # nenhum formulário dela foi criado.
   describe "sem formulário para preencher" do
     def candidatura_sem_formulario(membro, **fase)
-      @segunda.update!({ shared_form: nil, member_form: nil, candidate_form: nil, can_edit_candidate: false }.merge(fase))
+      @segunda.update!({ shared_form: nil, member_form: nil, can_edit_candidate: false }.merge(fase))
       add_committee(@primeira, [membro, professor_user("fases-ausente@ic.uff.br")])
       add_committee(@segunda, [membro])
       @inscricao = create_application(@processo, name: "Candidata", fields: { "Dado" => "x" }, admission_phase: @primeira)
@@ -518,16 +491,14 @@ RSpec.describe "Formulários de fase na edição da candidatura", type: :request
           sign_in @membro
         end
 
-        { "sem formulário nenhum" => {}, "só com o formulário do candidato" => :candidate_form }.each do |descricao, form|
-          it "não cria formulário na fase #{descricao}, e diz por que não gravou" do
-            candidatura_sem_formulario(@membro, **(form.present? ? { form => @complemento } : {}))
-            expect(oferecidos).to eq([])
+        it "não cria formulário na fase sem formulário nenhum, e diz por que não gravou" do
+          candidatura_sem_formulario(@membro)
+          expect(oferecidos).to eq([])
 
-            expect { gravar({ name: "Outro nome" }) }.not_to change { linhas }
+          expect { gravar({ name: "Outro nome" }) }.not_to change { linhas }
 
-            espera_recusa
-            expect(@inscricao.reload.name).to eq("Candidata")
-          end
+          espera_recusa
+          expect(@inscricao.reload.name).to eq("Candidata")
         end
 
         it "controle: grava na fase com parecer, e o formulário nasce preenchido" do

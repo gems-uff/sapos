@@ -10,12 +10,12 @@ class Admissions::AdmissionPhasesController < ApplicationController
     config.create.label = :create_admission_phase_label
 
     list_columns = [
-      :name, :member_form, :shared_form, :consolidation_form, :candidate_form, :can_edit_candidate,
+      :name, :member_form, :shared_form, :consolidation_form, :can_edit_candidate,
       :approval_condition, :admission_phase_committees,
     ]
 
     form_columns = [
-      :name, :member_form, :shared_form, :consolidation_form, :candidate_form, :can_edit_candidate,
+      :name, :member_form, :shared_form, :consolidation_form, :can_edit_candidate,
       :candidate_can_edit, :committee_can_see_other_individual,
       :approval_condition, :admission_phase_committees,
     ]
@@ -41,12 +41,6 @@ class Admissions::AdmissionPhasesController < ApplicationController
       template_type: Admissions::FormTemplate::CONSOLIDATION_FORM
     }
     config.columns[:consolidation_form].clear_link
-
-    config.columns[:candidate_form].form_ui = :record_select
-    config.columns[:candidate_form].options[:params] = {
-      template_type: Admissions::FormTemplate::ADMISSION_FORM
-    }
-    config.columns[:candidate_form].clear_link
 
     config.actions << :duplicate
     config.duplicate.link.label = "

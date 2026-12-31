@@ -181,7 +181,6 @@ class AdmissionsWorkflowLoader
         committee_can_see_other_individual: json["committee_can_see_other_individual"],
         member_form: json["member_form_id"] && template(json["member_form_id"]),
         shared_form: json["shared_form_id"] && template(json["shared_form_id"]),
-        candidate_form: json["candidate_form_id"] && template(json["candidate_form_id"]),
         consolidation_form: json["consolidation_form_id"] && template(json["consolidation_form_id"]),
         approval_condition: condition(json["approval_condition"])
       )

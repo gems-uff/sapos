@@ -59,8 +59,6 @@ pt-BR:
         letters: "Cartas de Recomendação"
         edit: "Modificar inscrição"
         new: "Continuar inscrição"
-        new_phase: "Preencher formulário de %{phase}"
-        edit_phase: "Editar formulário de %{phase}"
 
       edit:
         title: "Inscrição"
@@ -78,8 +76,6 @@ pt-BR:
           remove: Remover formação
         edit: "Modificar inscrição"
         new: "Enviar inscrição"
-        new_phase: "Enviar %{phase}"
-        edit_phase: "Modificar %{phase}"
         upload_notice: "Atenção! Os arquivos enviados na última submissão não foram gravados: é necessário selecioná-los novamente!"
         email_locked: "O e-mail da candidatura só é alterado por quem tem a edição total da candidatura."
 
@@ -139,7 +135,7 @@ pt-BR:
       unauthorized_application: "Acesso não autorizado à inscrição %{token}. Por favor, use a opção de recuperar inscrição para acessá-la por este navegador."
       invalid_captcha: "reCAPTCHA inválido"
       empty_submission: "Nenhuma alteração foi recebida. Por favor, tente enviar novamente."
-      closed_form: "Nada foi gravado: o envio trazia formulário que não está mais aberto para edição. A inscrição pode ter mudado de fase depois que a página foi aberta. O que você digitou em formulário ainda aberto continua nele; o resto, se houver, está abaixo, para copiar."
+      closed_form: "Nada foi gravado: o envio trazia formulário que não está mais aberto para edição. A inscrição pode ter mudado de fase depois que a página foi aberta. O que você digitou, se houver, está abaixo, para copiar."
       invalid_email_change: "O link de confirmação da troca de e-mail não é válido ou já venceu. Para trocar o e-mail da inscrição, altere-o de novo no formulário."
 
   notifications:

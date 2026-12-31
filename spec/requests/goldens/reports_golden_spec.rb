@@ -338,7 +338,6 @@ RSpec.describe "Saídas em PDF e XLSX", type: :request do
         @full_process, 1, name: "Análise",
         shared_form: create_admission_template("Ficha", { "obs" => Admissions::FormField::STRING }),
         member_form: create_admission_template("Parecer", { "parecer" => Admissions::FormField::STRING }),
-        candidate_form: create_admission_template("Complemento", { "extra" => Admissions::FormField::STRING }),
         consolidation_form: create_consolidation_template("Consolidação", {
           "dobro" => code_field("{{ fields.nota | times: 2 }}"),
         })
@@ -362,7 +361,6 @@ RSpec.describe "Saídas em PDF e XLSX", type: :request do
       fill_fields(letter.filled_form, { "texto" => "Recomendo sem reservas." })
       ana.letter_requests.create!(name: "Prof. Silencioso", email: "sil@example.com")
       create_phase_result(ana, phase1, Admissions::AdmissionPhaseResult::SHARED, fields: { "obs" => "Perfil forte" })
-      create_phase_result(ana, phase1, Admissions::AdmissionPhaseResult::CANDIDATE, fields: { "extra" => "Publicação aceita" })
       create_evaluation(ana, phase1, reviewer, fields: { "parecer" => "Aprovar" })
       FactoryBot.create(
         :admission_pendency, admission_application: ana, admission_phase: phase1,

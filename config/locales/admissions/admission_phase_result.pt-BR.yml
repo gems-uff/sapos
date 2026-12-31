@@ -12,7 +12,6 @@ pt-BR:
         modes:
           shared: "Compartilhado"
           consolidation: "Consolidação"
-          candidate: "Candidato"
 
     models:
       admissions/admission_phase_result:

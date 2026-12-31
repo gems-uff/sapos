@@ -16,7 +16,6 @@ RSpec.describe Admissions::AdmissionPhase, "pendências e formulários", type: :
     @process = create_closed_admission_process(@template, simple_url: "pendencias-spec")
     @member_form = create_admission_template("Parecer", { "parecer" => Admissions::FormField::STRING })
     @shared_form = create_admission_template("Ficha", { "obs" => Admissions::FormField::STRING })
-    @candidate_form = create_admission_template("Complemento", { "extra" => Admissions::FormField::STRING })
     @consolidation_form = create_consolidation_template("Consolidação", { "um" => code_field("1") })
     @phase = add_phase(@process, 1, name: "Análise")
     @ia_reviewer = professor_user("ia@ic.uff.br")
@@ -75,26 +74,6 @@ RSpec.describe Admissions::AdmissionPhase, "pendências e formulários", type: :
       application = application_in("IA")
       expect(@phase.create_pendencies_for_candidate(application)).to be false
       expect(application.pendencies).to be_empty
-    end
-
-    it "cria a pendência de candidato quando há formulário de candidato" do
-      @phase.update!(candidate_form: @candidate_form)
-      application = application_in("IA")
-      @phase.create_pendencies_for_candidate(application)
-
-      pendency = application.pendencies.find_by(mode: Admissions::AdmissionPendency::CANDIDATE)
-      expect(pendency.status).to eq(Admissions::AdmissionPendency::PENDENT)
-      expect(pendency.user_id).to be_nil
-    end
-
-    it "marca a pendência de candidato como resolvida quando o formulário já foi preenchido" do
-      @phase.update!(candidate_form: @candidate_form)
-      application = application_in("IA")
-      create_phase_result(application, @phase, Admissions::AdmissionPhaseResult::CANDIDATE)
-      @phase.create_pendencies_for_candidate(application)
-
-      expect(application.pendencies.find_by(mode: Admissions::AdmissionPendency::CANDIDATE).status)
-        .to eq(Admissions::AdmissionPendency::OK)
     end
 
     context "com formulário individual de comitê" do
@@ -195,7 +174,7 @@ RSpec.describe Admissions::AdmissionPhase, "pendências e formulários", type: :
     before(:each) do
       @phase.update!(
         shared_form: @shared_form, member_form: @member_form,
-        candidate_form: @candidate_form, consolidation_form: @consolidation_form
+        consolidation_form: @consolidation_form
       )
       add_committee(@phase, [@ia_reviewer, @db_reviewer])
       @application = application_in("IA")
@@ -211,7 +190,7 @@ RSpec.describe Admissions::AdmissionPhase, "pendências e formulários", type: :
 
       expect(result[:latest_available_phase]).to be true
       by_mode = forms_by_mode(result)
-      expect(by_mode.keys).to contain_exactly(:shared, :candidate, :member)
+      expect(by_mode.keys).to contain_exactly(:shared, :member)
       expect(by_mode[:member].map { |form| form[:user_id] })
         .to contain_exactly(@ia_reviewer.id, @db_reviewer.id)
       expect(by_mode[:member].map { |form| form[:name] })
@@ -269,51 +248,12 @@ RSpec.describe Admissions::AdmissionPhase, "pendências e formulários", type: :
       expect(result[:phase_forms].none? { |form| form[:can_edit_form] }).to be true
     end
 
-    context "com a permissão do candidato" do
-      it "só entrega o formulário dele, liberado" do
-        result = @phase.prepare_application_forms(@application, check_candidate_permission: true)
-        expect(forms_by_mode(result).keys).to eq([:candidate])
-        expect(result[:phase_forms][0][:can_edit_form]).to be true
-      end
-
-      it "não entrega o que a comissão produziu nem depois da decisão, e tranca o dele" do
-        @application.update!(status: Admissions::AdmissionApplication::APPROVED)
-        result = @phase.prepare_application_forms(@application, check_candidate_permission: true)
-        expect(forms_by_mode(result).keys).to eq([:candidate])
-        expect(result[:phase_forms][0][:can_edit_form]).to be false
-      end
-
-      context "com a fase deixando o candidato editar" do
-        before(:each) { @phase.update!(candidate_can_edit: true) }
-
-        it "libera o formulário dele na fase em curso" do
-          result = @phase.prepare_application_forms(@application, check_candidate_permission: true)
-          expect(result[:phase_forms][0][:can_edit_form]).to be true
-        end
-
-        Admissions::AdmissionApplication::END_OF_PHASE_STATUSES.each do |status|
-          it "não libera nada na candidatura em #{status}" do
-            @application.update!(status: status)
-            result = @phase.prepare_application_forms(@application, check_candidate_permission: true)
-            expect(result[:phase_forms].map { |form| form[:can_edit_form] }).to eq([false])
-          end
-        end
-
-        it "não libera nada na fase anterior à da candidatura" do
-          @application.update!(admission_phase: add_phase(@process, 2, name: "Entrevista", candidate_can_edit: true))
-          result = @phase.prepare_application_forms(@application, check_candidate_permission: true)
-          expect(result[:phase_forms].map { |form| form[:can_edit_form] }).to eq([false])
-        end
-      end
-    end
-
     context "com a permissão de um membro do comitê" do
-      it "mostra só a avaliação do próprio membro, editável, e o candidato bloqueado" do
+      it "mostra só a avaliação do próprio membro, editável" do
         result = @phase.prepare_application_forms(@application, committee_permission_user: @ia_reviewer)
         by_mode = forms_by_mode(result)
         expect(by_mode[:member].map { |form| form[:user_id] }).to eq([@ia_reviewer.id])
         expect(by_mode[:member][0][:can_edit_form]).to be true
-        expect(by_mode[:candidate][0][:can_edit_form]).to be false
         expect(by_mode[:shared][0][:can_edit_form]).to be true
       end
 
@@ -326,14 +266,8 @@ RSpec.describe Admissions::AdmissionPhase, "pendências e formulários", type: :
         expect(other[:can_edit_form]).to be false
       end
 
-      it "deixa o comitê editar o formulário do candidato quando a fase permite" do
-        @phase.update!(can_edit_candidate: true)
-        result = @phase.prepare_application_forms(@application, committee_permission_user: @ia_reviewer)
-        expect(forms_by_mode(result)[:candidate][0][:can_edit_form]).to be true
-      end
-
-      # O parecer do próprio membro e o formulário do candidato, que a fase em
-      # curso deixaria editar, ficam para leitura como os demais.
+      # O parecer do próprio membro, que a fase em curso deixaria editar, fica
+      # para leitura como os demais.
       context "com a fase deixando editar o candidato" do
         before(:each) { @phase.update!(can_edit_candidate: true) }
 
@@ -341,7 +275,7 @@ RSpec.describe Admissions::AdmissionPhase, "pendências e formulários", type: :
           it "não libera nada na candidatura em #{status}" do
             @application.update!(status: status)
             result = @phase.prepare_application_forms(@application, committee_permission_user: @ia_reviewer)
-            expect(forms_by_mode(result).keys).to contain_exactly(:shared, :candidate, :member, :consolidation)
+            expect(forms_by_mode(result).keys).to contain_exactly(:shared, :member, :consolidation)
             expect(result[:phase_forms].none? { |form| form[:can_edit_form] }).to be true
           end
         end
@@ -349,7 +283,7 @@ RSpec.describe Admissions::AdmissionPhase, "pendências e formulários", type: :
         it "não libera nada na fase anterior à da candidatura" do
           @application.update!(admission_phase: add_phase(@process, 2, name: "Entrevista", can_edit_candidate: true))
           result = @phase.prepare_application_forms(@application, committee_permission_user: @ia_reviewer)
-          expect(forms_by_mode(result).keys).to contain_exactly(:shared, :candidate, :member, :consolidation)
+          expect(forms_by_mode(result).keys).to contain_exactly(:shared, :member, :consolidation)
           expect(result[:phase_forms].none? { |form| form[:can_edit_form] }).to be true
         end
 
@@ -401,18 +335,16 @@ RSpec.describe Admissions::AdmissionPendency, "escopos", type: :model do
     )
   end
 
-  it "separa comitê ausente, individual, compartilhada e de candidato" do
+  it "separa comitê ausente, individual e compartilhada" do
     missing = pendency(Admissions::AdmissionPendency::MEMBER)
     member = pendency(Admissions::AdmissionPendency::MEMBER, user: @user)
     shared = pendency(Admissions::AdmissionPendency::SHARED, user: @user)
-    candidate = pendency(Admissions::AdmissionPendency::CANDIDATE)
-    pendency(Admissions::AdmissionPendency::CANDIDATE, user: @user, status: Admissions::AdmissionPendency::OK)
+    pendency(Admissions::AdmissionPendency::SHARED, status: Admissions::AdmissionPendency::OK)
 
     expect(Admissions::AdmissionPendency.missing_committee(@phase.id)).to contain_exactly(missing)
     expect(Admissions::AdmissionPendency.member_pendency(@phase.id)).to contain_exactly(member)
     expect(Admissions::AdmissionPendency.shared_pendency(@phase.id)).to contain_exactly(shared)
-    expect(Admissions::AdmissionPendency.candidate_pendency(@phase.id)).to contain_exactly(candidate)
-    expect(Admissions::AdmissionPendency.pendencies(@phase.id)).to contain_exactly(missing, member, shared, candidate)
+    expect(Admissions::AdmissionPendency.pendencies(@phase.id)).to contain_exactly(missing, member, shared)
     expect(Admissions::AdmissionPendency.pendencies(@phase.id, @user.id)).to contain_exactly(member, shared)
     expect(Admissions::AdmissionPendency.pendencies(@phase.id, @user.id, Admissions::AdmissionPendency::SHARED))
       .to contain_exactly(shared)
@@ -431,8 +363,6 @@ RSpec.describe Admissions::AdmissionPendency, "escopos", type: :model do
     expect(Admissions::AdmissionApplication.member_pendency(@phase.id)).to contain_exactly(@application)
     pendency(Admissions::AdmissionPendency::SHARED, user: @user)
     expect(Admissions::AdmissionApplication.shared_pendency(@phase.id)).to contain_exactly(@application)
-    pendency(Admissions::AdmissionPendency::CANDIDATE)
-    expect(Admissions::AdmissionApplication.candidate_pendency(@phase.id)).to contain_exactly(@application)
   end
 
   it "pendency_condition devolve consulta vazia sem usuário e a lista de pendências com ele" do

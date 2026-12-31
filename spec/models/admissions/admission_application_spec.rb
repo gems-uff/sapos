@@ -253,7 +253,7 @@ RSpec.describe Admissions::AdmissionProcess, type: :model do
           template, simple_url: "descarte-#{SecureRandom.hex(4)}", letter_template:
         )
         phase = add_phase(process, 1,
-          candidate_form: create_admission_template("Documentos", { "Comprovante" => Admissions::FormField::FILE }),
+          shared_form: create_admission_template("Documentos", { "Comprovante" => Admissions::FormField::FILE }),
           member_form: create_admission_template("Avaliacao", { "Planilha" => Admissions::FormField::FILE }))
         ranking = FactoryBot.create(:ranking_config, name: "Ranking #{SecureRandom.hex(3)}")
         FactoryBot.create(
@@ -262,7 +262,7 @@ RSpec.describe Admissions::AdmissionProcess, type: :model do
         )
         FactoryBot.create(:admission_process_ranking, admission_process: process, ranking_config: ranking, order: 1)
         application = create_application(process, admission_phase: phase, fields: { "Curriculo" => "" })
-        create_phase_result(application, phase, Admissions::AdmissionPhaseResult::CANDIDATE,
+        create_phase_result(application, phase, Admissions::AdmissionPhaseResult::SHARED,
           filled: false, fields: { "Comprovante" => "" })
         create_evaluation(application, phase, professor_user("descarte-#{SecureRandom.hex(3)}@ic.uff.br"),
           fields: { "Planilha" => "" })

@@ -30,7 +30,6 @@ RSpec.describe Admissions::AdmissionReportConfig, "montagem da tabela", type: :m
       @process, 1, name: "Análise",
       shared_form: create_admission_template("Ficha", { "obs" => Admissions::FormField::STRING }),
       member_form: create_admission_template("Parecer", { "parecer" => Admissions::FormField::STRING }),
-      candidate_form: create_admission_template("Complemento", { "extra" => Admissions::FormField::STRING }),
       consolidation_form: create_consolidation_template("Consolidação", { "um" => code_field("1") })
     )
     @phase2 = add_phase(
@@ -146,7 +145,6 @@ RSpec.describe Admissions::AdmissionReportConfig, "montagem da tabela", type: :m
       expect(titles).to include("Análise - #{@reviewer.name}")
       expect(titles).to include("Análise - #{Admissions::AdmissionPhaseResult::SHARED}")
       expect(titles).not_to include("Análise - #{@silent.name}")
-      expect(titles).not_to include("Análise - #{Admissions::AdmissionPhaseResult::CANDIDATE}")
       expect(titles).not_to include("Entrevista - #{Admissions::AdmissionPhaseResult::SHARED}")
     end
 
@@ -317,11 +315,10 @@ RSpec.describe Admissions::AdmissionReportConfig, "montagem da tabela", type: :m
         "Análise - #{Admissions::AdmissionPhaseResult::SHARED}",
         "Análise - #{@reviewer.name}",
         "Análise - #{@silent.name}",
-        "Análise - #{Admissions::AdmissionPhaseResult::CANDIDATE}",
         "Análise - #{Admissions::AdmissionPhaseResult::CONSOLIDATION}",
         "Entrevista - #{Admissions::AdmissionPhaseResult::SHARED}",
       ])
-      expect(row_values(report, config, @ana)).to eq(["ok", "forte", "<não encontrado>", "<não encontrado>", "1", "<não encontrado>"])
+      expect(row_values(report, config, @ana)).to eq(["ok", "forte", "<não encontrado>", "1", "<não encontrado>"])
     end
 
     it "omite as avaliações individuais no modo sem comitê" do
@@ -329,7 +326,7 @@ RSpec.describe Admissions::AdmissionReportConfig, "montagem da tabela", type: :m
       titles = section_titles(report.prepare_table(@process))
       expect(titles.first).to eq("Entrevista - #{Admissions::AdmissionPhaseResult::SHARED}")
       expect(titles).not_to include("Análise - #{@reviewer.name}")
-      expect(titles.size).to eq(4)
+      expect(titles.size).to eq(3)
     end
 
     it "com operação incluir, traz só as colunas nomeadas, aceitando prefixo de fase e de ranking" do
@@ -362,7 +359,7 @@ RSpec.describe Admissions::AdmissionReportConfig, "montagem da tabela", type: :m
       ], hide_empty_sections: false)
       config = report.prepare_table(@process)
       expect(headers(config)).to eq([
-        "nota", "obs", "extra", "um",
+        "nota", "obs", "um",
         "#{Admissions::RankingConfig::POSITION}/Geral",
         Admissions::AdmissionApplication.record_i18n_attr("identifier"),
       ])

@@ -11,7 +11,6 @@ FactoryBot.define do
   ] do
     # association :approval_condition, factory: form_condition
     # association :consolidation_form, factory: form_template
-    # association :candidate_form, factory: form_template
     name { "Fase 1" }
     can_edit_candidate { false }
 

@@ -65,11 +65,6 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
       .select(:admission_application_id)
   )}
 
-  scope :candidate_pendency, ->(phase_id) { non_consolidated.where(
-    id: Admissions::AdmissionPendency.candidate_pendency(phase_id)
-      .select(:admission_application_id)
-  )}
-
   has_many :letter_requests, dependent: :delete_all,
     class_name: "Admissions::LetterRequest"
   has_many :evaluations, dependent: :destroy,
@@ -343,17 +338,12 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
       return "#{self.status}: #{self.status_message}"
     end
     pendencies = []
-    [
-      Admissions::AdmissionPendency::SHARED,
-      Admissions::AdmissionPendency::CANDIDATE,
-    ].each do |pendency_mode|
-      if self.pendencies.where(
-        admission_phase_id: self.admission_phase_id,
-        mode: pendency_mode,
-        status: Admissions::AdmissionPendency::PENDENT
-      ).first.present?
-        pendencies << pendency_mode
-      end
+    if self.pendencies.where(
+      admission_phase_id: self.admission_phase_id,
+      mode: Admissions::AdmissionPendency::SHARED,
+      status: Admissions::AdmissionPendency::PENDENT
+    ).first.present?
+      pendencies << Admissions::AdmissionPendency::SHARED
     end
     if self.pendencies.where(
       admission_phase_id: self.admission_phase_id,
@@ -375,24 +365,14 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
     "Pronto para consolidação"
   end
 
+  # O que o candidato pode fazer com a inscricao agora: continuar a que nao
+  # enviou (:new), modificar a que enviou (:edit), ou nada (nil).
   def candidate_can_edit
     if !self.filled_form.is_filled
       return nil if !self.admission_process.is_open?
-      return [:new, {}]
+      return :new
     end
-    candidate_form = self.admission_phase.try(:candidate_form)
-    if candidate_form.present?
-      existing = self.results.where(
-        admission_phase_id: self.admission_phase_id,
-        mode: Admissions::AdmissionPhaseResult::CANDIDATE
-      ).first
-      if existing.blank? || !existing.filled_form.is_filled
-        return [:new_phase, phase: self.phase_name]
-      else
-        return [:edit_phase, phase: self.phase_name]
-      end
-    end
-    return [:edit, {}] if self.admission_process.is_open_to_edit?
+    return :edit if self.admission_process.is_open_to_edit?
     # ToDo: :edit if edit is enabled for candidate
     nil
   end
@@ -583,7 +563,6 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
         app_forms = phase.prepare_application_forms(
           self,
           can_edit_override:,
-          check_candidate_permission:,
           committee_permission_user:
         )
         app_forms[:phase_forms].each do |phase_form|
@@ -640,11 +619,11 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
   # pagina le do banco (ordered_rankings). Responde se o envio coube: o que
   # cita registro que nao existe mais nao cabe, e a candidatura fica como esta
   # gravada.
-  def refill_form(params, can_edit_override: false, check_candidate_permission: false, committee_permission_user: nil)
+  def refill_form(params, can_edit_override: false, committee_permission_user: nil)
     params = Admissions::RefusedSubmission.plain(params.to_h).except(:rankings_attributes)
     submitted_forms = fill_forms(
-      params, has_letter_forms: !check_candidate_permission, has_phases: self.admission_phase.present?,
-      can_edit_override:, check_candidate_permission:, committee_permission_user:, refilling: true
+      params, has_letter_forms: true, has_phases: self.admission_phase.present?,
+      can_edit_override:, committee_permission_user:, refilling: true
     )
     restore_filled_marks(submitted_forms)
     submitted_forms.each { |form| form[:object].filled_form.refilled = true }
@@ -933,13 +912,13 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
     end
   end
 
-  # Se a edicao tem algum formulario que quem a abre pode preencher: o
+  # Se a edicao interna tem algum formulario que quem a abre pode preencher: o
   # principal, com as cartas, ou o de uma das fases que a tela mostra
   # (_candidate_forms). Os rankings so se editam na edicao total, que ja abre o
   # principal.
-  def editable_form?(can_edit_override: false, check_candidate_permission: false, committee_permission_user: nil)
-    self.can_edit_main_form?(can_edit_override:, check_candidate_permission:) ||
-      editable_phase_forms(can_edit_override:, check_candidate_permission:, committee_permission_user:).any?
+  def editable_form?(can_edit_override: false, committee_permission_user: nil)
+    self.can_edit_main_form?(can_edit_override:) ||
+      editable_phase_forms(can_edit_override:, committee_permission_user:).any?
   end
 
   # Se o envio traz formulario que quem o manda nao pode editar agora: o
@@ -969,9 +948,10 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
   end
 
   # Os formularios de fase que a tela mostra a quem a abre, da primeira fase a
-  # atual (_candidate_forms), com can_edit_form nos que ele pode preencher.
-  def phase_forms(**permissions)
-    return [] if self.admission_phase.nil?
+  # atual (_candidate_forms), com can_edit_form nos que ele pode preencher. O
+  # candidato nao ve nem preenche formulario de fase.
+  def phase_forms(check_candidate_permission: false, **permissions)
+    return [] if check_candidate_permission || self.admission_phase.nil?
 
     shown = []
     self.admission_process.phases.order(:order).each do |process_phase|

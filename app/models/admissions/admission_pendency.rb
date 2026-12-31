@@ -8,8 +8,7 @@ class Admissions::AdmissionPendency < ActiveRecord::Base
 
   MEMBER = record_i18n_attr("modes.member")
   SHARED = record_i18n_attr("modes.shared")
-  CANDIDATE = record_i18n_attr("modes.candidate")
-  MODES = [MEMBER, SHARED, CANDIDATE]
+  MODES = [MEMBER, SHARED]
 
   PENDENT = record_i18n_attr("statuses.pendent")
   OK = record_i18n_attr("statuses.ok")
@@ -39,18 +38,10 @@ class Admissions::AdmissionPendency < ActiveRecord::Base
       status: PENDENT,
     )
   }
-  scope :candidate_pendency, ->(phase_id) {
-    where(
-      admission_phase_id: phase_id,
-      mode: CANDIDATE,
-      status: PENDENT,
-    )
-  }
 
   PENDENCY_QUERIES = {
     member_pendency: "Pendência individual de comitê",
     shared_pendency: "Pendência compartilhada de comitê",
-    candidate_pendency: "Pendência de candidato",
     missing_committee: "Com comitê incompleto"
   }
 
@@ -84,19 +75,6 @@ class Admissions::AdmissionPendency < ActiveRecord::Base
 
   def self.status_value(is_filled)
     is_filled ? OK : PENDENT
-  end
-
-  def self.candidate_pendencies(phase, candidate)
-    pendency = self.find_or_create_by(
-      admission_application_id: candidate.id,
-      admission_phase_id: phase.id,
-      mode: CANDIDATE
-    )
-    pendency.update!(status: self.status_value(candidate.results.where(
-      admission_phase_id: phase.id,
-      mode: Admissions::AdmissionPhaseResult::CANDIDATE,
-    ).first.try(:filled_form).try(:is_filled)))
-    [pendency]
   end
 
   def self.member_pendencies(phase, candidate, committee)

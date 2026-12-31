@@ -39,9 +39,4 @@ RSpec.describe "Aviso de comitê incompleto na consolidação", type: :request d
   it "não acusa quando a fase seguinte não pede comitê", pending: "issue #768" do
     expect(consolidate).not_to include(I18n.t(I18N_MISSING, count: 1))
   end
-
-  it "não acusa quando a fase seguinte só tem formulário do candidato", pending: "issue #768" do
-    @phase2.update!(candidate_form: create_admission_template("Candidato", { "x" => Admissions::FormField::STRING }))
-    expect(consolidate).not_to include(I18n.t(I18N_MISSING, count: 1))
-  end
 end

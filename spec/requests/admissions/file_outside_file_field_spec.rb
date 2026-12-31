@@ -208,19 +208,15 @@ RSpec.describe "Arquivo enviado fora de campo de arquivo", type: :request do
     include_examples "porta de entrada"
   end
 
-  describe "formulario de fase do candidato" do
+  describe "formulario compartilhado da fase, na tela interna" do
     before(:each) do
+      sign_in create_confirmed_user([FactoryBot.create(:role_administrador)], "arq-fase@ic.uff.br", "Admin")
       template = create_admission_template("Inscricao", { "Nome social" => Admissions::FormField::STRING })
-      @processo = FactoryBot.create(
-        :admission_process, name: "Mestrado", simple_url: "arqf-#{SecureRandom.hex(4)}",
-        form_template: template, require_session: false,
-        start_date: Date.current - 40.days, end_date: Date.current - 10.days,
-        edit_date: Date.current - 5.days
-      )
-      @fase = add_phase(@processo, 1, candidate_form: create_admission_template("Documentos", campos))
-      @inscricao = create_application(@processo, admission_phase: @fase, fields: { "Nome social" => "x" })
+      processo = create_closed_admission_process(template, simple_url: "arqf-#{SecureRandom.hex(4)}")
+      @fase = add_phase(processo, 1, shared_form: create_admission_template("Ficha", campos))
+      @inscricao = create_application(processo, admission_phase: @fase, fields: { "Nome social" => "x" })
       @resultado = create_phase_result(
-        @inscricao, @fase, Admissions::AdmissionPhaseResult::CANDIDATE,
+        @inscricao, @fase, Admissions::AdmissionPhaseResult::SHARED,
         filled: false, fields: { "Apelido" => "", "Anexo" => "" }
       )
     end
@@ -228,15 +224,16 @@ RSpec.describe "Arquivo enviado fora de campo de arquivo", type: :request do
     let(:formulario) { @resultado.filled_form }
 
     def enviar(nome, **opcoes)
-      put admission_apply_path(admission_id: @processo.simple_id, id: @inscricao.token), params: { record: {
-        results_attributes: { "0" => {
+      put admission_application_path(@inscricao), xhr: true, params: {
+        can_edit_override: "1",
+        record: { results_attributes: { "0" => {
           id: @resultado.id, admission_phase_id: @fase.id,
-          mode: Admissions::AdmissionPhaseResult::CANDIDATE,
+          mode: Admissions::AdmissionPhaseResult::SHARED,
           filled_form_attributes: {
             id: formulario.id, enable_submission: "1", fields_attributes: entrada(formulario, nome, **opcoes)
           }
-        } }
-      } }
+        } } }
+      }
     end
 
     include_examples "porta de entrada"

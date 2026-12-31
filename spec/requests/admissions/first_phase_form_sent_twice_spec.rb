@@ -14,12 +14,11 @@ RSpec.describe "Primeiro preenchimento do formulário de fase enviado duas vezes
 
     parecer = create_admission_template("Parecer", { "Nota" => Admissions::FormField::STRING })
     ficha = create_admission_template("Ficha", { "Resumo" => Admissions::FormField::STRING })
-    complemento = create_admission_template("Complemento", { "Extra" => Admissions::FormField::STRING })
     @processo = create_closed_admission_process(
       create_admission_template("Inscricao", { "Dado" => Admissions::FormField::STRING }),
       simple_url: "enviado-duas-vezes", require_session: false, edit_date: Date.current + 5.days
     )
-    @fase = add_phase(@processo, 1, member_form: parecer, shared_form: ficha, candidate_form: complemento, candidate_can_edit: true)
+    @fase = add_phase(@processo, 1, member_form: parecer, shared_form: ficha)
     @membro = professor_user("membro-duas-vezes@ic.uff.br")
     add_committee(@fase, [@membro])
     @inscricao = create_application(@processo, fields: { "Dado" => "x" }, admission_phase: @fase)
@@ -39,28 +38,20 @@ RSpec.describe "Primeiro preenchimento do formulário de fase enviado duas vezes
   end
 
   formularios = {
-    "o parecer do membro" => ["evaluations_attributes", "Nota", :comissao],
-    "o formulário compartilhado" => ["results_attributes", "Resumo", :comissao],
-    "o formulário do candidato" => ["results_attributes", "Extra", :candidato],
+    "o parecer do membro" => ["evaluations_attributes", "Nota"],
+    "o formulário compartilhado" => ["results_attributes", "Resumo"],
   }
-
-  def paginas(quem)
-    return [edit_admission_application_path(@inscricao), admission_application_path(@inscricao)] if quem == :comissao
-
-    onde = { admission_id: @processo.simple_id, id: @inscricao.token }
-    [edit_admission_apply_path(**onde), admission_apply_path(**onde)]
-  end
 
   # As linhas do campo no formulário preenchido.
   def linhas(campo)
     Admissions::FilledFormField.joins(:form_field).where(form_fields: { name: campo }).order(:id).map(&:value)
   end
 
-  formularios.each do |nome, (colecao, campo, quem)|
+  formularios.each do |nome, (colecao, campo)|
     describe nome do
       before(:each) do
-        sign_in @membro if quem == :comissao
-        @edicao, @gravacao = paginas(quem)
+        sign_in @membro
+        @edicao, @gravacao = edit_admission_application_path(@inscricao), admission_application_path(@inscricao)
       end
 
       # Controle: a segunda página, aberta depois da primeira gravação, altera

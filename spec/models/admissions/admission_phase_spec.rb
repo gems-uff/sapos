@@ -20,7 +20,6 @@ RSpec.describe Admissions::AdmissionPhase, type: :model do
   it { should belong_to(:member_form).required(false) }
   it { should belong_to(:shared_form).required(false) }
   it { should belong_to(:consolidation_form).required(false) }
-  it { should belong_to(:candidate_form).required(false) }
 
   before(:all) do
     @destroy_later = []

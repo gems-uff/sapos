@@ -20,10 +20,9 @@ class Admissions::AdmissionPhaseResult < ActiveRecord::Base
 
   SHARED = record_i18n_attr("modes.shared")
   CONSOLIDATION = record_i18n_attr("modes.consolidation")
-  CANDIDATE = record_i18n_attr("modes.candidate")
 
   RESULT_MODES = [
-    SHARED, CONSOLIDATION, CANDIDATE
+    SHARED, CONSOLIDATION
   ]
 
   validates :mode, presence: true, inclusion: { in: RESULT_MODES }
@@ -36,8 +35,6 @@ class Admissions::AdmissionPhaseResult < ActiveRecord::Base
       template = self.admission_phase.shared_form
     when CONSOLIDATION
       template = self.admission_phase.consolidation_form
-    when CANDIDATE
-      template = self.admission_phase.candidate_form
     end
     self.filled_form ||= Admissions::FilledForm.new(
       is_filled: false,

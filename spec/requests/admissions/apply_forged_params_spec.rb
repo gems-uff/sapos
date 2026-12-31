@@ -24,6 +24,8 @@ RSpec.describe "Admissions::ApplyController com parametros fora do formulario", 
     filled_form.fields.joins(:form_field).find_by!(form_field: { name: name })
   end
 
+  # O candidato nao preenche formulario de fase: o que o envio traz deles nao
+  # chega ao registro, e o resto do envio vale.
   describe "resultado de fase" do
     before(:each) do
       template = create_admission_template("Inscricao", {
@@ -34,7 +36,7 @@ RSpec.describe "Admissions::ApplyController com parametros fora do formulario", 
         form_template: template,
         start_date: Date.current - 40.days,
         end_date: Date.current - 10.days,
-        edit_date: Date.current - 5.days
+        edit_date: Date.current + 5.days
       )
       @phase1 = add_phase(@process, 1,
         consolidation_form: create_consolidation_template("Consolidacao", {
@@ -44,11 +46,7 @@ RSpec.describe "Admissions::ApplyController com parametros fora do formulario", 
           "Entrevista" => Admissions::FormField::STRING
         })
       )
-      @phase2 = add_phase(@process, 2,
-        candidate_form: create_admission_template("Documentos", {
-          "Comprovante" => Admissions::FormField::STRING
-        })
-      )
+      @phase2 = add_phase(@process, 2, candidate_can_edit: true, shared_form: @phase1.shared_form)
       @application = create_application(
         @process, admission_phase: @phase2, fields: { "Nome social" => "Ana" }
       )
@@ -60,22 +58,12 @@ RSpec.describe "Admissions::ApplyController com parametros fora do formulario", 
         @application, @phase1, Admissions::AdmissionPhaseResult::SHARED,
         fields: { "Entrevista" => "6" }
       )
-      @candidate = create_phase_result(
-        @application, @phase2, Admissions::AdmissionPhaseResult::CANDIDATE,
-        filled: false, fields: { "Comprovante" => "" }
-      )
     end
 
-    def candidate_form_entry
+    def main_form
       {
-        id: @candidate.id, admission_phase_id: @phase2.id,
-        mode: Admissions::AdmissionPhaseResult::CANDIDATE,
-        filled_form_attributes: {
-          id: @candidate.filled_form.id, enable_submission: "1",
-          fields_attributes: { "0" => {
-            id: field_of(@candidate.filled_form, "Comprovante").id, value: "enviado"
-          } }
-        }
+        id: @application.filled_form.id, enable_submission: "1",
+        fields_attributes: { "0" => { id: field_of(@application.filled_form, "Nome social").id, value: "Ana Maria" } },
       }
     end
 
@@ -91,57 +79,51 @@ RSpec.describe "Admissions::ApplyController com parametros fora do formulario", 
       }
     end
 
-    # O envio com formulario que o candidato nao edita e recusado inteiro; o da
-    # fase atual, sozinho, e gravado.
-    def expect_whole_submission_refused
-      expect(field_of(@candidate.filled_form, "Comprovante").value).to eq ""
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include I18n.t("errors.admissions.closed_form")
+    def submit(entry)
+      put apply_path_for(@application), params: { record: {
+        filled_form_attributes: main_form, results_attributes: { "0" => entry }
+      } }
+    end
 
-      put apply_path_for(@application), params: { record: { results_attributes: { "0" => candidate_form_entry } } }
-      expect(field_of(@candidate.filled_form, "Comprovante").value).to eq "enviado"
+    def expect_only_main_form_saved
+      expect(response).to redirect_to(apply_path_for(@application))
+      expect(field_of(@application.filled_form, "Nome social").value).to eq "Ana Maria"
     end
 
     it "nao altera a consolidacao de uma fase anterior" do
-      put apply_path_for(@application), params: { record: {
-        results_attributes: {
-          "0" => candidate_form_entry,
-          "1" => forged_entry(@consolidation, "Nota", "10"),
-        }
-      } }
+      submit(forged_entry(@consolidation, "Nota", "10"))
 
-      expect_whole_submission_refused
+      expect_only_main_form_saved
       expect(field_of(@consolidation.filled_form, "Nota").value).to eq "5"
     end
 
     it "nao altera o formulario compartilhado preenchido pela comissao" do
-      put apply_path_for(@application), params: { record: {
-        results_attributes: {
-          "0" => candidate_form_entry,
-          "1" => forged_entry(@shared, "Entrevista", "10"),
-        }
-      } }
+      submit(forged_entry(@shared, "Entrevista", "10"))
 
-      expect_whole_submission_refused
+      expect_only_main_form_saved
       expect(field_of(@shared.filled_form, "Entrevista").value).to eq "6"
     end
 
-    # A fase atual tem formulario de candidato, e e so por isso que o update
-    # esta aberto: a fase nao deixa o candidato editar a inscricao.
-    it "nao altera o formulario de inscricao fora do prazo" do
-      filled_form = @application.filled_form
-      put apply_path_for(@application), params: { record: {
-        filled_form_attributes: {
-          id: filled_form.id, enable_submission: "1",
-          fields_attributes: { "0" => {
-            id: field_of(filled_form, "Nome social").id, value: "Outra"
-          } }
-        },
-        results_attributes: { "0" => candidate_form_entry }
-      } }
+    it "nao cria resultado na fase em curso" do
+      expect {
+        submit({
+          admission_phase_id: @phase2.id, mode: Admissions::AdmissionPhaseResult::SHARED,
+          filled_form_attributes: { enable_submission: "1", fields_attributes: { "0" => {
+            form_field_id: @phase2.shared_form.fields.first.id, value: "10"
+          } } }
+        })
+      }.not_to change { Admissions::AdmissionPhaseResult.count }
 
-      expect_whole_submission_refused
-      expect(field_of(filled_form, "Nome social").value).to eq "Ana"
+      expect_only_main_form_saved
+    end
+
+    it "nao altera o formulario de inscricao que a fase nao deixa editar" do
+      @phase2.update!(candidate_can_edit: false)
+      put apply_path_for(@application), params: { record: { filled_form_attributes: main_form } }
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include I18n.t("errors.admissions.closed_form")
+      expect(field_of(@application.filled_form, "Nome social").value).to eq "Ana"
     end
   end
 

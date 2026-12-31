@@ -26,9 +26,6 @@ Recomendações preenchidas: 1
 
  dobro 17.0
 
- Análise - Candidato
- extra Publicação aceita
-
  Análise - golden-reviewer
  parecer Aprovar
 
@@ -41,8 +38,8 @@ Recomendações preenchidas: 1
  anexo
  user.png
 
-
  Carta de Recomendação 1
+
  Nome do Indicado Prof. Recomendador
 
  Email do Indicado rec@example.com
@@ -56,6 +53,9 @@ Recomendações preenchidas: 1
 
  Telefone do Indicado
  texto
+
+
+
 
 
 
@@ -100,9 +100,6 @@ Recomendações preenchidas: 0
  Análise - Consolidação
  dobro <não encontrado>
 
- Análise - Candidato
-
- extra <não encontrado>
  Análise - golden-reviewer
 
  parecer <não encontrado>
@@ -121,14 +118,17 @@ Recomendações preenchidas: 0
  Telefone do Indicado
 
  texto
-
  Carta de Recomendação 2
+
  Nome do Indicado
 
  Email do Indicado
  Telefone do Indicado
 
  texto
+
+
+
 
 
 

@@ -33,7 +33,6 @@
             title_key: "errors.admissions.invalid_basic",
             field_prefix: "filled_form.fields",
           } %>
-          <%= render partial: "admissions/filled_form/refused_submission" %>
         </div>
         <%= render partial: "admissions/filled_form/candidate_forms", locals: {
           form: form,
@@ -45,15 +44,14 @@
           can_edit_main:,
           main_visible: true,
           show_letter_forms: false,
-          show_phases: show_groups,
+          show_phases: false,
           show_rankings: false,
           can_edit_override: false,
-          check_candidate_permission: true,
           committee_permission_user: nil,
           can_disable_submission: false,
         } %>
         <p class="form-footer">
-          <%= form.submit t("admissions.apply.edit.#{can_edit[0]}", **can_edit[1]), id: "submit" %>
+          <%= form.submit t("admissions.apply.edit.#{can_edit}"), id: "submit" %>
         </p>
       <% end %>
     </div>

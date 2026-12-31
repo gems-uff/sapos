@@ -232,17 +232,13 @@ RSpec.describe Admissions::AdmissionApplication, "consolidação de fase", type:
       expect(application.descriptive_status).to eq("#{Admissions::AdmissionApplication::ERROR}: campo ausente")
     end
 
-    it "lista as pendências compartilhada e de candidato" do
+    it "lista a pendência compartilhada" do
       application = application_with_grade("8")
-      [Admissions::AdmissionPendency::SHARED, Admissions::AdmissionPendency::CANDIDATE].each do |mode|
-        FactoryBot.create(
-          :admission_pendency, admission_application: application,
-          admission_phase: @phase, mode: mode
-        )
-      end
-      expect(application.descriptive_status).to eq(
-        "Pendente: #{Admissions::AdmissionPendency::SHARED}, #{Admissions::AdmissionPendency::CANDIDATE}"
+      FactoryBot.create(
+        :admission_pendency, admission_application: application,
+        admission_phase: @phase, mode: Admissions::AdmissionPendency::SHARED
       )
+      expect(application.descriptive_status).to eq("Pendente: #{Admissions::AdmissionPendency::SHARED}")
     end
 
     it "avisa quando não há comitê válido" do
@@ -287,34 +283,16 @@ RSpec.describe Admissions::AdmissionApplication, "consolidação de fase", type:
 
     it "devolve :new para inscrição não enviada em processo aberto" do
       @process.update!(end_date: Date.current + 5.days, edit_date: Date.current + 10.days)
-      expect(create_application(@process, filled: false).candidate_can_edit).to eq([:new, {}])
+      expect(create_application(@process, filled: false).candidate_can_edit).to eq(:new)
     end
 
     it "devolve :edit para inscrição enviada em processo ainda editável" do
       @process.update!(end_date: Date.current - 1.day, edit_date: Date.current + 10.days)
-      expect(application_with_grade("8", phase: nil).candidate_can_edit).to eq([:edit, {}])
+      expect(application_with_grade("8", phase: nil).candidate_can_edit).to eq(:edit)
     end
 
     it "não devolve ação para inscrição enviada em processo já fechado para edição" do
       expect(application_with_grade("8", phase: nil).candidate_can_edit).to be_nil
-    end
-
-    context "na fase com formulário de candidato" do
-      before(:each) do
-        @phase.update!(
-          candidate_form: create_admission_template("Complemento", { "extra" => Admissions::FormField::STRING })
-        )
-        @application = application_with_grade("8")
-      end
-
-      it "devolve :new_phase enquanto o candidato não preencheu" do
-        expect(@application.candidate_can_edit).to eq([:new_phase, phase: "Análise"])
-      end
-
-      it "devolve :edit_phase depois de preenchido" do
-        create_phase_result(@application, @phase, Admissions::AdmissionPhaseResult::CANDIDATE)
-        expect(@application.candidate_can_edit).to eq([:edit_phase, phase: "Análise"])
-      end
     end
   end
 

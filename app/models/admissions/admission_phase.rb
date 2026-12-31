@@ -31,8 +31,6 @@ class Admissions::AdmissionPhase < ActiveRecord::Base
     class_name: "Admissions::FormTemplate", foreign_key: "shared_form_id"
   belongs_to :consolidation_form, optional: true,
     class_name: "Admissions::FormTemplate", foreign_key: "consolidation_form_id"
-  belongs_to :candidate_form, optional: true,
-    class_name: "Admissions::FormTemplate", foreign_key: "candidate_form_id"
 
   validates :name, presence: true
   after_commit :update_pendencies
@@ -72,9 +70,6 @@ class Admissions::AdmissionPhase < ActiveRecord::Base
     users = self.committee_users_for_candidate(candidate, should_raise: should_raise)
 
     pendencies = []
-    pendencies = pendencies.concat(Admissions::AdmissionPendency.candidate_pendencies(
-      self, candidate
-    )) if self.candidate_form.present?
     pendencies = pendencies.concat(Admissions::AdmissionPendency.member_pendencies(
       self, candidate, users
     )) if self.member_form.present?
@@ -93,7 +88,6 @@ class Admissions::AdmissionPhase < ActiveRecord::Base
   def prepare_application_forms(
     admission_application,
     can_edit_override: false,
-    check_candidate_permission: false,
     committee_permission_user: nil
   )
     end_status = Admissions::AdmissionApplication::END_OF_PHASE_STATUSES
@@ -134,35 +128,6 @@ class Admissions::AdmissionPhase < ActiveRecord::Base
           admission_application_id: admission_application.id,
           admission_phase_id: self.id,
           mode: Admissions::AdmissionPendency::SHARED,
-        },
-      }
-    end
-    if self.candidate_form.present?
-      object = admission_application.results.filter do |object|
-        object.admission_phase_id == self.id &&
-          object.mode == Admissions::AdmissionPhaseResult::CANDIDATE
-      end[0]
-      from_build = false
-      if object.nil?
-        object = admission_application.results.build(
-          admission_phase_id: self.id,
-          mode: Admissions::AdmissionPhaseResult::CANDIDATE
-        )
-        from_build = true
-      end
-      object.filled_form.prepare_missing_fields
-      phase_forms << {
-        name: Admissions::AdmissionPendency::CANDIDATE,
-        mode: :candidate,
-        object:,
-        from_build:,
-        field: :results,
-        form_template: self.candidate_form,
-        hidden: [:id, :admission_phase_id, :mode],
-        pendency_success: {
-          admission_application_id: admission_application.id,
-          admission_phase_id: self.id,
-          mode: Admissions::AdmissionPendency::CANDIDATE,
         },
       }
     end
@@ -233,12 +198,6 @@ class Admissions::AdmissionPhase < ActiveRecord::Base
     result[:latest_available_phase] = latest_available_phase
     result[:phase_forms] = phase_forms.filter do |phase_form|
       can_edit_form = can_edit_phase
-      if check_candidate_permission
-        # O candidato so ve o formulario que ele mesmo preenche, e so o altera
-        # na fase em curso: o que a fase abre com "Candidato pode editar" e o
-        # formulario principal (AdmissionApplication#can_edit_main_form?).
-        next false if phase_form[:mode] != :candidate
-      end
       if committee_permission_user.present?
         # A comissao so preenche a fase em curso (can_edit_phase): o formulario
         # de fase ja percorrida ou decidida entrou na consolidacao dela, e fica
@@ -247,10 +206,6 @@ class Admissions::AdmissionPhase < ActiveRecord::Base
           next false if phase_form[:user_id] != committee_permission_user.id && !current_phase.try(:committee_can_see_other_individual)
           can_edit_form = can_edit_override ||
             (can_edit_phase && phase_form[:user_id] == committee_permission_user.id)
-        end
-        if phase_form[:mode] == :candidate
-          can_edit_form = can_edit_override ||
-            (can_edit_phase && current_phase.try(:can_edit_candidate))
         end
       end
       phase_form[:can_edit_form] = can_edit_form

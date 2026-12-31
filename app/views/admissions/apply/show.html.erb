@@ -46,42 +46,12 @@
                   admission_id: @admission_process.simple_id,
                   id: @admission_application.token
                 ) %>">
-                <%= t("admissions.apply.show.#{can_edit[0]}", **can_edit[1]) %>
+                <%= t("admissions.apply.show.#{can_edit}") %>
               </a>
             <% end %>
           </p>
         <% end %>
       </div>
-      <%
-        disabled = false
-        phases = @admission_process.phases.order(:order).filter_map do |p|
-          next if disabled
-          phase = p.admission_phase
-          app_forms = phase.prepare_application_forms(
-            @admission_application,
-            can_edit_override: false,
-            check_candidate_permission: true,
-            committee_permission_user: nil,
-          )
-          disabled = app_forms[:latest_available_phase]
-          { phase:, app_forms: }
-        end
-      %>
-      <% phases.reverse.each do |phase_obj| %>
-        <div>
-          <% phase_obj[:app_forms][:phase_forms].reverse.each do |phase_form| %>
-            <%= toggable_area("#{phase_obj[:phase].name} (#{phase_form[:name]})", id: "#{phase_obj[:phase].id}-#{phase_form[:name]}") do %>
-              <ol>
-                <li>
-                  <%= render partial: "admissions/filled_form/show/filled_form_template", locals: {
-                    form_template: phase_form[:object].filled_form.form_template,
-                    filled_form: phase_form[:object].filled_form } %>
-                </li>
-              </ol>
-            <% end %>
-          <% end %>
-        </div>
-      <% end %>
       <div>
         <%= toggable_area(t("admissions.apply.show.data"), id: "data-section") do %>
           <ol>

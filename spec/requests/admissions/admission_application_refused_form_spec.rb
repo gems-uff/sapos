@@ -19,13 +19,12 @@ RSpec.describe "O que volta da edição recusada da candidatura", type: :request
     inscricao = create_admission_template("Inscricao", { "Dado" => field::STRING })
     @ficha = create_admission_template("Ficha", { "Resumo" => field::TEXT })
     @parecer = create_admission_template("Parecer", { "Nota" => field::STRING, "Motivo" => field::TEXT, "Anexo" => field::FILE })
-    @complemento = create_admission_template("Complemento", { "Extra" => field::STRING })
     @processo = create_closed_admission_process(
       inscricao, simple_url: "volta-digitado", staff_can_edit: true, require_session: false
     )
     @primeira, @segunda = [1, 2].map do |ordem|
       add_phase(@processo, ordem, name: "Etapa #{ordem}", shared_form: @ficha, member_form: @parecer,
-        candidate_form: @complemento, can_edit_candidate: true)
+        can_edit_candidate: true)
     end
     @membro = professor_user("volta-membro@ic.uff.br")
     @outro = professor_user("volta-outro@ic.uff.br")
@@ -222,7 +221,7 @@ RSpec.describe "O que volta da edição recusada da candidatura", type: :request
 
     it "mostra o digitado quando a fase não tem formulário para ele" do
       aberta = parecer_da_primeira(Nota: "9")
-      @segunda.update!(shared_form: nil, member_form: nil, candidate_form: nil, can_edit_candidate: false)
+      @segunda.update!(shared_form: nil, member_form: nil, can_edit_candidate: false)
       passar_para(@segunda)
 
       recusa(aberta)
@@ -377,14 +376,13 @@ RSpec.describe "O que volta da edição recusada da candidatura", type: :request
         passar_para(@segunda)
         aberta = digitar(abrir(total: true), "evaluations_attributes", "Nota", { "value" => "da segunda" }, &da_fase(@segunda, user_id: @outro.id))
         digitar(aberta, "evaluations_attributes", "Nota", { "value" => "da primeira" }, &da_fase(@primeira, user_id: @outro.id))
-        digitar(aberta, "results_attributes", "Extra", { "value" => "extra da segunda" },
-          &da_fase(@segunda, mode: Admissions::AdmissionPhaseResult::CANDIDATE))
+        digitar(aberta, "results_attributes", "Resumo", { "value" => "resumo da segunda" }, &da_fase(@segunda))
         @inscricao.undo_consolidation
 
         recusa(aberta.merge("name" => "Outro nome"), total: true)
 
         expect(digitado_no_aviso).to eq(
-          "Etapa 2 (volta-outro)" => { "Nota" => "da segunda" }, "Etapa 2 (Candidato)" => { "Extra" => "extra da segunda" }
+          "Etapa 2 (volta-outro)" => { "Nota" => "da segunda" }, "Etapa 2 (Compartilhado)" => { "Resumo" => "resumo da segunda" }
         )
         devolvida = envio_de(pagina_devolvida)
         expect(devolvida["name"]).to eq("Outro nome")

@@ -41,7 +41,7 @@ class Admissions::ApplyController < Admissions::ProcessBaseController
     @admission_application.assign_form(
       submitted_params(creating: creating),
       has_letter_forms: false,
-      has_phases: @admission_application.admission_phase.present?,
+      has_phases: false,
       has_rankings: false,
       can_edit_override: false,
       check_candidate_permission: true,
@@ -244,32 +244,26 @@ class Admissions::ApplyController < Admissions::ProcessBaseController
     end
 
     # A pagina aberta antes de a inscricao mudar de fase ainda manda o
-    # formulario que deixou de estar aberto: o de inscricao, com as cartas, ou
-    # o da fase que passou. O envio e recusado inteiro, com o motivo e sem
-    # mensagem ao candidato, como na edicao interna: gravar so o resto perderia
-    # calado o que ele digitou.
+    # formulario de inscricao, com as cartas, que deixou de estar aberto. O
+    # envio e recusado, com o motivo e sem mensagem ao candidato, como na edicao
+    # interna.
     def check_closed_form
       return if !@admission_application.closed_form_submitted?(edited_params, check_candidate_permission: true)
 
       refuse_submission(I18n.t("errors.admissions.closed_form"))
     end
 
-    # Nada e gravado, e a pagina volta com o motivo e com o que o candidato
-    # digitou: nos campos, se o formulario ainda esta aberto para ele, ou numa
-    # area junto do motivo, para copiar. A resposta sai deste mesmo pedido, sem
+    # Nada e gravado, e volta a pagina da inscricao, com o motivo e, junto dele,
+    # o que o candidato digitou, para copiar: o formulario que ele mandou nao
+    # esta mais aberto para ele. A resposta sai deste mesmo pedido, sem
     # redirecionar: guardar o digitado para o pedido seguinte seria grava-lo.
-    # Sem formulario aberto, a pagina que volta e a da inscricao.
     def refuse_submission(reason)
       flash.now[:alert] = reason
-      editable = @admission_application.candidate_can_edit.present? &&
-        @admission_application.editable_form?(check_candidate_permission: true)
-      refilled = editable && @admission_application.refill_form(edited_params, check_candidate_permission: true)
       @refused_submission = Admissions::RefusedSubmission.new(
-        @admission_application, edited_params, refilled:, shown: true, check_candidate_permission: true
+        @admission_application, edited_params, refilled: false, shown: true, check_candidate_permission: true
       )
-      prepare_edit_update_application
       prepare_admission_application_fields
-      render(editable ? :edit : :show)
+      render :show
     end
 
     # O que a edicao aceita: o nome e o e-mail ela ignora sempre
@@ -362,11 +356,6 @@ class Admissions::ApplyController < Admissions::ProcessBaseController
         letter_requests_attributes: [
           :id, :email, :name, :telephone,
           :_destroy
-        ],
-        results_attributes: [
-          :id, :mode, :admission_phase_id,
-          filled_form_attributes:
-            Admissions::FilledFormsController.filled_form_params_definition,
         ]
       )
     end
