@@ -54,6 +54,7 @@ function carrierwave_webcam(div) {
 
   var webcam = $(`#${id}_camera`);
   var takesnapshot_link = $(`#${id}_takesnapshot`);
+  var filepreview = $(div).find(".previewimage");
 
   var init = false;
   var toggler = function(e){
@@ -78,6 +79,11 @@ function carrierwave_webcam(div) {
       camerainput.attr('name', `${input_name}[base64_contents]`);
       camerainputname.attr('name', `${input_name}[filename]`);
       input.attr('name', alt_name);
+      // Com a camera aberta, o campo de arquivo fica desabilitado: escondido, ele
+      // barraria o envio (obrigatorio vazio, extensao recusada) sem mostrar a
+      // mensagem. O arquivo escolhido continua nele e volta a valer em "Arquivo".
+      input.prop('disabled', true);
+      filepreview.hide();
     } else {
       if (init) {
         Webcam.reset();
@@ -87,6 +93,8 @@ function carrierwave_webcam(div) {
       camerainput.attr('name', `${alt_name}[base64_contents]`);
       camerainputname.attr('name', `${alt_name}[filename]`);
       input.attr('name', input_name);
+      input.prop('disabled', false);
+      filepreview.show();
     }
   }
 

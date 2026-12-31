@@ -682,7 +682,9 @@ class Admissions::AdmissionApplication < ActiveRecord::Base
       sync_email = false if student_field == "email"
       if student_field == "photo"
         if filled_field.file.present? && filled_field.file.file.present?
-          # O campo do formulario aceita mais formatos que a foto do aluno.
+          # O campo do formulario confere so a extensao, e so do envio novo: a
+          # candidatura antiga pode guardar outro formato, e o conteudo pode nao
+          # ser o que a extensao diz.
           refusal = student.photo.refusal_reason(filled_field.file.file)
           if refusal
             update_log << "#{form_field.name}/Foto da candidatura não copiada: " \
