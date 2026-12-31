@@ -259,6 +259,12 @@ RSpec.describe PdfHelper, type: :helper do
   # What a text area of the browser sends: "\r\n" at the end of the lines, and
   # maybe a tab. None of the embedded fonts has a glyph for the tab.
   describe "the text typed in a text area" do
+    include ActiveSupport::Testing::TimeHelpers
+
+    # The footer prints the minute: two documents drawn across a minute change
+    # would differ for a reason that is not the text.
+    around { |example| freeze_time { example.run } }
+
     # The page with a header and a body, as what is drawn and where.
     def drawn(header, body, title: "Título")
       config = ReportConfiguration.new(text: header, signature_type: :no_signature)
