@@ -1671,9 +1671,9 @@ student_enrollment: can? (nada)
   pend_compartilhada: = classe
   accessible_by: {todas} => [] 0/3
 -- Admissions::AdmissionPhase
-  classe: (nada)
+  classe: browse
   fase: = classe
-  accessible_by: {todas} => [] 0/1
+  accessible_by: {demais} => [] 0/1; {browse} => [fase] 1/1
 -- Admissions::AdmissionPhaseCommittee
   classe: (nada)
   fase_comissao: = classe

@@ -94,6 +94,9 @@ module Admissions::Ability
       # busca casa também com o e-mail. A leitura de User (lista, ficha, menu)
       # continua fora.
       can :browse, User
+      # O seletor de fase do edital e do ranking dele. A configuração das fases
+      # (lista, ficha, menu) continua fora.
+      can :browse, Admissions::AdmissionPhase
       can [:read, :update], Admissions::AdmissionApplication
       can :read, ADMISSION_FILLED_MODELS
       can [:read, :destroy], ADMISSION_FORM_EVALUATION

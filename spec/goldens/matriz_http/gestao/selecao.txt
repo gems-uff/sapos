@@ -332,7 +332,7 @@ GET /admission_phases/new_existing admissions/admission_phases#new_existing | ad
 POST /admission_phases/add_existing admissions/admission_phases#add_existing | administrador, coordenacao: ação sem método (pode) | secretaria: negado (nega)
 GET /admission_phases/:id/edit_associated admissions/admission_phases#edit_associated | administrador, coordenacao: erro NoMethodError (pode) | secretaria: negado (nega)
 DELETE /admission_phases/:id/destroy_existing admissions/admission_phases#destroy_existing | administrador, coordenacao: ação inexistente (pode) | secretaria: ação inexistente (nega)
-GET /admission_phases/browse admissions/admission_phases#browse | administrador, coordenacao: 200 (pode) | secretaria: negado (nega)
+GET /admission_phases/browse admissions/admission_phases#browse | administrador, coordenacao, secretaria: 200 (pode)
 GET /admission_phases admissions/admission_phases#index | administrador, coordenacao: 200 (pode) | secretaria: negado (nega)
 POST /admission_phases admissions/admission_phases#create | administrador, coordenacao: 400 (pode) | secretaria: negado (nega)
 GET /admission_phases/new admissions/admission_phases#new | administrador, coordenacao: 200 (pode) | secretaria: negado (nega)
