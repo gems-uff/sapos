@@ -328,6 +328,8 @@ begin
     # sucesso e esconderia o defeito procurado.
     barrou_no_alvo: barrando.any? { |x| x["rotulo"].to_s.match?(RE_ALVO) }
   }
+  # Sem o bloqueio, a pagina ja e a da inscricao enviada.
+  mascara_codigo_da_inscricao(driver) unless bloqueou
   shot(driver, "submissao_fase1")
   puts "FASE 1 -- bloqueou: #{bloqueou} | barrou no alvo: #{relatorio[:fase1][:barrou_no_alvo]}" \
        " | recusado no servidor: #{recusou_no_servidor}"
