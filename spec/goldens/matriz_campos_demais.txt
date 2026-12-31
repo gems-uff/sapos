@@ -202,7 +202,7 @@
   professor e coordenador, atuando como professor: ficha: allocations class_enrollments class_enrollments_count course enrollments name professor semester show year | não edita
 == course_research_areas | disciplina_area
   desconhecido, aluno, aluno sem aluno vinculado: não lê
-  professor e coordenador, atuando como coordenação: ficha: course research_area show | formulário edita: course research_area | grava: course | recusa: course_id created_at id research_area_id | em linha grava: (nada) | em linha recusa: course course_id created_at id research_area_id | sem teste: research_area updated_at versions
+  professor e coordenador, atuando como coordenação: ficha: course research_area show | formulário edita: course research_area | grava: (nada) | recusa: course course_id created_at id research_area_id | em linha grava: (nada) | em linha recusa: course course_id created_at id research_area_id | sem teste: research_area updated_at versions
   professor e coordenador, atuando como professor: ficha: course research_area show | não edita
 == course_research_lines | disciplina_linha
   desconhecido, aluno, aluno sem aluno vinculado: não lê

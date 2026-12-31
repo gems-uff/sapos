@@ -226,7 +226,7 @@ GET /course_research_areas/:id/edit course_research_areas#edit | administrador, 
 GET /course_research_areas/:id course_research_areas#show | administrador, coordenacao, secretaria: 200 (pode)
 PATCH /course_research_areas/:id course_research_areas#update | administrador, coordenacao, secretaria: 400 (pode)
 PUT /course_research_areas/:id course_research_areas#update | administrador, coordenacao, secretaria: 400 (pode)
-DELETE /course_research_areas/:id course_research_areas#destroy | administrador, coordenacao, secretaria: 302 /course_research_areas (pode) [mudou]
+DELETE /course_research_areas/:id course_research_areas#destroy | administrador, coordenacao, secretaria: 302 /course_research_areas (pode)
 GET /enrollment_requests/show_search enrollment_requests#show_search | administrador, coordenacao, secretaria: 200 (pode)
 POST /enrollment_requests/render_field enrollment_requests#render_field | administrador, coordenacao, secretaria: erro NoMethodError (pode)
 POST /enrollment_requests/mark enrollment_requests#mark | administrador, coordenacao, secretaria: ação inexistente (pode)
