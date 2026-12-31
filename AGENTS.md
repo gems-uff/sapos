@@ -442,8 +442,10 @@ cada uma explica o porquê no próprio cabeçalho:
   chave do pai (`has_many`, `has_one`) só entra como nova. Por isso o
   `create_associated_record_form` do JavaScript da gem nunca recebe linha
   existente de coleção, o único caminho em que ele chama o `.size()` que o
-  jQuery 3 tirou: quem voltar a oferecê-la repõe o método.
-  `spec/requests/subform_add_existing_spec.rb` percorre os scaffolds.
+  jQuery 3 tirou: quem voltar a oferecê-la repõe o método. Ao atualizar a
+  gem, confira se é ainda esse helper que decide a oferta no rodapé e procure
+  `.size()` nos assets dela: chamada nova fora desse caminho pede o método de
+  volta. `spec/requests/subform_add_existing_spec.rb` percorre os scaffolds.
 - active_scaffold, campo de subformulário que se atualiza (`update_columns`):
   `active_scaffold_render_field_scope.rb` (`prepend` em
   `ActiveScaffold::Actions::Core#find_from_scope`, que o substitui sem
