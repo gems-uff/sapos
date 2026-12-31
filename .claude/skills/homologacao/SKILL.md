@@ -703,14 +703,17 @@ e não acha a inscrição pelo antigo.
 - **A linha `DESFECHO` do `enviar` diz o que houve com o envio:**
   - `ACEITO PELO SERVIDOR`: gravou; o aviso logo abaixo traz a mensagem da tela.
   - `BARRADO PELO NAVEGADOR`: nada saiu da página. A lista nomeia cada campo que
-    falta ou está errado, com o motivo; costuma ser campo que a sonda não soube
-    preencher.
+    falta ou está errado, com o motivo, mas pode ser parcial: a validação própria
+    do SAPOS para no primeiro campo que reprova, e o seguinte só aparece depois de
+    corrigido aquele. Costuma ser campo que a sonda não soube preencher.
   - `RECUSADO PELO SERVIDOR`: o navegador deixou passar e o servidor não gravou.
     A lista traz os motivos, e saiu um e-mail de exceção (ver "Regras de
     segurança"). É achado: navegador e servidor discordam.
   - `RESPONDIDO COM ALERTA`: leia o aviso. Ou nada foi gravado (processo fechado,
     por exemplo), ou gravou e a mensagem não saiu.
-  - `SEM RESPOSTA` e `INDEFINIDO`: não medido; a linha diz onde olhar.
+  - `ERRO DO SERVIDOR`: resposta HTTP 4xx ou 5xx. É achado; o motivo está no log.
+  - `SEM RESPOSTA` (60 s) e `INDEFINIDO`: não medido; a linha diz onde olhar. Sem
+    resposta, o envio pode ter sido gravado depois: confira na lista.
 
   `formulario aberto, ainda sem preencher: N campo(s)` vem antes do envio e é só
   a contagem do que falta preencher.
@@ -839,10 +842,12 @@ deixou de ser exigido no cliente aparece como **não bloqueou**, ou como bloquei
 num campo diferente do esperado — por isso o relatório traz `barrou_no_alvo`, e
 não só `bloqueou`.
 
-**Não bloquear tem dois desfechos, e confundi-los esconde o defeito.** Navegador
-que barra sequer posta: a URL continua em `/edit`. Se postou, ou o servidor
-aceitou, ou recusou e re-renderizou — e nos dois casos a URL perde o `/edit`, o
-que faz a recusa passar por envio aceito. O relatório separa os três.
+**Sair do formulário não é ter gravado.** Recusa, alerta e página de erro também
+trocam a página. O relatório traz em cada fase o `desfecho` (os mesmos do
+exercício de e-mail: `barrado`, `aceito`, `recusado`, `alerta`, `erro`,
+`sem_resposta`, `indefinido`) e, na fase 2, o `envio_gravado`, relido na lista
+administrativa: a linha da pré-inscrição com a data de inscrição preenchida.
+`criou` só é verdadeiro com as duas provas, `aceito` e `envio_gravado`.
 
 Três medidas que custam uma rodada cada:
 
@@ -972,7 +977,10 @@ O que cada um cobre, e o que ler no relatório:
   `upload_persistiu` e `remocao_persistiu` verdadeiros. Falso em qualquer um
   deles é caminho de escrita quebrado, não ruído.
 - `probe_submissao.rb --confirmar` — formulário público de candidatura de ponta
-  a ponta: `criou: true` na fase 2 e `restantes com o marcador: 0` na limpeza.
+  a ponta: `criou: true` na fase 2 **e** `restantes com o marcador: 0` na limpeza.
+  O zero sozinho não aprova: envio que deu erro também se limpa. Com `criou:
+  false`, o `desfecho` e o `envio_gravado` dizem o que faltou, e a passada está
+  reprovada até se saber por quê.
   **Resíduo na cópia é defeito da rodada**, não da aplicação: se sobrar
   registro com o marcador, apague antes de seguir. A limpeza pela tela apaga a
   candidatura, mas não o formulário preenchido dela — a candidatura só faz

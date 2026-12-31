@@ -76,66 +76,19 @@ def anuncia_envio
   puts "ENVIANDO as #{Time.now.iso8601}: o e-mail deste passo e desta hora em diante"
 end
 
-# Os campos que o navegador recusaria se o formulario fosse enviado agora, com o
-# motivo que ele da. Em formulario ainda por preencher sao so os obrigatorios em
-# branco: quem diz que houve recusa e o desfecho, depois do envio.
-def campos_invalidos(driver, ancora)
-  driver.execute_script(<<~JS, ancora)
-    var alvo = document.querySelector(arguments[0]);
-    var form = alvo ? alvo.closest('form') : null;
-    var campos = form ? Array.from(form.querySelectorAll('input:invalid, select:invalid, textarea:invalid')) : [];
-    return campos.map(function (e) {
-      var li = e.closest('li.form-element') || e.closest('li');
-      var lab = li ? li.querySelector('dt label, label') : null;
-      return (lab ? lab.textContent.trim().slice(0, 40) : e.name) + ' (' + e.validationMessage + ')';
-    }).filter(function (texto, i, todos) { return todos.indexOf(texto) === i; });
-  JS
-end
+DESFECHOS = {
+  "barrado" => "BARRADO PELO NAVEGADOR, nada chegou ao servidor. Campos que faltam ou estao errados:",
+  "aceito" => "ACEITO PELO SERVIDOR.",
+  "recusado" => "RECUSADO PELO SERVIDOR, nada foi gravado. Saiu e-mail de excecao.",
+  "alerta" => "RESPONDIDO COM ALERTA: e recusa sem gravar, ou envio gravado cuja mensagem nao saiu.",
+  "erro" => "ERRO DO SERVIDOR: veja o log.",
+  "sem_resposta" => "SEM RESPOSTA em #{TETO_DA_RESPOSTA} s, e nenhum campo invalido: script da pagina com erro, ou servidor lento.",
+  "indefinido" => "INDEFINIDO: a pagina mudou sem aviso nem erro. Veja a imagem e o log do servidor."
+}.freeze
 
-def desfecho_barrado(campos)
-  puts "DESFECHO: BARRADO PELO NAVEGADOR, nada chegou ao servidor. Campos que faltam ou estao errados:"
-  campos.each { |campo| puts "  - #{mascarado(campo)}" }
-end
-
-# Clica em enviar no formulario da inscricao e diz qual dos desfechos houve. A
-# marca na janela some quando outra pagina carrega: enquanto ela esta la, nada
-# foi respondido, e o endereco sozinho nao separa os casos.
-def envia_inscricao(driver, wait)
-  driver.execute_script("window.antesDoEnvio = true")
-  console_severe(driver) # drena o que e de antes do clique
-  clica(driver, wait, "#submit")
-  60.times do
-    break if !driver.execute_script("return !!window.antesDoEnvio") || campos_invalidos(driver, "#submit").any?
-    sleep 1
-  end
-  settle(driver, wait)
-
-  if driver.execute_script("return !!window.antesDoEnvio")
-    campos = campos_invalidos(driver, "#submit")
-    return desfecho_barrado(campos) if campos.any?
-
-    puts "DESFECHO: SEM RESPOSTA. A pagina nao mudou e nenhum campo esta invalido: script da pagina com erro ou servidor lento."
-    console_severe(driver).each { |erro| puts "  console: #{erro}" }
-    return
-  end
-
-  painel, alerta, aviso = driver.execute_script(<<~JS)
-    #{JS_PRIMEIRO_VISIVEL}
-    var painel = primeiroVisivel('#errorExplanation, .errorExplanation');
-    return [painel ? painel.innerText.trim() : ''].concat(['#error_login', '.notice'].map(function (seletor) {
-      return Array.from(document.querySelectorAll(seletor)).map(function (e) { return e.innerText.trim(); }).join(' ').trim();
-    }));
-  JS
-  if !painel.empty?
-    puts "DESFECHO: RECUSADO PELO SERVIDOR, nada foi gravado. Saiu e-mail de excecao."
-    painel.lines.map(&:strip).reject(&:empty?).first(10).each { |linha| puts "  #{mascarado(linha)}" }
-  elsif !aviso.empty?
-    puts "DESFECHO: ACEITO PELO SERVIDOR."
-  elsif !alerta.empty?
-    puts "DESFECHO: RESPONDIDO COM ALERTA. Leia o aviso abaixo: e recusa sem gravar, ou envio gravado cuja mensagem nao saiu."
-  else
-    puts "DESFECHO: INDEFINIDO. A pagina mudou sem aviso nem erro: veja a imagem e o log do servidor."
-  end
+def mostra_desfecho(desfecho, detalhes)
+  puts "DESFECHO: #{DESFECHOS.fetch(desfecho)}"
+  detalhes.each { |detalhe| puts "  - #{mascarado(detalhe)}" }
 end
 
 # O preenchimento e o do probe_submissao.rb: por JS, disparando input e change,
@@ -235,7 +188,7 @@ begin
     relato(driver, "tela do edital")
     anuncia_envio
     enviou = envia_formulario(driver, wait, "#new-email", "input[name$='[name]']" => nome, "#new-email" => email)
-    desfecho_barrado(campos_invalidos(driver, "#new-email")) unless enviou
+    mostra_desfecho("barrado", campos_invalidos(driver, "#new-email")) unless enviou
     relato(driver, "depois da pre-inscricao")
   when "abrir"
     processo, email, codigo = ARGV[1, 3]
@@ -255,7 +208,7 @@ begin
     anexa(driver)
     puts "campo sincronizado com o e-mail: #{troca_email(driver, novo).inspect}" if novo
     anuncia_envio
-    envia_inscricao(driver, wait)
+    mostra_desfecho(*envia_inscricao(driver, wait))
     relato(driver, "depois de enviar")
     mascara_codigo_da_inscricao(driver)
     shot(driver, "exercicio_enviar_#{novo ? 'troca' : 'primeira'}")
@@ -283,7 +236,7 @@ begin
     driver.execute_script("document.querySelector('a.link-forgot').click()")
     anuncia_envio
     enviou = envia_formulario(driver, wait, "#recover-email", "#recover-email" => email)
-    desfecho_barrado(campos_invalidos(driver, "#recover-email")) unless enviou
+    mostra_desfecho("barrado", campos_invalidos(driver, "#recover-email")) unless enviou
     relato(driver, "depois de pedir a recuperacao")
   else
     abort "uso: exercicio_email_inscricao.rb <pre|abrir|enviar|desistir|confirmar|recuperar> ..."

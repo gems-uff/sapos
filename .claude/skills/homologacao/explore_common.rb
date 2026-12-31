@@ -202,6 +202,96 @@ def mascara_codigo_da_inscricao(driver)
   JS
 end
 
+# Os campos que o navegador recusaria se o formulario fosse enviado agora, com o
+# motivo que ele da. Em formulario ainda por preencher sao so os obrigatorios em
+# branco: quem diz que houve recusa e o desfecho, depois do envio.
+def campos_invalidos(driver, ancora)
+  driver.execute_script(<<~JS, ancora)
+    var alvo = document.querySelector(arguments[0]);
+    var form = alvo ? alvo.closest('form') : null;
+    var campos = form ? Array.from(form.querySelectorAll('input:invalid, select:invalid, textarea:invalid')) : [];
+    return campos.map(function (e) {
+      var li = e.closest('li.form-element') || e.closest('li');
+      var lab = li ? li.querySelector('dt label, label') : null;
+      return (lab ? lab.textContent.trim().slice(0, 40) : e.name) + ' (' + e.validationMessage + ')';
+    }).filter(function (texto, i, todos) { return todos.indexOf(texto) === i; });
+  JS
+end
+
+TETO_DA_RESPOSTA = 60
+
+# Clica em enviar no formulario da inscricao e devolve [desfecho, detalhes]:
+#
+#   barrado       o navegador nao deixou sair; os campos e o motivo de cada um
+#   aceito        o servidor respondeu com o aviso de sucesso
+#   recusado      o servidor devolveu o formulario com o painel de erro
+#   alerta        o servidor respondeu com alerta: recusa sem gravar, ou envio
+#                 gravado cuja mensagem nao saiu
+#   erro          resposta HTTP 4xx ou 5xx
+#   sem_resposta  a pagina nao mudou ate o teto, e nenhum campo esta invalido
+#   indefinido    a pagina mudou, sem aviso, painel nem alerta
+#
+# "aceito" e o que a tela diz: que a inscricao foi gravada se confirma relendo o
+# registro.
+def envia_inscricao(driver, wait)
+  botao = driver.find_elements(id: "submit").select(&:displayed?).last
+  abort "sem botao de enviar em #{mascara_codigo(driver.current_url)}" if botao.nil?
+
+  console_severe(driver) # drena o que e de antes do clique
+  driver.manage.timeouts.page_load = TETO_DA_RESPOSTA
+  # A marca some quando outra pagina carrega: enquanto ela esta la, nada foi
+  # respondido, e o endereco sozinho nao separa os casos.
+  driver.execute_script("window.antesDoEnvio = true; window.onbeforeunload = null;" \
+                        "arguments[0].scrollIntoView({block:'center'})", botao)
+  barrados = []
+  if clicou_e_mudou_de_pagina?(driver, botao) { (barrados = campos_invalidos(driver, "#submit")).any? }
+    sleep 1 # os ready da pagina nova
+    settle(driver, wait)
+    le_resposta(driver)
+  elsif barrados.any?
+    ["barrado", barrados]
+  else
+    ["sem_resposta", console_severe(driver)]
+  end
+ensure
+  driver.manage.timeouts.page_load = 300 # o padrao do WebDriver
+end
+
+# Clica e espera a pagina mudar, ou o bloco dizer que ela nao vai mudar.
+def clicou_e_mudou_de_pagina?(driver, botao)
+  fim = Process.clock_gettime(Process::CLOCK_MONOTONIC) + TETO_DA_RESPOSTA
+  botao.click
+  loop do
+    return true unless driver.execute_script("return !!window.antesDoEnvio")
+    return false if yield || Process.clock_gettime(Process::CLOCK_MONOTONIC) > fim
+
+    sleep 0.5
+  end
+rescue Selenium::WebDriver::Error::TimeoutError
+  false # o servidor nao respondeu: o driver desistiu e parou a carga
+end
+
+def le_resposta(driver)
+  status, painel, alerta, aviso = driver.execute_script(<<~JS)
+    #{JS_PRIMEIRO_VISIVEL}
+    var navegacao = performance.getEntriesByType('navigation')[0];
+    var painel = primeiroVisivel('#errorExplanation, .errorExplanation');
+    // O layout sempre traz o .notice, vazio quando nao ha aviso.
+    return [navegacao ? navegacao.responseStatus : 0, painel ? painel.innerText.trim() : '']
+      .concat(['#error_login', '.notice'].map(function (seletor) {
+        return Array.from(document.querySelectorAll(seletor))
+          .map(function (e) { return e.innerText.trim(); }).join(' ').trim();
+      }));
+  JS
+  linhas = ->(texto) { texto.lines.map { |linha| mascara_codigo(linha.strip) }.reject(&:empty?).first(10) }
+  if status.to_i >= 400 then ["erro", ["HTTP #{status}"]]
+  elsif !painel.empty? then ["recusado", linhas.(painel)]
+  elsif !alerta.empty? && aviso.empty? then ["alerta", linhas.(alerta)]
+  elsif !aviso.empty? then ["aceito", linhas.("#{aviso}\n#{alerta}")]
+  else ["indefinido", []]
+  end
+end
+
 def shot(driver, name)
   height = driver.execute_script(
     "return Math.max(document.body.scrollHeight, document.documentElement.scrollHeight)"

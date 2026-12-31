@@ -11,7 +11,8 @@
 #                    Mede se o navegador barra, e em QUAL campo. Nao escreve
 #                    nada -- a submissao e recusada antes de sair da pagina.
 #   com --confirmar  FASE 1 e depois FASE 2: completa o campo que faltava,
-#                    envia de verdade e confere que a candidatura foi enviada.
+#                    envia de verdade e confere, pela tela de sucesso e
+#                    relendo o registro na lista, que o envio foi gravado.
 #                    Apaga a candidatura ao terminar (--manter preserva).
 #
 # A fase 1 sozinha ja e um teste de regressao barato para campo obrigatorio que
@@ -168,40 +169,38 @@ def invalidos(driver)
   JS
 end
 
-def enviar(driver, wait)
-  antes = driver.current_url
-  botao = driver.find_elements(css: "input[type=submit], button[type=submit]")
-                .select(&:displayed?).last
-  driver.execute_script("arguments[0].scrollIntoView({block:'center'})", botao)
-  botao.click
-  sleep 5
-  begin
-    settle(driver, wait)
-  rescue StandardError
-    nil
-  end
-  driver.current_url == antes
-end
-
-def apaga_criadas(driver, wait, marca)
-  # ESTA SONDA RODA ANONIMA -- o formulario publico dispensa login. Mas a
-  # limpeza usa tela ADMINISTRATIVA, e sem login ela cai no /users/sign_in:
-  # nao acha link de exclusao (nao apaga nada) e nao acha linha com o marcador
-  # (conta zero). O relatorio entao dizia "restantes: 0" tendo contado a tela de
-  # login, e a candidatura sobrevivia -- bloqueando a rodada seguinte com
-  # "Email ja existe", porque o marcador tambem e o valor do e-mail.
-  login(driver, wait)
-  switch_role!(driver, wait, "Administrador")
-
+# As inscricoes com o marcador, na lista administrativa. A lista que nao abriu
+# (login, papel, erro do servidor) tem zero linhas, e zero se leria como "nada
+# gravado" ou "nada restou": ali a sonda para.
+def abre_lista_do_marcador(driver, wait, marca)
   # A busca do active_scaffold e por campo: ?search[name]=, nao ?search=.
   driver.navigate.to("#{BASE}/admission_applications?search[name]=#{marca}")
   settle(driver, wait)
   sleep 2
-  if driver.current_url.include?("sign_in")
-    abort "LIMPEZA ABORTADA: a lista caiu no login. Nada foi apagado, e a " \
-          "candidatura marcada continua na copia -- apague-a antes da " \
-          "proxima rodada."
-  end
+  return if driver.find_elements(css: ".active-scaffold .records").any?
+
+  abort "PAROU: a lista de inscricoes nao abriu. A inscricao de teste pode ter ficado na copia: " \
+        "apague-a (limpa_exercicio_email.rb) antes da proxima rodada."
+end
+
+# O envio foi gravado? Relido na lista: a linha do codigo da pre-inscricao so
+# ganha a hora do envio quando ele e gravado. A linha sozinha nao prova, porque a
+# pre-inscricao ja estava la.
+def envio_gravado?(driver, wait, marca)
+  abre_lista_do_marcador(driver, wait, marca)
+  hora = driver.execute_script(<<~JS, ENV.fetch("SAPOS_INSCRICAO_CODIGO").strip)
+    var codigo = arguments[0];
+    var linha = Array.from(document.querySelectorAll('tr.record')).find(function (tr) {
+      return tr.innerText.indexOf(codigo) >= 0;
+    });
+    var celula = linha ? linha.querySelector('td.submission_time-column') : null;
+    return celula ? celula.innerText : '';
+  JS
+  hora.match?(/\d/)
+end
+
+def apaga_criadas(driver, wait, marca)
+  abre_lista_do_marcador(driver, wait, marca)
   ids = driver.execute_script(<<~JS)
     return Array.prototype.slice.call(document.querySelectorAll('tr'))
       .filter(function (tr) { return tr.innerText.indexOf('ZZ-TESTE-HOMOLOG') >= 0; })
@@ -233,10 +232,7 @@ def apaga_criadas(driver, wait, marca)
   end
   # Recontar em pagina recarregada: contar na mesma pagina que acabou de apagar
   # devolve zero mesmo quando a exclusao nao pegou no servidor.
-  driver.navigate.to("#{BASE}/admission_applications?search[name]=#{marca}")
-  settle(driver, wait)
-  sleep 2
-  abort "LIMPEZA ABORTADA: a lista caiu no login na reconferencia." if driver.current_url.include?("sign_in")
+  abre_lista_do_marcador(driver, wait, marca)
 
   driver.execute_script(<<~JS)
     return Array.prototype.slice.call(document.querySelectorAll('tr'))
@@ -312,17 +308,13 @@ begin
     "var f = document.querySelector('form.as_form') || document.querySelector('form');" \
     "return f ? f.checkValidity() : null"
   )
-  bloqueou = enviar(driver, wait)
-  # Nao bloqueou tem dois desfechos, e confundi-los esconde o defeito: ou o
-  # servidor aceitou, ou recusou e re-renderizou. Navegador que barra nem posta.
-  recusou_no_servidor = driver.execute_script(<<~JS)
-    #{JS_PRIMEIRO_VISIVEL}
-    return primeiroVisivel('#errorExplanation, .errorExplanation') !== null;
-  JS
+  desfecho, detalhes = envia_inscricao(driver, wait)
+  bloqueou = desfecho == "barrado"
   relatorio[:fase1] = {
     valido_antes_do_clique: valido_antes,
+    desfecho: desfecho,
+    detalhes: detalhes,
     bloqueou: bloqueou,
-    recusou_no_servidor: recusou_no_servidor,
     invalidos: barrando,
     # Bloquear nao basta: bloqueio em campo diferente do esperado passaria por
     # sucesso e esconderia o defeito procurado.
@@ -332,7 +324,7 @@ begin
   mascara_codigo_da_inscricao(driver) unless bloqueou
   shot(driver, "submissao_fase1")
   puts "FASE 1 -- bloqueou: #{bloqueou} | barrou no alvo: #{relatorio[:fase1][:barrou_no_alvo]}" \
-       " | recusado no servidor: #{recusou_no_servidor}"
+       " | desfecho: #{desfecho}"
   barrando.each { |x| puts "  invalido: #{x['rotulo'].inspect} #{x['tipo']} escondido=#{x['escondido']}" }
 
   # ---------- fase 2: submissao de verdade ----------
@@ -351,42 +343,23 @@ begin
         });
       });
     JS
-    ainda = enviar(driver, wait)
-    resultado = driver.execute_script(<<~JS)
-      #{JS_PRIMEIRO_VISIVEL}
-      var err = primeiroVisivel('#errorExplanation, .errorExplanation');
-      // O layout sempre traz o .notice, vazio quando nao ha aviso, e o alerta
-      // sai em #error_login: o primeiro elemento achado nao e o que tem texto.
-      var avisos = Array.from(document.querySelectorAll('.flash, #flash_notice, .notice, #error_login'))
-        .map(function (el) { return el.innerText.replace(/\\s+/g, ' ').trim(); })
-        .filter(function (texto) { return texto.length > 0; });
-      return {
-        url: location.pathname,
-        erro: err ? err.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300) : null,
-        aviso: avisos.length ? avisos[0].slice(0, 200) : null
-      };
-    JS
-    # Sair do formulario NAO e ter criado. Se o servidor recusou e re-renderizou,
-    # a URL tambem muda -- e o `erro` na pagina e o que separa os dois casos.
-    # Confundi-los reporta "criou: true" sobre uma submissao rejeitada, e a
-    # rodada conclui que o formulario publico funciona quando ele nao foi
-    # exercitado ate o fim.
-    postou = !ainda
-    recusado = postou && !resultado["erro"].to_s.strip.empty?
-    criou = postou && !recusado
-    relatorio[:fase2] = {
-      postou: postou, recusado_no_servidor: recusado, criou: criou,
-      resultado: resultado, invalidos: invalidos(driver)
-    }
+    desfecho, detalhes = envia_inscricao(driver, wait)
     mascara_codigo_da_inscricao(driver)
     shot(driver, "submissao_fase2")
-    puts "FASE 2 -- postou: #{postou} | recusado no servidor: #{recusado} | " \
-         "criou: #{criou}"
-    if recusado
-      puts "  motivo: #{mascara_codigo(resultado['erro']).slice(0, 120)}"
+
+    # O formulario publico roda anonimo; a lista e a limpeza, na tela da equipe.
+    login(driver, wait)
+    switch_role!(driver, wait, "Administrador")
+    gravado = envio_gravado?(driver, wait, MARCA)
+    # As duas provas juntas: a tela de sucesso sem o registro, ou o registro sem
+    # ela, nao e o fluxo funcionando.
+    criou = desfecho == "aceito" && gravado
+    relatorio[:fase2] = { desfecho: desfecho, detalhes: detalhes, envio_gravado: gravado, criou: criou }
+    puts "FASE 2 -- criou: #{criou} | desfecho: #{desfecho} | envio gravado: #{gravado}"
+    detalhes.each { |detalhe| puts "  - #{detalhe}" }
+    if desfecho == "recusado"
       puts "  (\"Email ja existe\" = sobrou candidatura marcada de rodada anterior;" \
            " o marcador tambem e o valor do e-mail, entao ela bloqueia a proxima)"
-
     end
 
     unless MANTER
@@ -398,7 +371,7 @@ begin
            (orfaos[:verificado] ? "apagados #{orfaos[:apagados]}, restantes #{orfaos[:restantes]}" : "NAO VERIFICADO")
     end
   elsif CONFIRMAR
-    puts "FASE 2 pulada: a fase 1 nao bloqueou, entao o formulario ja foi enviado."
+    puts "FASE 2 pulada: a fase 1 nao bloqueou (desfecho: #{desfecho}), entao o formulario pode ja ter sido enviado."
   end
 
   grava_json("probe_submissao.json", relatorio)
