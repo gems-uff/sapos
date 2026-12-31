@@ -76,11 +76,13 @@ module AdmissionRemovalChecks
       [title, *lines.flatten.compact.flat_map { |line| line.split("\n") }.map { |line| "   #{line}" }].join("\n")
     end
 
-    # O comando que mostra as linhas listadas e o que as muda, e só a elas.
-    def show_and_update(table, ids, columns, assignments)
+    # O comando que mostra as linhas listadas e o que as muda, e só a elas. A
+    # versão anterior continua no ar entre a mensagem e o comando: se o que mudar
+    # nesse meio tempo importa, a condição vai no próprio comando (unless_changed).
+    def show_and_update(table, ids, columns, assignments, unless_changed: nil)
       where = "WHERE id IN (#{ids.join(", ")})"
       "  SELECT id, name, #{columns.join(", ")} FROM #{table} #{where};\n" \
-      "  UPDATE #{table} SET #{assignments} #{where};"
+      "  UPDATE #{table} SET #{assignments} #{where}#{unless_changed};"
     end
 
     # A coluna que não existe mais é a de um recurso já removido.
@@ -103,7 +105,8 @@ module AdmissionRemovalChecks
 
       item(
         '"Condição de não-reprovação" da fase',
-        "Fases que a têm: #{describe_ids(ids)}; em edital aberto hoje: #{describe_ids(phases_in_open_processes(ids))}.",
+        "Fases que a têm: #{describe_ids(ids)}; em edital em andamento: #{describe_ids(phases_in_progress(ids))}.",
+        IN_PROGRESS,
         "Sem ela, quem não cumprir a condição de aprovação passa a ser reprovado.",
         "Se pode ser assim, tire-a das fases:",
         show_and_update(:admission_phases, ids, %w[keep_in_phase_condition_id], "keep_in_phase_condition_id = NULL")
@@ -117,9 +120,10 @@ module AdmissionRemovalChecks
       item(
         "Marcas que mostram ao candidato o trabalho da comissão",
         "Fases com \"Candidato pode ver preenchimento de ...\": #{describe_ids(phases)}; " \
-        "em edital aberto hoje: #{describe_ids(phases_in_open_processes(phases))}.",
+        "em edital em andamento: #{describe_ids(phases_in_progress(phases))}.",
         "Configurações de ranking com \"Candidato pode ver posição\": #{describe_ids(rankings)}; " \
-        "em edital aberto hoje: #{describe_ids(rankings_in_open_processes(rankings))}.",
+        "em edital em andamento: #{describe_ids(rankings_in_progress(rankings))}.",
+        IN_PROGRESS,
         "Sem elas, a página da inscrição deixa de mostrar pareceres, consolidação e posição.",
         "Se pode ser assim, desligue-as:",
         { admission_phases: phases, ranking_configs: rankings }.filter_map { |table, ids|
@@ -141,28 +145,42 @@ module AdmissionRemovalChecks
       select_values("SELECT id FROM #{table} WHERE #{on} ORDER BY id")
     end
 
+    IN_PROGRESS = "(Em andamento: no prazo de inscrição ou edição, ou com candidatura enviada ainda sem decisão.)"
+    private_constant :IN_PROGRESS
+
+    # O edital em que mudar a fase ou o ranking alcança alguém: depois do prazo,
+    # enquanto houver candidatura enviada sem decisão, em qualquer fase.
+    def processes_in_progress
+      <<~SQL.squish
+        #{open_processes} OR id IN (
+          SELECT a.admission_process_id FROM admission_applications a
+          INNER JOIN filled_forms ff ON ff.id = a.filled_form_id AND ff.is_filled = #{connection.quoted_true}
+          WHERE COALESCE(a.status, '') NOT IN ('Aprovado', 'Reprovado', 'Cancelado'))
+      SQL
+    end
+
     # O edital com a inscrição ou a edição no prazo.
     def open_processes
       today = connection.quote(Date.current)
-      "SELECT id FROM admission_processes WHERE start_date <= #{today} AND (end_date >= #{today} OR edit_date >= #{today})"
+      "SELECT id FROM admission_processes WHERE (start_date <= #{today} AND (end_date >= #{today} OR edit_date >= #{today}))"
     end
 
-    def phases_in_open_processes(ids)
+    def phases_in_progress(ids)
       return [] if ids.empty?
 
       select_values(<<~SQL.squish)
         SELECT DISTINCT admission_phase_id FROM admission_process_phases
-        WHERE admission_phase_id IN (#{ids.join(", ")}) AND admission_process_id IN (#{open_processes})
+        WHERE admission_phase_id IN (#{ids.join(", ")}) AND admission_process_id IN (#{processes_in_progress})
         ORDER BY admission_phase_id
       SQL
     end
 
-    def rankings_in_open_processes(ids)
+    def rankings_in_progress(ids)
       return [] if ids.empty?
 
       select_values(<<~SQL.squish)
         SELECT DISTINCT ranking_config_id FROM admission_process_rankings
-        WHERE ranking_config_id IN (#{ids.join(", ")}) AND admission_process_id IN (#{open_processes})
+        WHERE ranking_config_id IN (#{ids.join(", ")}) AND admission_process_id IN (#{processes_in_progress})
         ORDER BY ranking_config_id
       SQL
     end
@@ -188,15 +206,25 @@ module AdmissionRemovalChecks
       item(
         "Segundo formulário preenchido pelo candidato numa fase",
         "Fases com \"Formulário de candidato\" escolhido: #{describe_ids(phases)}; " \
-        "em edital aberto hoje: #{describe_ids(phases_in_open_processes(phases))}.",
+        "em edital em andamento: #{describe_ids(phases_in_progress(phases))}.",
+        IN_PROGRESS,
         "Formulários que o candidato enviou (admission_phase_results): #{describe_ids(sent)}.",
         "Formulários não enviados, mas com resposta ou arquivo gravado: #{describe_ids(unsent)}.",
         "Se a seleção pode ficar sem ele, siga esta ordem: sem o formulário na fase, o relatório perde as respostas.",
         (KEEP_SENT_ANSWERS if sent.any?), (keep_unsent_answers(unsent) if unsent.any?),
-        (["- Só depois de guardar as respostas, tire o formulário das fases:",
-          show_and_update(:admission_phases, phases, %w[candidate_form_id], "candidate_form_id = NULL")] if phases.any?)
+        (["- Só depois de guardar as respostas, tire o formulário das fases. O comando não mexe na fase que tem",
+          "  resposta enviada, para o relatório continuar a trazê-la:",
+          show_and_update(:admission_phases, phases, %w[candidate_form_id], "candidate_form_id = NULL",
+            unless_changed: WITHOUT_SENT_ANSWERS)] if phases.any?)
       )
     end
+
+    WITHOUT_SENT_ANSWERS = <<~SQL.chomp
+      \n    AND id NOT IN (SELECT r.admission_phase_id FROM admission_phase_results r
+            INNER JOIN filled_forms ff ON ff.id = r.filled_form_id
+            WHERE r.mode = '#{CANDIDATE_MODE}' AND ff.is_filled = 1 AND r.admission_phase_id IS NOT NULL)
+    SQL
+    private_constant :WITHOUT_SENT_ANSWERS
 
     KEEP_SENT_ANSWERS = <<~MSG
       - Guarde as respostas enviadas, na versão anterior, pelo relatório completo do edital. Elas impedem a
@@ -206,15 +234,19 @@ module AdmissionRemovalChecks
 
     # A resposta não enviada não sai em relatório nenhum. O valor padrão gravado
     # entra aqui porque a linha não diz de onde o valor veio: quem apaga é a
-    # pessoa, depois de ver.
+    # pessoa, depois de ver. O registro é o mesmo antes e depois do envio, e por
+    # isso os comandos conferem de novo se ele continua não enviado.
     def keep_unsent_answers(ids)
-      results = "admission_phase_results WHERE id IN (#{ids.join(", ")})"
+      unsent = "SELECT r.filled_form_id FROM admission_phase_results r\n" \
+        "      INNER JOIN filled_forms ff ON ff.id = r.filled_form_id\n" \
+        "      WHERE r.id IN (#{ids.join(", ")}) AND ff.is_filled = 0"
       <<~MSG
         - As respostas não enviadas não saem em relatório. Esta consulta as mostra, para guardar as que
           interessarem (o arquivo se abre em /files/ seguido do que está em file):
-          SELECT r.id, a.id AS candidatura, a.name, p.name AS fase, c.name AS campo, f.value, f.list, f.file,
+          SELECT r.id, ff.is_filled AS enviado, a.id AS candidatura, a.name, p.name AS fase, c.name AS campo, f.value, f.list, f.file,
             s.level, s.institution, s.course
             FROM admission_phase_results r
+            INNER JOIN filled_forms ff ON ff.id = r.filled_form_id
             INNER JOIN filled_form_fields f ON f.filled_form_id = r.filled_form_id
             LEFT JOIN admission_applications a ON a.id = r.admission_application_id
             LEFT JOIN admission_phases p ON p.id = r.admission_phase_id
@@ -222,11 +254,12 @@ module AdmissionRemovalChecks
             LEFT JOIN filled_form_field_scholarities s ON s.filled_form_field_id = f.id
             WHERE r.id IN (#{ids.join(", ")}) ORDER BY r.id, f.id;
           Pode haver ali só o valor padrão de um campo, gravado quando a equipe salvou a candidatura, sem que o
-          candidato o tenha visto. O que não interessa guardar, ou já foi guardado, se apaga assim:
+          candidato o tenha visto. O que não interessa guardar, ou já foi guardado, se apaga assim. A que o
+          candidato tiver enviado depois desta mensagem (enviado = 1) fica, e a próxima conferência a acusa:
           DELETE FROM filled_form_field_scholarities WHERE filled_form_field_id IN (SELECT id FROM filled_form_fields
-            WHERE filled_form_id IN (SELECT filled_form_id FROM #{results}));
+            WHERE filled_form_id IN (#{unsent}));
           UPDATE filled_form_fields SET value = NULL, list = NULL, file = NULL
-            WHERE filled_form_id IN (SELECT filled_form_id FROM #{results});
+            WHERE filled_form_id IN (#{unsent});
       MSG
     end
 

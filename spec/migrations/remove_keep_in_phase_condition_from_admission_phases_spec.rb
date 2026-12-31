@@ -68,7 +68,7 @@ RSpec.describe RemoveKeepInPhaseConditionFromAdmissionPhases do
     scratch_insert(:admission_phases, id: 14, name: "Outra", keep_in_phase_condition_id: 1)
 
     expect { run_migration(described_class, :up) }
-      .to raise_error(/Fases que a têm: 2 \(id 13, 14\); em edital aberto hoje: 0\..*issues\/855/m)
+      .to raise_error(/Fases que a têm: 2 \(id 13, 14\); em edital em andamento: 0\..*issues\/855/m)
     expect(scratch_columns(:admission_phases)).to include("keep_in_phase_condition_id")
     expect(scratch_count(:admission_phases)).to eq(3)
   end

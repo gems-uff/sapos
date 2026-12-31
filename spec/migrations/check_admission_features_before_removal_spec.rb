@@ -14,15 +14,15 @@ RSpec.describe CheckAdmissionFeaturesBeforeRemoval do
   usos = {
     keep_in_phase_condition: [
       ->(spec, id) { spec.scratch_insert(:admission_phases, id: id, keep_in_phase_condition_id: 1) },
-      /Condição de não-reprovação.*: 1 \(id 7\); em edital aberto hoje: 0\./m
+      /Condição de não-reprovação.*: 1 \(id 7\); em edital em andamento: 0\./m
     ],
     candidate_can_see_flags: [
       ->(spec, id) { spec.scratch_insert(:ranking_configs, id: id, candidate_can_see: true) },
-      /Marcas que mostram.*posição": 1 \(id 7\); em edital aberto hoje: 0\./m
+      /Marcas que mostram.*posição": 1 \(id 7\); em edital em andamento: 0\./m
     ],
     candidate_form: [
       ->(spec, id) { spec.scratch_insert(:admission_phases, id: id, candidate_form_id: 1) },
-      /Segundo formulário.*escolhido: 1 \(id 7\); em edital aberto hoje: 0\./m
+      /Segundo formulário.*escolhido: 1 \(id 7\); em edital em andamento: 0\./m
     ],
     require_session: [
       ->(spec, id) { spec.scratch_insert(:admission_processes, id: id, require_session: false) },
@@ -51,12 +51,10 @@ RSpec.describe CheckAdmissionFeaturesBeforeRemoval do
       t.string :name
       flags[:ranking_configs].each { |flag| t.boolean flag, default: false, null: false }
     end
-    scratch_connection.create_table(:admission_applications) { |t| t.string :name }
     scratch_connection.create_table(:admission_phase_results) do |t|
       t.string :mode
       t.integer :filled_form_id, :admission_application_id, :admission_phase_id
     end
-    scratch_connection.create_table(:filled_forms) { |t| t.boolean :is_filled, default: false, null: false }
     scratch_connection.create_table(:filled_form_fields) do |t|
       t.integer :filled_form_id, :form_field_id
       t.string :value, :list, :file
@@ -82,12 +80,12 @@ RSpec.describe CheckAdmissionFeaturesBeforeRemoval do
   end
 
   # O formulário de uma fase, com um campo respondido e uma formação, de mesmo id.
-  def formulario(id, modo, enviado: false)
+  def formulario(id, modo, enviado: false, fase: 1)
     scratch_insert(:admission_applications, id: id, name: "Candidatura #{id}")
     scratch_insert(:filled_forms, id: id, is_filled: enviado)
     scratch_insert(:filled_form_fields, id: id, filled_form_id: id, form_field_id: 1, value: "Integral")
     scratch_insert(:filled_form_field_scholarities, id: id, filled_form_field_id: id, level: "Graduação")
-    scratch_insert(:admission_phase_results, id: id, mode: modo, filled_form_id: id, admission_application_id: id, admission_phase_id: 1)
+    scratch_insert(:admission_phase_results, id: id, mode: modo, filled_form_id: id, admission_application_id: id, admission_phase_id: fase)
   end
 
   # Todas as linhas do banco, por tabela e id.
@@ -157,13 +155,26 @@ RSpec.describe CheckAdmissionFeaturesBeforeRemoval do
     expect(mensagem.scan(/^\d\. /)).to eq(["1. "])
   end
 
-  describe "o que está em edital aberto" do
+  describe "o que está em uso agora" do
     def edital(id, inicio, fim, edicao = nil, **mais)
       scratch_insert(:admission_processes, id: id, start_date: Date.current + inicio, end_date: Date.current + fim,
         edit_date: edicao && Date.current + edicao, **mais)
     end
 
-    it "conta o edital no prazo de inscrição ou de edição, hoje inclusive" do
+    # O edital em uma fase e um ranking só dele, de mesmo id, com as marcas ligadas.
+    def com_marcas(id)
+      scratch_insert(:admission_phases, id: id, candidate_can_see_member: true)
+      scratch_insert(:ranking_configs, id: id, candidate_can_see: true)
+      scratch_insert(:admission_process_phases, admission_process_id: id, admission_phase_id: id)
+      scratch_insert(:admission_process_rankings, admission_process_id: id, ranking_config_id: id)
+    end
+
+    def candidatura(id, edital, situacao, enviada: true)
+      scratch_insert(:filled_forms, id: id, is_filled: enviada)
+      scratch_insert(:admission_applications, id: id, admission_process_id: edital, status: situacao, filled_form_id: id)
+    end
+
+    it "na inscrição sem código, conta o edital no prazo de inscrição ou de edição, hoje inclusive" do
       edital(10, -5, 0, require_session: false)
       edital(11, 0, 0, 0, require_session: false)
       edital(12, -9, -5, 0, require_session: false)
@@ -173,19 +184,26 @@ RSpec.describe CheckAdmissionFeaturesBeforeRemoval do
       expect(mensagem).to include("desmarcado: 5 (id 10, 11, 12, 13, 14); abertos hoje: 3 (id 10, 11, 12).")
     end
 
-    it "diz as fases e os rankings deles, uma vez cada" do
-      [10, 11].each { |id| edital(id, -1, 1) }
-      edital(12, -9, -5)
-      [7, 8].each do |id|
-        scratch_insert(:admission_phases, id: id, candidate_can_see_member: true)
-        scratch_insert(:ranking_configs, id: id, candidate_can_see: true)
-      end
-      [[10, 7], [11, 7], [12, 8]].each do |processo, id|
-        scratch_insert(:admission_process_phases, admission_process_id: processo, admission_phase_id: id)
-        scratch_insert(:admission_process_rankings, admission_process_id: processo, ranking_config_id: id)
-      end
+    # A regra, o formulário e as marcas da fase valem sobretudo depois do prazo.
+    it "nas fases e nos rankings, conta também o edital encerrado com candidatura enviada sem decisão" do
+      edital(10, -1, 1)
+      (11..16).each { |id| edital(id, -9, -5) }
+      (10..16).each { |id| com_marcas(id) }
+      candidatura(1, 11, nil)
+      candidatura(2, 12, Admissions::AdmissionApplication::ERROR)
+      Admissions::AdmissionApplication::END_OF_PHASE_STATUSES.each_with_index { |situacao, i| candidatura(3 + i, 13 + i, situacao) }
+      candidatura(9, 16, nil, enviada: false)
 
-      expect(mensagem.scan("2 (id 7, 8); em edital aberto hoje: 1 (id 7).").size).to eq(2)
+      expect(mensagem.scan("7 (id 10, 11, 12, 13, 14, 15, 16); em edital em andamento: 3 (id 10, 11, 12).").size).to eq(2)
+      expect(mensagem).to include("ainda sem decisão")
+    end
+
+    it "diz uma vez a fase que está em dois editais" do
+      [10, 11].each { |id| edital(id, -1, 1) }
+      com_marcas(10)
+      scratch_insert(:admission_process_phases, admission_process_id: 11, admission_phase_id: 10)
+
+      expect(mensagem).to include("1 (id 10); em edital em andamento: 1 (id 10).")
     end
   end
 
@@ -209,7 +227,7 @@ RSpec.describe CheckAdmissionFeaturesBeforeRemoval do
         scratch_connection.execute(desligar)
 
         expect(mudadas(antes, banco)).to eq(tabela => [7, 8])
-        expect(mensagem).to include(": 1 (id 9);")
+        expect(mensagem).to match(/: 1 \(id 9\);/)
         comandos(mensagem).each { |comando| scratch_connection.execute(comando) }
         expect(mensagem).to be_nil
       end
@@ -240,13 +258,44 @@ RSpec.describe CheckAdmissionFeaturesBeforeRemoval do
       expect(mensagem).to be_nil
     end
 
-    it "mandam guardar a resposta enviada pelo relatório, antes de tirar o formulário da fase, e não a apagam" do
+    # A versão anterior continua no ar enquanto a pessoa lê a mensagem.
+    describe "quando o candidato envia o formulário depois da mensagem" do
+      before(:each) do
+        scratch_insert(:admission_phases, id: 7, name: "Etapa", candidate_form_id: 1)
+        [3, 5].each { |id| formulario(id, "Candidato", fase: 7) }
+        @mostrar, *@mudar = comandos(mensagem)
+        scratch_connection.execute("UPDATE filled_forms SET is_filled = 1 WHERE id = 3")
+      end
+
+      it "apagam só a resposta que continua não enviada" do
+        antes = banco
+
+        @mudar.each { |comando| scratch_connection.execute(comando) }
+
+        expect(mudadas(antes, banco).slice("filled_form_fields", "filled_form_field_scholarities")).to eq(
+          "filled_form_fields" => [5], "filled_form_field_scholarities" => [5]
+        )
+      end
+
+      it "mostram qual foi enviada" do
+        expect(scratch_connection.select_all(@mostrar).to_a.to_h { |row| row.values_at("id", "enviado") }).to eq(3 => 1, 5 => 0)
+      end
+
+      it "deixam o formulário na fase da resposta enviada, para o relatório a trazer" do
+        @mudar.each { |comando| scratch_connection.execute(comando) }
+
+        expect(scratch_connection.select_value("SELECT candidate_form_id FROM admission_phases WHERE id = 7")).to eq(1)
+        expect(mensagem).to match(/enviou.*: 1 \(id 3\)\..*gravado: 0\./m)
+      end
+    end
+
+    it "mandam guardar a resposta enviada pelo relatório, antes de tirar o formulário da fase, e não mexem nela" do
       scratch_insert(:admission_phases, id: 7, candidate_form_id: 1)
-      formulario(3, "Candidato", enviado: true)
+      formulario(3, "Candidato", enviado: true, fase: 7)
 
       expect(mensagem).to match(/enviou.*: 1 \(id 3\)\..*Guarde as respostas enviadas.*escreva na issue.*UPDATE admission_phases/m)
       expect(mensagem).not_to include("não saem em relatório")
-      expect(comandos(mensagem).grep(/filled_form/)).to be_empty
+      expect { comandos(mensagem).each { |comando| scratch_connection.execute(comando) } }.not_to change { banco }
     end
   end
 
