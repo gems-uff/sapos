@@ -292,6 +292,17 @@ bundle exec ruby $S/capture_binary.rb $LADO/bin_r1 $LADO/binarios_r1.txt --tempo
 - **Recapturar responde se o conteúdo é igual, não se ficou mais lento.** Compare
   também o `ms` dos dois lados e, havendo diferença, repita a medida antes de
   atribuí-la à versão.
+- **O limite só muda para cima.** A rota que estoura é abandonada pelo script, e
+  o servidor segue montando a página até o fim, com a memória dela ocupada: um
+  limite curto não poupa nada e empilha pedidos pesados. Na réplica que divide
+  máquina com a produção, alguns deles juntos tiram a produção do ar. Para ver o
+  `ERRO` da opção funcionando, use uma rota leve.
+- **Depois de um estouro, espere o pedido abandonado terminar** antes da próxima
+  rota pesada: acompanhe no servidor a memória e os processos da aplicação da
+  réplica. Rota pesada, uma por vez.
+- **A rota seguinte à que estourou também pode sair com `ERRO`, ou lenta**,
+  porque o servidor ainda está ocupado com a anterior. Recapture as duas, e não
+  leia o `ms` da vizinha.
 
 ### Capturando por navegador
 
@@ -865,6 +876,9 @@ Três medidas que custam uma rodada cada:
   solto não filtra nada e devolve a lista inteira, que se lê como "não achei".
 - **A lista padrão de candidaturas vem filtrada.** Registro recém-criado pode
   não aparecer nela; procure pelo marcador `ZZ-TESTE-HOMOLOG`, não pela lista.
+- **O `--confirmar` apaga toda candidatura com o marcador, não só a que ele
+  criou.** Cenário próprio da rodada que leve `ZZ-TESTE-HOMOLOG` no nome da
+  candidatura é montado depois dele, ou some na limpeza.
 - **O campo de foto aceita só jpg.** Mandar pdf nele reprova na validação
   própria, com mensagem nomeando o campo — e o relatório acusa um bloqueio que é
   do instrumento, não do sistema.
@@ -991,7 +1005,9 @@ O que cada um cobre, e o que ler no relatório:
   CarrierWave sobre o aluno de teste: sobe foto, salva, confere, remove, salva,
   confere. O veredito é `voltou_ao_estado_inicial: true`, com
   `upload_persistiu` e `remocao_persistiu` verdadeiros. Falso em qualquer um
-  deles é caminho de escrita quebrado, não ruído.
+  deles é caminho de escrita quebrado, não ruído. No `diff` dos dois lados, a
+  linha de `validacoes_proprias_reprovando` difere sempre, pelo id sorteado
+  (`filledform-<n>`); qualquer outra linha é achado.
 - `probe_submissao.rb --confirmar` — formulário público de candidatura de ponta
   a ponta: `criou: true` na fase 2 **e** `restantes com o marcador: 0` na limpeza.
   O zero sozinho não aprova: envio que deu erro também se limpa. Com `criou:
