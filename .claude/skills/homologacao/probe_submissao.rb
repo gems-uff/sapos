@@ -358,7 +358,8 @@ begin
         .map(function (el) { return el.innerText.replace(/\\s+/g, ' ').trim(); })
         .filter(function (texto) { return texto.length > 0; });
       return {
-        url: location.pathname,
+        // O caminho traz o codigo da inscricao.
+        url: location.pathname.replace(/\\/apply\\/[^\\/]+/, '/apply/REDACTED'),
         erro: err ? err.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300) : null,
         aviso: avisos.length ? avisos[0].slice(0, 200) : null
       };

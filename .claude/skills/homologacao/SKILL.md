@@ -108,8 +108,9 @@ A ordem importa: escrita muda o que a captura enxerga, então cada lado escreve
    com o relatório listando cada issue atendida, o roteiro dela e, item a
    item, a sonda que o mede, ou "sem roteiro".
 1. **Deploy da versão atual de produção** em homologação.
-2. **Passada de escrita no lado "antes"** — ver "Passada de escrita". Os scripts
-   se limpam sozinhos, então o lado volta ao estado em que começou.
+2. **Passada de escrita no lado "antes"** — ver "Passada de escrita". Ela
+   desfaz o que escreve e repõe as travas, então o lado volta ao estado em que
+   começou.
 3. **Captura "antes"** — os três conjuntos, em diretórios separados. Com
    instrumento novo, duas vezes seguidas: é o controle A/A (ver "Verifique o
    instrumento, não só o sistema").
@@ -568,9 +569,11 @@ e-mail da inscrição").
 
 A pré-inscrição, a entrada com o código e a recuperação passam pelo reCAPTCHA,
 que o Selenium headless não vence. Para exercitá-las pela tela — e com elas a
-troca de e-mail confirmada por link —, o reCAPTCHA é desligado **só na instância de homologação e só enquanto o exercício roda**. O
-exercício escreve na cópia e manda e-mail: vem **depois** da captura do lado
-"depois", nunca entre as duas fotos.
+troca de e-mail confirmada por link —, o reCAPTCHA é desligado **só na instância
+de homologação e só enquanto o exercício roda**. O exercício escreve na cópia e
+manda e-mail: vem **depois** da captura do lado "depois". Só a pré-inscrição de
+teste (os blocos 1 e 3 abaixo, com o `pre` no meio) entra antes de uma captura,
+na passada de escrita de cada lado, e sai antes da foto.
 
 ```bash
 set -a; source ~/.sapos_staging_env; set +a
@@ -822,11 +825,17 @@ já estar assim —, e é exatamente essa ambiguidade que a rodada existe para
 eliminar.
 
 Onde ela entra na ordem: **antes da captura de cada lado** (passos 2 e 6), e
-nunca entre a captura "antes" e a "depois". Os dois
-scripts se limpam sozinhos — foto que sobe e sai, candidatura que é criada e
-apagada —, então cada lado volta ao estado em que começou e as capturas dos dois
-lados enxergam a mesma coisa. O rastro que sobra é linha em `/versions` e
-`/reports`, que já divergem sempre por causa da própria varredura.
+nunca entre a captura "antes" e a "depois". Cada lado termina a passada como
+começou — foto que sobe e sai, candidatura criada e apagada, travas repostas —,
+e as capturas dos dois lados enxergam a mesma coisa. O rastro que sobra é linha
+em `/versions` e `/reports`, que já divergem sempre por causa da própria
+varredura.
+
+O formulário público só abre com o código que chega por e-mail. Por isso cada
+lado destrava o e-mail para o endereço de teste, desliga o reCAPTCHA e começa
+uma pré-inscrição (o `--confirmar` a gasta: são duas na rodada), e repõe tudo
+**antes da captura e do deploy seguinte**. Com a trava ligada o código não chega
+e a sonda para sem medir.
 
 ```bash
 # passo 0: o valor VIVO de redirect_email (ver "Regras de segurança"). Sai 0 na
@@ -838,14 +847,21 @@ EXPLORE_OUT=$LADO/escrita bundle exec ruby $S/conferir_redirect_email.rb
 EXPLORE_OUT=$LADO/escrita bundle exec ruby $S/probe_escrita.rb              # diagnostico
 EXPLORE_OUT=$LADO/escrita bundle exec ruby $S/probe_escrita.rb --confirmar  # ciclo de foto
 
-# com a pré-inscrição de teste e as variáveis de "Submeter o formulário"
-bundle exec ruby $S/abrir_processo_seletivo.rb abrir 5
-SAPOS_PROCESSO_URL=<simple_url do 5> EXPLORE_OUT=$LADO/submissao_escrita \
-  bundle exec ruby $S/probe_submissao.rb --confirmar
-bundle exec ruby $S/abrir_processo_seletivo.rb fechar 5
+# formulário público, com os blocos das seções citadas:
+#   a. destravar: bloco 1 de "Exercício de e-mail da inscrição" (confere sai 1)
+#   b. OUT=$LADO/submissao_escrita e o bloco de "Submeter o formulário": abrir o
+#      processo, pré-inscrição, código da caixa de teste, sonda
+#   c. repor: bloco 3 do exercício (confere sai 0, g-recaptcha de volta na tela)
+#   d. só então fechar o processo: o edital fechado não mostra o g-recaptcha
 
 diff $ANTES/escrita/probe_escrita.json $DEPOIS/escrita/probe_escrita.json
+diff $ANTES/submissao_escrita/probe_submissao.json $DEPOIS/submissao_escrita/probe_submissao.json
 ```
+
+A passada de cada lado termina quando as três conferências do bloco 3 batem:
+`git status` sem o `production.rb`, trava em 0 e g-recaptcha na tela. O
+`limpa_exercicio_email.rb` do mesmo bloco apaga também as mensagens da
+pré-inscrição e do envio, que senão ficam em `notification_logs`.
 
 Numa rodada em que o lado "antes" não foi corrido — porque a versão antiga já saiu
 do ar, por exemplo —, a passada no lado novo ainda vale como portão de release.
@@ -880,11 +896,12 @@ O que cada um cobre, e o que ler no relatório:
   costuma ser dado real: campo com `required` nativo vazio, que o candidato
   deixou em branco antes de o template passar a exigir.
 
-O que a passada **não** cobre, e por isso não se conclui dela: disparo de e-mail.
-Só exercite e-mail quando a mudança tocar Devise, `lib/notifier.rb`, template de
-mensagem ou a entrega — e aí siga as "Regras de segurança", que pedem o valor
-vivo de `redirect_email` antes de qualquer disparo. Upgrade que não toca nada
-disso não justifica destravar a variável numa cópia de produção.
+De e-mail, a passada prova só que o código da pré-inscrição chega. Troca de
+endereço, recuperação do código, carta, Devise e notificações pedem exercício
+próprio, quando a mudança tocar Devise, `lib/notifier.rb`, template de mensagem
+ou a entrega. Nos dois casos valem as "Regras de segurança": o valor vivo de
+`redirect_email` conferido antes, e a variável destravada só pelo tempo do
+exercício, fora do horário da `maintenance:run`.
 
 ### Zero diferença na estática não é evidência sobre widget
 
