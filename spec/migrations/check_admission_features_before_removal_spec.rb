@@ -299,10 +299,14 @@ RSpec.describe CheckAdmissionFeaturesBeforeRemoval do
     end
   end
 
-  # A resposta em branco já gravada muda junto com o modo como o campo abre.
-  it "avisa das respostas em branco já gravadas na seleção que abria em branco" do
+  # A opção em branco do campo Seleção vem sempre (#855): a que abria em branco
+  # pela marca, sem texto, não muda, e a mensagem não a cita.
+  it "não acusa a seleção que abria em branco, e segue acusando a que abria respondida" do
     campo(7, "default_check" => true, "default" => "", "values" => ["A"])
+    expect(mensagem).to be_nil
 
-    expect(mensagem.squish).to include("a resposta já gravada está em branco: quem o reabrir e salvar sem mexer nela grava essa opção")
+    campo(8, "default_check" => true, "default" => "A", "values" => ["A"])
+    expect(mensagem).to include("(form_fields): 1 (id 8).")
+    expect(mensagem).not_to match(/primeira opção|Não informado/)
   end
 end

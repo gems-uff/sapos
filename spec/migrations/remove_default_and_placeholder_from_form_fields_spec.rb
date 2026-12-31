@@ -45,11 +45,13 @@ RSpec.describe RemoveDefaultAndPlaceholderFromFormFields do
   it "tira a marca ligada sem texto onde ela não muda como o campo abre" do
     field(1, form_field::SELECT, "values" => ["A"], "required" => true, "default_check" => true, "default" => "")
     field(2, form_field::RADIO, "values" => ["A"], "default_check" => true)
+    # A que abria em branco por causa da marca: toda seleção abre em branco.
+    field(3, form_field::SELECT, "values" => ["A"], "default_check" => true, "default" => "")
 
     run_migration(described_class, :up)
 
     expect(configurations.transform_values { |text| JSON.parse(text) }).to eq(
-      1 => { "values" => ["A"], "required" => true }, 2 => { "values" => ["A"] }
+      1 => { "values" => ["A"], "required" => true }, 2 => { "values" => ["A"] }, 3 => { "values" => ["A"] }
     )
   end
 
@@ -76,7 +78,6 @@ RSpec.describe RemoveDefaultAndPlaceholderFromFormFields do
     "valor padrão num texto" => [form_field::STRING, { "default" => "A" }],
     "placeholder" => [form_field::NUMBER, { "placeholder" => "Ex.: 10" }],
     "valor padrão numa seleção, com a marca desligada" => [form_field::SELECT, { "default" => "A", "default_check" => false }],
-    "seleção não obrigatória que abre em branco" => [form_field::SELECT, { "default" => "", "default_check" => true }],
     "valor padrão num radio" => [form_field::RADIO, { "default" => "A" }],
     "opções selecionadas por padrão" => [form_field::COLLECTION_CHECKBOX, { "default_values" => ["A"] }],
     "caixa única que abre marcada" => [form_field::SINGLE_CHECKBOX, { "default_check" => true }],

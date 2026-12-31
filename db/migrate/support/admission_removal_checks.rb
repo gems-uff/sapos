@@ -330,13 +330,13 @@ module AdmissionRemovalChecks
       MSG
     end
 
-    # A marca sem texto só muda como dois tipos abrem: a caixa única, marcada, e
-    # a seleção não obrigatória, em branco, e não na primeira opção.
+    # A marca sem texto só muda como a caixa única abre: marcada. A seleção que
+    # abria em branco por ela continua assim, porque toda seleção tem a opção em
+    # branco.
     def default_and_placeholder_in_use
       ids = form_fields_with(DEFAULT_KEYS).filter_map do |id, type, configuration|
-        opens_marked = type == "Checkbox Único" || (type == "Seleção" && configuration["required"].blank?)
         id if configuration.values_at(*DEFAULT_CONTENT[type]).any?(&:present?) ||
-          (opens_marked && configuration["default_check"].present?)
+          (type == "Checkbox Único" && configuration["default_check"].present?)
       end
       return if ids.empty?
 
@@ -348,10 +348,7 @@ module AdmissionRemovalChecks
            aparecem com a marca ligada), desligue a marca e esvazie as opções selecionadas por padrão. Antes:
            - a instrução ao candidato cabe na descrição do campo;
            - a opção que só existe entre as selecionadas por padrão tem de entrar em "Opções", ou some das
-             respostas já dadas;
-           - a Seleção não obrigatória passa a abrir na primeira opção, também no formulário em que a resposta
-             já gravada está em branco: quem o reabrir e salvar sem mexer nela grava essa opção. Se o campo abria
-             em branco, ponha no alto da lista uma opção como "Não informado", ou torne-o obrigatório.
+             respostas já dadas.
       MSG
     end
 
