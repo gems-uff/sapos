@@ -33,9 +33,6 @@ RSpec.describe Admissions::AdmissionPhase, type: :model do
     Admissions::AdmissionPhase.new(
       name: "Fase 1",
       can_edit_candidate: false,
-      candidate_can_see_member: false,
-      candidate_can_see_shared: false,
-      candidate_can_see_consolidation: false,
     )
   end
   subject { admission_phase }

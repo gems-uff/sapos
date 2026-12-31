@@ -7,8 +7,8 @@ require "rails_helper"
 
 # A página pública da inscrição, como o candidato a alcança e o que ela lhe
 # mostra. O candidato não tem login nem papel: o que o separa das outras
-# inscrições é o código, e o que o separa do trabalho da comissão é o que cada
-# fase e cada ranking liberam para ele.
+# inscrições é o código, e nada do trabalho da comissão (parecer, consolidação e
+# posição no ranking) aparece para ele.
 RSpec.describe "Pagina da inscricao vista pelo candidato", type: :request do
   # Entra pelo formulário de recuperação, com o e-mail e o código, e devolve o
   # texto da página da inscrição.
@@ -164,51 +164,18 @@ RSpec.describe "Pagina da inscricao vista pelo candidato", type: :request do
         expect(position_and_machine(workflow.ranking_links.first, @kim)).to eq([1, "Ampla concorrência"])
       end
 
-      it "mostra a inscricao e a quem as cartas foram pedidas, e nada da comissao enquanto nada e liberado" do
+      it "mostra a inscricao e a quem as cartas foram pedidas, e nada da comissao" do
         pagina = pagina_do_candidato(@process, @kim)
 
         expect(pagina).to include("Linha 1")
         expect(pagina).to include("Rec Um", "rec-dois@example.com")
         expect(pagina).not_to include("Nota de formação")
+        expect(pagina).not_to include("Nota de apresentação")
         expect(pagina).not_to include("Nota final")
         expect(pagina).not_to include(@vagas.name)
       end
 
-      it "mostra o formulario compartilhado so da fase que o libera" do
-        @avaliacao.update!(candidate_can_see_shared: true)
-
-        pagina = pagina_do_candidato(@process, @kim)
-
-        expect(pagina).to include("Nota de formação")
-        expect(pagina).not_to include("Nota de apresentação")
-        expect(pagina).not_to include("Nota final")
-      end
-
-      it "mostra a consolidacao so da fase que a libera" do
-        @avaliacao.update!(candidate_can_see_consolidation: true)
-
-        pagina = pagina_do_candidato(@process, @kim)
-
-        expect(pagina).to include("Nota final")
-        expect(pagina).not_to include("Nota de formação")
-      end
-
-      it "mostra o ranking so quando a configuracao dele o libera" do
-        @vagas.update!(candidate_can_see: true)
-
-        pagina = pagina_do_candidato(@process, @kim)
-
-        expect(pagina).to include(@vagas.name)
-        expect(pagina).not_to include("Nota de formação")
-        expect(pagina).not_to include("Nota final")
-      end
-
-      it "nunca mostra o conteudo das cartas nem o codigo de acesso delas, com tudo liberado" do
-        Admissions::AdmissionPhase.update_all(
-          candidate_can_see_shared: true, candidate_can_see_member: true, candidate_can_see_consolidation: true
-        )
-        Admissions::RankingConfig.update_all(candidate_can_see: true)
-
+      it "nao mostra o conteudo das cartas nem o codigo de acesso delas" do
         pagina = pagina_do_candidato(@process, @kim)
 
         expect(pagina).to include("Rec Um")
@@ -252,14 +219,8 @@ RSpec.describe "Pagina da inscricao vista pelo candidato", type: :request do
         end
       end
 
-      it "nao mostra o parecer de membro nenhum enquanto a fase nao libera" do
+      it "nao mostra o parecer de membro nenhum" do
         expect(pagina_do_candidato(@process, @gil)).not_to include("Parecer do membro")
-      end
-
-      it "mostra o parecer de cada membro quando a fase libera" do
-        @avaliacao.update!(candidate_can_see_member: true)
-
-        expect(pagina_do_candidato(@process, @gil)).to include("Parecer do membro 1", "Parecer do membro 2")
       end
     end
   end

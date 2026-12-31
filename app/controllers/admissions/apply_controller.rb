@@ -42,7 +42,7 @@ class Admissions::ApplyController < Admissions::ProcessBaseController
       submitted_params(creating: creating),
       has_letter_forms: false,
       has_phases: @admission_application.admission_phase.present?,
-      has_rankings: true,
+      has_rankings: false,
       can_edit_override: false,
       check_candidate_permission: true,
       committee_permission_user: nil

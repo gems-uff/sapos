@@ -52,21 +52,6 @@
           </p>
         <% end %>
       </div>
-      <% @admission_application.ordered_rankings.reverse.each do |ranking| %>
-        <% next if !ranking.filled_form.is_filled %>
-        <% next if !ranking.ranking_config.candidate_can_see %>
-        <div>
-          <%= toggable_area(ranking.ranking_config.name, id: "ranking-#{ranking.id}") do %>
-            <ol>
-              <li>
-                <%= render partial: "admissions/filled_form/show/filled_form_template", locals: {
-                  form_template: ranking.filled_form.form_template,
-                  filled_form: ranking.filled_form } %>
-              </li>
-            </ol>
-          <% end %>
-        </div>
-      <% end %>
       <%
         disabled = false
         phases = @admission_process.phases.order(:order).filter_map do |p|

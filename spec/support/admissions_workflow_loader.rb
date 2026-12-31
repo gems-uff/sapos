@@ -178,9 +178,6 @@ class AdmissionsWorkflowLoader
       Admissions::AdmissionPhase.create!(
         name: json["name"],
         can_edit_candidate: json["can_edit_candidate"], candidate_can_edit: json["candidate_can_edit"],
-        candidate_can_see_member: json["candidate_can_see_member"],
-        candidate_can_see_shared: json["candidate_can_see_shared"],
-        candidate_can_see_consolidation: json["candidate_can_see_consolidation"],
         committee_can_see_other_individual: json["committee_can_see_other_individual"],
         member_form: json["member_form_id"] && template(json["member_form_id"]),
         shared_form: json["shared_form_id"] && template(json["shared_form_id"]),

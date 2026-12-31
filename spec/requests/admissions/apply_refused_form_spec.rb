@@ -286,15 +286,6 @@ RSpec.describe "O que volta do envio recusado na página do candidato", type: :r
       expect(response.body).not_to include("Extra 2", "Etapa 2")
     end
 
-    it "controle: o que a fase deixa ver volta com o rótulo" do
-      @primeira.update!(candidate_can_see_shared: true)
-      resultado = create_phase_result(@inscricao, @primeira, Admissions::AdmissionPhaseResult::SHARED, fields: { "Conceito" => "valor-1" })
-
-      recusa(forjado(resultado, "valor-2"))
-
-      expect(digitado_no_aviso.values).to eq([{ "Conceito" => "valor-2" }])
-    end
-
     it "não estoura com o que não tem o formato da página" do
       base = { "admission_phase_id" => @segunda.id.to_s, "mode" => Admissions::AdmissionPhaseResult::CANDIDATE }
       [[{ "enable_submission" => "1" }], { "fields_attributes" => ["texto"] }, { "fields_attributes" => { "0" => { "file" => "texto" } } }].each do |formulario|

@@ -234,13 +234,10 @@ class Admissions::AdmissionPhase < ActiveRecord::Base
     result[:phase_forms] = phase_forms.filter do |phase_form|
       can_edit_form = can_edit_phase
       if check_candidate_permission
-        next false if phase_form[:mode] == :shared && !self.candidate_can_see_shared
-        next false if phase_form[:mode] == :member && !self.candidate_can_see_member
-        next false if phase_form[:mode] == :consolidation && !self.candidate_can_see_consolidation
-        # O candidato, como a comissao, so preenche a fase em curso: o que a
-        # fase abre com "Candidato pode editar" e o formulario principal
-        # (AdmissionApplication#can_edit_main_form?).
-        can_edit_form = can_edit_phase && phase_form[:mode] == :candidate
+        # O candidato so ve o formulario que ele mesmo preenche, e so o altera
+        # na fase em curso: o que a fase abre com "Candidato pode editar" e o
+        # formulario principal (AdmissionApplication#can_edit_main_form?).
+        next false if phase_form[:mode] != :candidate
       end
       if committee_permission_user.present?
         # A comissao so preenche a fase em curso (can_edit_phase): o formulario

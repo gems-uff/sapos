@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_210000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_210100) do
   create_table "accomplishments", force: :cascade do |t|
     t.date "conclusion_date"
     t.datetime "created_at", precision: nil, null: false
@@ -121,9 +121,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_210000) do
     t.integer "approval_condition_id"
     t.boolean "can_edit_candidate", default: false, null: false
     t.boolean "candidate_can_edit", default: false, null: false
-    t.boolean "candidate_can_see_consolidation", default: false, null: false
-    t.boolean "candidate_can_see_member", default: false, null: false
-    t.boolean "candidate_can_see_shared", default: false, null: false
     t.integer "candidate_form_id"
     t.boolean "committee_can_see_other_individual", default: false, null: false
     t.integer "consolidation_form_id"
@@ -869,7 +866,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_210000) do
   create_table "ranking_configs", force: :cascade do |t|
     t.string "behavior_on_invalid_condition", default: "Erro - apenas em seletores"
     t.string "behavior_on_invalid_ranking", default: "Erro"
-    t.boolean "candidate_can_see", default: false, null: false
     t.datetime "created_at", null: false
     t.integer "form_condition_id"
     t.integer "form_template_id"

@@ -703,9 +703,6 @@
  "admission_phases": [
   {
    "candidate_can_edit": false,
-   "candidate_can_see_member": false,
-   "candidate_can_see_shared": false,
-   "candidate_can_see_consolidation": false,
    "committee_can_see_other_individual": false,
    "member_form_id": null,
    "shared_form_id": 3,
@@ -740,9 +737,6 @@
   },
   {
    "candidate_can_edit": false,
-   "candidate_can_see_member": false,
-   "candidate_can_see_shared": false,
-   "candidate_can_see_consolidation": false,
    "committee_can_see_other_individual": false,
    "member_form_id": null,
    "shared_form_id": 5,
@@ -767,9 +761,6 @@
   },
   {
    "candidate_can_edit": false,
-   "candidate_can_see_member": false,
-   "candidate_can_see_shared": false,
-   "candidate_can_see_consolidation": false,
    "committee_can_see_other_individual": true,
    "member_form_id": 7,
    "shared_form_id": null,
@@ -805,9 +796,6 @@
   },
   {
    "candidate_can_edit": false,
-   "candidate_can_see_member": false,
-   "candidate_can_see_shared": false,
-   "candidate_can_see_consolidation": false,
    "committee_can_see_other_individual": false,
    "member_form_id": null,
    "shared_form_id": 5,
@@ -832,9 +820,6 @@
   },
   {
    "candidate_can_edit": false,
-   "candidate_can_see_member": false,
-   "candidate_can_see_shared": false,
-   "candidate_can_see_consolidation": false,
    "committee_can_see_other_individual": false,
    "member_form_id": null,
    "shared_form_id": 9,

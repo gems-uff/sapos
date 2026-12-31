@@ -270,19 +270,17 @@ RSpec.describe Admissions::AdmissionPhase, "pendências e formulários", type: :
     end
 
     context "com a permissão do candidato" do
-      it "esconde o que a fase não deixa o candidato ver e só libera o formulário dele" do
+      it "só entrega o formulário dele, liberado" do
         result = @phase.prepare_application_forms(@application, check_candidate_permission: true)
         expect(forms_by_mode(result).keys).to eq([:candidate])
         expect(result[:phase_forms][0][:can_edit_form]).to be true
       end
 
-      it "mostra o que a fase deixa ver, sem liberar edição" do
-        @phase.update!(candidate_can_see_shared: true, candidate_can_see_member: true, candidate_can_see_consolidation: true)
+      it "não entrega o que a comissão produziu nem depois da decisão, e tranca o dele" do
         @application.update!(status: Admissions::AdmissionApplication::APPROVED)
         result = @phase.prepare_application_forms(@application, check_candidate_permission: true)
-        by_mode = forms_by_mode(result)
-        expect(by_mode.keys).to contain_exactly(:shared, :candidate, :member, :consolidation)
-        expect(result[:phase_forms].none? { |form| form[:can_edit_form] }).to be true
+        expect(forms_by_mode(result).keys).to eq([:candidate])
+        expect(result[:phase_forms][0][:can_edit_form]).to be false
       end
 
       context "com a fase deixando o candidato editar" do

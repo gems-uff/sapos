@@ -210,9 +210,6 @@ staging_phase = Admissions::AdmissionPhase.new({
   candidate_form: nil,
   can_edit_candidate: true,
   candidate_can_edit: false,
-  candidate_can_see_member: false,
-  candidate_can_see_shared: false,
-  candidate_can_see_consolidation: false,
   committee_can_see_other_individual: false,
 })
 staging_phase.approval_condition = Admissions::FormCondition.new({ mode: "Condição", field: "Homologação", condition: "=", value: "Deferida" })
@@ -228,9 +225,6 @@ evaluation_phase = Admissions::AdmissionPhase.create({
   candidate_form: nil,
   can_edit_candidate: false,
   candidate_can_edit: false,
-  candidate_can_see_member: false,
-  candidate_can_see_shared: false,
-  candidate_can_see_consolidation: false,
   committee_can_see_other_individual: true,
 })
 evaluation_phase.approval_condition = Admissions::FormCondition.new({ mode: "Condição", field: "Nota final", condition: ">=", value: "6" })
@@ -280,8 +274,6 @@ general_ranking = Admissions::RankingConfig.new({
   name: "Ranking de mestrado",
   behavior_on_invalid_condition: "Erro - apenas em seletores",
   behavior_on_invalid_ranking: "Erro",
-  candidate_can_see: false,
-
 })
 general_ranking.form_condition = Admissions::FormCondition.new({ mode: "Condição", field: "Nota final", condition: ">=", value: "6" })
 general_ranking.ranking_columns.build({ name: "Nota final", order: "DESC" })
@@ -308,7 +300,6 @@ scholarship_ranking = Admissions::RankingConfig.new({
   name: "Ranking de bolsas de mestrado",
   behavior_on_invalid_condition: "Erro - apenas em seletores",
   behavior_on_invalid_ranking: "Erro",
-  candidate_can_see: false,
   form_condition: scholarship_condition,
 })
 scholarship_ranking.ranking_columns.build({ name: "Nota final", order: "DESC" })

@@ -14,9 +14,6 @@ FactoryBot.define do
     # association :candidate_form, factory: form_template
     name { "Fase 1" }
     can_edit_candidate { false }
-    candidate_can_see_member { false }
-    candidate_can_see_shared { false }
-    candidate_can_see_consolidation { false }
 
     trait :with_member_form do
       member_form { create(:form_template) }
