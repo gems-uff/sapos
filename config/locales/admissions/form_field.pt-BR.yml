@@ -53,9 +53,6 @@ pt-BR:
           state_required: Estado Obrigatório
           country_required: País Obrigatório
           number_required: Número Obrigatório
-          default: Valor padrão
-          default_blank_title: Se o valor definido não existir na lista, este campo será o texto que aparece inicialmente no componente, mas não uma opção válida.
-          placeholder: Placeholder
           field: Campo
           rows: Linhas
           cols: Colunas
@@ -73,10 +70,6 @@ pt-BR:
             add: Adicionar extensão
           minselection: Quantidade mínima
           maxselection: Quantidade máxima
-          default_values:
-            title: Opções selecionadas por padrão
-            add: Adicionar opção
-          default_check: Valor padrão
           special_field_notice: Este campo não possui mapeamento 1:1 para campo de aluno. Pode ser que a importação não esteja implementada ou funcione parcialmente
           field_of: Campo de
           fields: Campos
@@ -190,7 +183,6 @@ pt-BR:
           values_blank_error: Nenhuma opção pode estar em branco
           statuses_present_error: Pelo menos uma situação deve ser adicionada
           statuses_blank_error: Nenhuma situação pode estar em branco
-          default_values_blank_error: Nenhuma opção selecionada por padrão pode estar em branco
           selection_count_error: Quantidade mínima não pode ser maior do que quantidade máxima
           field_present_error: Campo deve ser selecionado
           invalid_field: Campo não permitido

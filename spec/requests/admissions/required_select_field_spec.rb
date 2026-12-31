@@ -5,15 +5,11 @@
 
 require "rails_helper"
 
-# Select obrigatorio so exigia preenchimento no navegador num ramo estreito da
-# configuracao: com "default_check" ligado E um default fora da lista de valores,
-# que vira prompt. Fora dele -- inclusive no caso comum, sem default_check --
-# nada exigia. O <li> saia marcado como obrigatorio, o servidor recusava, e entre
-# os dois nao havia ninguem barrando.
+# O select obrigatorio e exigido no navegador (required do HTML5) e conferido de
+# novo no servidor.
 #
-# Diferente do campo de radio, que tambem nao usa o required do HTML5 mas
-# registra validacao propria em customFormValidations: ali a exigencia existe,
-# so passa por outro mecanismo. No select nao havia nem um nem outro.
+# O campo de radio nao usa o required do HTML5: registra validacao propria em
+# customFormValidations.
 RSpec.describe "Admissions required select field", type: :request do
   def processo_com(simple_url, configuration)
     template = FactoryBot.create(:form_template, name: "Inscrição")
@@ -54,17 +50,6 @@ RSpec.describe "Admissions required select field", type: :request do
     )
 
     expect(select_do(processo)["required"]).to be_nil
-  end
-
-  # Controle do unico ramo que ja exigia: default fora da lista vira prompt.
-  # Garante que a correcao nao troque um mecanismo pelo outro.
-  it "keeps requiring the select that shows a prompt as default" do
-    processo = processo_com("mestrado-select-prompt", {
-      values: VALORES, required: true,
-      default_check: true, default: "Selecione"
-    })
-
-    expect(select_do(processo)["required"]).to be_present
   end
 
   it "still refuses a blank select on the server" do

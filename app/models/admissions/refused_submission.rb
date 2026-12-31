@@ -257,7 +257,7 @@ class Admissions::RefusedSubmission
         scholarities_change(form_field, stored, entries(entry[:scholarities_attributes]))
       elsif entry[:list].is_a?(Array)
         list = entry[:list].select(&:present?)
-        options = form_field.get_values_map("default_values").merge(form_field.get_values_map("values"))
+        options = form_field.get_values_map("values")
         list.map { |item| options[item] || item }.join(", ").presence || blank_text if list.sort != Array(stored.list).map(&:to_s).select(&:present?).sort
       elsif entry[:value].is_a?(String)
         synced = owner && form_field.sync.present? && owner[Admissions::FormField::SYNCS_MAP[form_field.sync]]

@@ -21,8 +21,8 @@ RSpec.describe "Gravação recusada da candidatura: o que foi digitado volta", t
   before(:each) do
     @template = create_admission_template("Inscricao", {
       "Apelido" => { field_type: field::STRING, configuration: { required: true } },
-      "Area" => { field_type: field::SELECT, configuration: { values: %w[Redes Bancos], default: "Redes", default_check: true } },
-      "Turno" => { field_type: field::RADIO, configuration: { values: %w[Manhã Noite], default: "Manhã" } },
+      "Area" => { field_type: field::SELECT, configuration: { values: %w[Redes Bancos] } },
+      "Turno" => { field_type: field::RADIO, configuration: { values: %w[Manhã Noite] } },
       "Idiomas" => { field_type: field::COLLECTION_CHECKBOX, configuration: { values: %w[Inglês Francês Alemão], maxselection: "2" } },
       "Nascimento" => field::DATE,
       "Extras" => field::GROUP,
@@ -59,7 +59,7 @@ RSpec.describe "Gravação recusada da candidatura: o que foi digitado volta", t
     "#as_admissions__admission_applications-#{@application.id}-edit-div"
   end
 
-  # Altera o formulário de inscrição inteiro: troca escolhas com valor padrão,
+  # Altera o formulário de inscrição inteiro: troca as escolhas gravadas,
   # remove a formação gravada e acrescenta outra, e escolhe um arquivo.
   def preencher_inscricao
     fill_in "Apelido", with: "Digitado"

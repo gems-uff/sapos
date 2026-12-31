@@ -105,7 +105,6 @@ class Admissions::FormField < ActiveRecord::Base
       validate_values(config, "values")
     when Admissions::FormField::COLLECTION_CHECKBOX
       validate_values(config, "values")
-      validate_values(config, "default_values", check_presence: false)
       validate_selection_count(config)
     when Admissions::FormField::STUDENT_FIELD
       validate_presence(config, "field")
@@ -144,10 +143,10 @@ class Admissions::FormField < ActiveRecord::Base
     validate_values(config, "statuses")
   end
 
-  def validate_values(config, field, check_presence: true)
-    if check_presence && config[field].blank?
+  def validate_values(config, field)
+    if config[field].blank?
       self.errors.add(:base, :"#{field}_present_error")
-    elsif config[field].present? && config[field].any? { |x| x.strip == "" }
+    elsif config[field].any? { |x| x.strip == "" }
       self.errors.add(:base, :"#{field}_blank_error")
     end
   end

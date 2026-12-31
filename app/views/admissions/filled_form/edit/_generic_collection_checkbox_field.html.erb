@@ -1,8 +1,6 @@
 <%
   collection_id = "select_#{SecureRandom.random_number(1_000_000)}"
-  default_values = form_field.get_values_map("default_values")
-  original_value = form_field.get_values_map("values")
-  values = original_value.merge(default_values).merge(original_value)
+  values = form_field.get_values_map("values")
   values = values.map { |k, v| [v, k] }
 %>
 <li id="<%= collection_id %>"

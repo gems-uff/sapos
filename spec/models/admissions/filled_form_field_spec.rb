@@ -587,76 +587,30 @@ RSpec.describe Admissions::FilledFormField, type: :model do
   end
 
   describe "Methods" do
-    describe "set_default_values" do
-      it "should set the value as default if current value is nil and type is STRING" do
-        @form_field.configuration = '{"default": "a"}'
-        @form_field.field_type = Admissions::FormField::STRING
-        filled_form_field.value = nil
-        filled_form_field.set_default_values
-        expect(filled_form_field.value).to eq("a")
-      end
-      it "should set the value as default if current value is nil, type is SELECT, and the value exists in values" do
-        @form_field.configuration = '{"default": "a", "values": ["a", "b"]}'
-        @form_field.field_type = Admissions::FormField::SELECT
-        filled_form_field.value = nil
-        filled_form_field.set_default_values
-        expect(filled_form_field.value).to eq("a")
-      end
-      it "should not set the value as default if current value is nil, type is SELECT, and the value does not exist in values" do
-        @form_field.configuration = '{"default": "a", "values": ["c", "b"]}'
-        @form_field.field_type = Admissions::FormField::SELECT
-        filled_form_field.value = nil
-        filled_form_field.set_default_values
-        expect(filled_form_field.value).to eq(nil)
-      end
-      it "should set the list as default if current list is nil, and type is COLLECTION_CHECKBOX" do
-        @form_field.configuration = '{"default_values": ["a", "b"]}'
+    describe "set_unanswered_value" do
+      it "should set the list as empty if current list is nil, and type is COLLECTION_CHECKBOX" do
         @form_field.field_type = Admissions::FormField::COLLECTION_CHECKBOX
         filled_form_field.list = nil
-        filled_form_field.set_default_values
-        expect(filled_form_field.list).to eq(["a", "b"])
+        filled_form_field.set_unanswered_value
+        expect(filled_form_field.list).to eq([])
       end
-      it "should set the value as default if current value is nil and type is RADIO" do
-        @form_field.configuration = '{"default": "a", "values": {"a": "a"}}'
-        @form_field.field_type = Admissions::FormField::RADIO
-        filled_form_field.value = nil
-        filled_form_field.set_default_values
-        expect(filled_form_field.value).to eq("a")
-      end
-      it "should set the value as 1 if default_check is true and current value is nil and type is SINGLE_CHECKBOX" do
-        @form_field.configuration = '{"default_check": true}'
+      it "should set the value as 0 if current value is nil and type is SINGLE_CHECKBOX" do
         @form_field.field_type = Admissions::FormField::SINGLE_CHECKBOX
         filled_form_field.value = nil
-        filled_form_field.set_default_values
-        expect(filled_form_field.value).to eq("1")
-      end
-      it "should set the value as 0 if default_check is true and current value is nil and type is SINGLE_CHECKBOX" do
-        @form_field.configuration = '{"default_check": false}'
-        @form_field.field_type = Admissions::FormField::SINGLE_CHECKBOX
-        filled_form_field.value = nil
-        filled_form_field.set_default_values
+        filled_form_field.set_unanswered_value
         expect(filled_form_field.value).to eq("0")
       end
-      it "should set the value as default if current value is nil and type is TEXT" do
-        @form_field.configuration = '{"default": "a"}'
-        @form_field.field_type = Admissions::FormField::TEXT
-        filled_form_field.value = nil
-        filled_form_field.set_default_values
-        expect(filled_form_field.value).to eq("a")
-      end
-      it "should set the value as default if current value is nil and type is NUMBER" do
-        @form_field.configuration = '{"default": "1"}'
-        @form_field.field_type = Admissions::FormField::NUMBER
-        filled_form_field.value = nil
-        filled_form_field.set_default_values
+      it "should keep the current value if type is SINGLE_CHECKBOX" do
+        @form_field.field_type = Admissions::FormField::SINGLE_CHECKBOX
+        filled_form_field.value = "1"
+        filled_form_field.set_unanswered_value
         expect(filled_form_field.value).to eq("1")
       end
-      it "should set the value as default if current value is nil and type is DATE" do
-        @form_field.configuration = '{"default": "2024/01/01"}'
-        @form_field.field_type = Admissions::FormField::DATE
-        filled_form_field.value = nil
-        filled_form_field.set_default_values
-        expect(filled_form_field.value).to eq("2024/01/01")
+      it "should keep the current list if type is COLLECTION_CHECKBOX" do
+        @form_field.field_type = Admissions::FormField::COLLECTION_CHECKBOX
+        filled_form_field.list = ["a"]
+        filled_form_field.set_unanswered_value
+        expect(filled_form_field.list).to eq(["a"])
       end
     end
     describe "to_label" do

@@ -46,27 +46,16 @@ class Admissions::FilledFormField < ActiveRecord::Base
   accepts_nested_attributes_for :scholarities, reject_if: :all_blank,
     allow_destroy: true
 
-  after_initialize :set_default_values
+  after_initialize :set_unanswered_value
 
-  def set_default_values
-    return if self.form_field.nil?
-    configuration = self.form_field.config_hash
-    case self.form_field.field_type
-    when Admissions::FormField::STRING
-      self.value = configuration["default"] if self.value.nil?
-    when Admissions::FormField::SELECT
-      self.value = configuration["default"] if self.value.nil? &&
-        self.form_field.get_values_map("values")[configuration["default"]].present?
+  # A caixa que ninguem marcou vale "0", e a lista sem marcacao, a lista vazia.
+  # Os outros tipos comecam sem valor.
+  def set_unanswered_value
+    case self.form_field&.field_type
     when Admissions::FormField::COLLECTION_CHECKBOX
-      self.list = self.form_field.get_values_map("default_values").keys if
-        self.list.nil?
-    when Admissions::FormField::RADIO
-      self.value = configuration["default"] if self.value.nil? &&
-        self.form_field.get_values_map("values")[configuration["default"]].present?
+      self.list = [] if self.list.nil?
     when Admissions::FormField::SINGLE_CHECKBOX
-      self.value = configuration["default_check"] ? "1" : "0" if self.value.nil?
-    when Admissions::FormField::TEXT, Admissions::FormField::NUMBER, Admissions::FormField::DATE
-      self.value = configuration["default"] if self.value.nil?
+      self.value = "0" if self.value.nil?
     end
   end
 
@@ -315,9 +304,7 @@ class Admissions::FilledFormField < ActiveRecord::Base
     end
     case field_type
     when Admissions::FormField::COLLECTION_CHECKBOX
-      default_values = form_field.get_values_map("default_values")
-      original_value = form_field.get_values_map("values")
-      values_map = original_value.merge(default_values)
+      values_map = form_field.get_values_map("values")
       return blank if self.list.blank?
       values = self.list.filter_map { |x| values_map[x] if x.present? }
       values.join(", ")

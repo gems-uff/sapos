@@ -429,15 +429,13 @@ RSpec.describe "O que volta da edição recusada da candidatura", type: :request
   describe "cada tipo de campo" do
     aluno = ->(campo, **mais) { { field_type: field::STUDENT_FIELD, configuration: { field: campo }.merge(mais) } }
     tipos = {
-      "Texto curto" => [{ field_type: field::STRING, configuration: { default: "padrao" } }, "curto"],
+      "Texto curto" => [field::STRING, "curto"],
       "Texto longo" => [field::TEXT, "linha 1\r\nlinha 2"],
       "Numero" => [field::NUMBER, "7.5"],
       "Data" => [field::DATE, "01/02/2020"],
       "Lista" => [{ field_type: field::SELECT, configuration: { values: %w[A B] } }, "B"],
-      "Lista com padrao" => [{ field_type: field::SELECT, configuration: { values: %w[A B], default: "A", default_check: true } }, "B"],
       "Escolha" => [{ field_type: field::RADIO, configuration: { values: %w[A B] } }, "B"],
-      "Escolha com padrao" => [{ field_type: field::RADIO, configuration: { values: %w[A B], default: "A" } }, "B"],
-      "Caixas" => [{ field_type: field::COLLECTION_CHECKBOX, configuration: { values: %w[A B C], default_values: ["C"] } }, %w[A B]],
+      "Caixas" => [{ field_type: field::COLLECTION_CHECKBOX, configuration: { values: %w[A B C] } }, %w[A B]],
       "Caixa unica" => [field::SINGLE_CHECKBOX, "1"],
       "Grupo" => [field::GROUP, nil],
       "Explicacao" => [{ field_type: field::HTML, configuration: { html: "<p>Leia</p>" } }, nil],
@@ -506,7 +504,7 @@ RSpec.describe "O que volta da edição recusada da candidatura", type: :request
       gravar(envio_de(pagina_devolvida))
       expect(response).to have_http_status(:redirect)
       gravados = @inscricao.reload.filled_form.to_fields_hash
-      expect(gravados["Lista com padrao"].value).to eq("B")
+      expect(gravados["Lista"].value).to eq("B")
       expect(gravados["Formacao"].scholarities.map(&:course)).to eq(["Física"])
       expect(gravados["Aluno formacao"].scholarities.map(&:start_date)).to eq([Date.new(2020, 3, 1)])
       expect(@inscricao.filled_form.fields.count).to eq(tipos.size)
@@ -538,7 +536,7 @@ RSpec.describe "O que volta da edição recusada da candidatura", type: :request
 
       expect(digitado_no_aviso).to eq("Candidatura" => {
         "Texto curto" => "curto", "Texto longo" => "linha 1\r\nlinha 2", "Numero" => "7.5", "Data" => "01/02/2020",
-        "Lista" => "B", "Lista com padrao" => "B", "Escolha" => "B", "Escolha com padrao" => "B", "Caixas" => "A, B",
+        "Lista" => "B", "Escolha" => "B", "Caixas" => "A, B",
         "Caixa unica" => "Marcado", "Cidade" => "Niterói, RJ, Brasil", "Endereco" => "Rua A, 10",
         "Aluno CPF" => "123.456.789-09", "Aluno nascimento" => "10/05/1998", "Aluno naturalidade" => "Niterói, RJ, Brasil",
         "Aluno endereco" => "Rua B, 20",
@@ -551,10 +549,6 @@ RSpec.describe "O que volta da edição recusada da candidatura", type: :request
       passar_para(@segunda)
       gravar({ "filled_form_attributes" => preenchido(tipos) })
       aberta = abrir.slice("filled_form_attributes")
-      # A lista e a escolha com padrão abrem no padrão, e não no gravado.
-      aberta["filled_form_attributes"]["fields_attributes"].reject! do |_, entrada|
-        Admissions::FormField.find(entrada["form_field_id"]).name.end_with?("com padrao")
-      end
       @segunda.update!(can_edit_candidate: false)
 
       recusa(aberta)

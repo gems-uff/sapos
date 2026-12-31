@@ -14,7 +14,7 @@ RSpec.describe Admissions::FilledFormField, "texto e cópia para o aluno", type:
       "texto" => Admissions::FormField::STRING,
       "opcao" => { field_type: Admissions::FormField::SELECT, configuration: { "values" => ["Sim", "Não"] } },
       "marcacoes" => { field_type: Admissions::FormField::COLLECTION_CHECKBOX,
-                       configuration: { "values" => ["Alfa", "Beta"], "default_values" => ["Gama"] } },
+                       configuration: { "values" => ["Alfa", "Beta"] } },
       "anexo" => Admissions::FormField::FILE,
       "cidade" => Admissions::FormField::CITY,
       "endereco" => Admissions::FormField::RESIDENCY,
@@ -62,8 +62,8 @@ RSpec.describe Admissions::FilledFormField, "texto e cópia para o aluno", type:
       expect(field("opcao").to_text).to eq("-")
     end
 
-    it "lista as marcações pelos rótulos, inclusive as padrão" do
-      expect(field("marcacoes", list: ["Alfa", "Gama", ""]).to_text).to eq("Alfa, Gama")
+    it "lista as marcações pelos rótulos" do
+      expect(field("marcacoes", list: ["Alfa", "Beta", ""]).to_text).to eq("Alfa, Beta")
       expect(field("marcacoes", list: []).to_text).to eq("-")
     end
 

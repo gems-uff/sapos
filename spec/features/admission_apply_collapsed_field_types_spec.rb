@@ -39,7 +39,7 @@ RSpec.describe "Admission apply: área recolhida por tipo de campo", type: :feat
     before(:each) do
       abrir_inscricao("Nivel" => {
         field_type: Admissions::FormField::SELECT,
-        configuration: { "required" => true, "values" => ["A", "B"], "default_check" => true, "default" => "" }
+        configuration: { "required" => true, "values" => ["A", "B"] }
       })
     end
 

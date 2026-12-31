@@ -64,13 +64,10 @@ function form_field_config_base(form_field) {
     } else if (selected_value == "string") {
       form_field.widgets = [
         config_form_field_checkbox(form_field, "required"),
-        config_form_field_input(form_field, "default"),
-        config_form_field_input(form_field, "placeholder")
       ]
     } else if (selected_value == "select" ) {
       form_field.widgets = [
         config_form_field_checkbox(form_field, "required"),
-        config_form_field_blank(form_field, "default"),
         config_form_field_values(form_field, "values", {
           required: true, non_blank: true
         }),
@@ -79,7 +76,6 @@ function form_field_config_base(form_field) {
       form_field.widgets = [
         config_form_field_checkbox(form_field, "required"),
         config_form_field_checkbox(form_field, "vertical_layout"),
-        config_form_field_blank(form_field, "default"),
         config_form_field_values(form_field, "values", {
           required: true, non_blank: true
         })
@@ -91,18 +87,10 @@ function form_field_config_base(form_field) {
         config_form_field_values(form_field, "values", {
           required: true, non_blank: true
         }),
-        config_form_field_values(form_field, "default_values", {
-          non_blank: true
-        }),
-      ]
-    } else if (selected_value == "single_checkbox") {
-      form_field.widgets = [
-        config_form_field_checkbox(form_field, "default_check"),
       ]
     } else if (selected_value == "text") {
       form_field.widgets = [
         config_form_field_checkbox(form_field, "required"),
-        config_form_field_input(form_field, "default"),
         config_form_field_input(form_field, "rows"),
         config_form_field_input(form_field, "cols"),
       ]
