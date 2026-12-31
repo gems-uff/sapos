@@ -137,11 +137,12 @@ RSpec.describe "Arquivo enviado fora de campo de arquivo", type: :request do
       template = create_admission_template("Inscricao", campos)
       @processo = FactoryBot.create(
         :admission_process, name: "Mestrado", simple_url: "arq-#{SecureRandom.hex(4)}",
-        form_template: template, require_session: false,
+        form_template: template,
         start_date: Date.current - 10.days, end_date: Date.current + 10.days,
         edit_date: Date.current + 20.days
       )
       @inscricao = create_application(@processo, fields: { "Apelido" => "", "Anexo" => "" })
+      enter_application(@inscricao)
     end
 
     let(:formulario) { @inscricao.filled_form }
@@ -180,7 +181,7 @@ RSpec.describe "Arquivo enviado fora de campo de arquivo", type: :request do
       )
       @processo = FactoryBot.create(
         :admission_process, name: "Mestrado", simple_url: "arqc-#{SecureRandom.hex(4)}",
-        form_template: template, letter_template: @carta_template, require_session: false,
+        form_template: template, letter_template: @carta_template,
         start_date: Date.current - 10.days, end_date: Date.current + 10.days,
         edit_date: Date.current + 20.days
       )

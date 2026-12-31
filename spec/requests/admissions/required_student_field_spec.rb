@@ -32,7 +32,7 @@ RSpec.describe "Admissions required student field", type: :request do
   # Um campo por processo: assim o input do campo e o unico cujo name termina em
   # [value], e a medida nao depende da ordem em que o template os monta.
   def input_do(processo)
-    get new_admission_apply_path(admission_id: processo.simple_id)
+    open_application_form(processo)
     Nokogiri::HTML(response.body).css("input").find do |input|
       input["name"].to_s.end_with?("[value]")
     end
@@ -73,9 +73,7 @@ RSpec.describe "Admissions required student field", type: :request do
     processo = processo_local_de_expedicao
     campo = processo.form_template.fields.first
 
-    expect {
-      submete(processo, campo, "")
-    }.not_to change { Admissions::AdmissionApplication.count }
+    expect(submete(processo, campo, "").filled_form.is_filled).to be(false)
   end
 
   # O prejuizo relatado na #604: recusada a submissao, os anexos que o candidato
@@ -112,16 +110,6 @@ RSpec.describe "Admissions required student field", type: :request do
         file: Rack::Test::UploadedFile.new(caminho, "image/png")
       }
     end
-    post admission_apply_index_path(admission_id: processo.simple_id), params: {
-      commit: "Enviar inscrição",
-      record: {
-        name: "ZZ-TESTE Candidato", email: "zzteste@ic.uff.br",
-        filled_form_attributes: {
-          form_template_id: processo.form_template.id,
-          enable_submission: "1",
-          fields_attributes: campos
-        }
-      }
-    }
+    submit_application(processo, filled_form_attributes: { enable_submission: "1", fields_attributes: campos })
   end
 end

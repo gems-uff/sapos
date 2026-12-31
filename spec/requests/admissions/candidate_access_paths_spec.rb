@@ -6,15 +6,15 @@
 require "rails_helper"
 
 # Caminhos do lado do candidato que nenhum exemplo percorria (#720): a tela do
-# processo com sessao repreenchida pela recuperacao, a recusa do captcha na
-# inscricao e na recuperacao, o acesso direto ao formulario de processo com
-# sessao, o codigo de inscricao inexistente e a edicao depois do prazo.
+# processo repreenchida pela recuperacao, a recusa do captcha na inscricao e na
+# recuperacao, o endereco do formulario novo que nao existe mais, o codigo de
+# inscricao inexistente e a edicao depois do prazo.
 RSpec.describe "Acesso do candidato a inscricao", type: :request do
   before(:each) do
     @template = FactoryBot.create(:form_template, name: "Inscricao")
     @process = FactoryBot.create(
       :admission_process, name: "Mestrado Acesso", simple_url: "mestrado-acesso",
-      form_template: @template, require_session: true,
+      form_template: @template,
       start_date: Date.current - 10.days, end_date: Date.current + 10.days,
       edit_date: Date.current + 20.days
     )
@@ -27,7 +27,7 @@ RSpec.describe "Acesso do candidato a inscricao", type: :request do
     )
   end
 
-  describe "tela do processo com sessao" do
+  describe "tela do processo" do
     it "repreenche e abre a recuperacao quando o link traz o e-mail" do
       get admission_path(id: @process.simple_id), params: { email: "link.recuperacao@example.com" }
 
@@ -88,8 +88,10 @@ RSpec.describe "Acesso do candidato a inscricao", type: :request do
   end
 
   describe "formulario de inscricao" do
-    it "recusa o acesso direto ao formulario novo de processo com sessao" do
-      get new_admission_apply_path(admission_id: @process.simple_id)
+    # O endereco em que a inscricao sem codigo nascia (#855). Quem o guardou
+    # volta para a lista de editais, de onde comeca.
+    it "leva o endereco do formulario novo para a lista de editais" do
+      get "#{admission_path(id: @process.simple_id)}/apply/new"
 
       expect(response).to redirect_to(admissions_path)
       expect(flash[:alert]).to eq(I18n.t("errors.admissions.invalid_application"))
@@ -111,6 +113,7 @@ RSpec.describe "Acesso do candidato a inscricao", type: :request do
           edit_date: Date.current - 10.days
         )
         @app = inscricao(@fechado)
+        enter_application(@app)
       end
 
       it "manda a edicao de volta para a inscricao com o aviso" do

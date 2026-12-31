@@ -26,7 +26,7 @@ RSpec.describe "Mensagens do processo seletivo pelos modelos embutidos", type: :
     )
     @process = FactoryBot.create(
       :admission_process, name: "Mestrado das Mensagens", simple_url: "mensagens",
-      form_template: inscricao, letter_template: carta, min_letters: 1, max_letters: 1, require_session: true,
+      form_template: inscricao, letter_template: carta, min_letters: 1, max_letters: 1,
       start_date: Date.current - 10.days, end_date: Date.current + 10.days, edit_date: Date.current + 20.days
     )
     @campo = inscricao.fields.first

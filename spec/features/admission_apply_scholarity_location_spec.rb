@@ -31,7 +31,7 @@ RSpec.describe "Escolaridade com id de item repetido", type: :feature, js: true 
   end
 
   def reenviar_sem_mudar
-    visit edit_admission_apply_path(admission_id: @process.simple_id, id: @application.token)
+    visit_application_edit(@application)
     expect(page).to have_selector(".scholarity-location", count: 2)
     find("input[type=submit]", match: :first).click
     expect(page).to have_no_current_path(/edit/)
@@ -40,7 +40,7 @@ RSpec.describe "Escolaridade com id de item repetido", type: :feature, js: true 
   # Id repetido junta os locais; o formato prende o id a 64 bits sorteados,
   # longe do sorteio entre 10000 valores que repetia.
   it "dá a cada item um id próprio, de 64 bits" do
-    visit edit_admission_apply_path(admission_id: @process.simple_id, id: @application.token)
+    visit_application_edit(@application)
     ids = all("ol.scholarity", visible: :all).map { |item| item[:id] }
 
     expect(ids.size).to eq 2

@@ -49,20 +49,20 @@ RSpec.describe "Admissions required file field", type: :request do
     )
   end
 
-  def input_de(caminho)
-    get caminho
+  def input_da_pagina
     Nokogiri::HTML(response.body).at_css("input[type=file]")
   end
 
   def input_sem_arquivo
-    input_de(new_admission_apply_path(admission_id: @process.simple_id))
+    open_application_form(@process)
+    input_da_pagina
   end
 
   def input_com_arquivo
     app = com_arquivo
-    input_de(edit_admission_apply_path(
-      admission_id: @process.simple_id, id: app.token
-    ))
+    enter_application(app)
+    get edit_admission_apply_path(admission_id: @process.simple_id, id: app.token)
+    input_da_pagina
   end
 
   # Linha de base: sem arquivo, a obrigatoriedade tem de continuar valendo na

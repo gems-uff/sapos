@@ -80,7 +80,7 @@ RSpec.describe "Envio sem os campos que a ação espera", type: :request do
 
   describe "pela página pública do processo seletivo" do
     before(:each) do
-      @process = FactoryBot.create(:admission_process, require_session: true,
+      @process = FactoryBot.create(:admission_process,
         start_date: Date.current - 2, end_date: Date.current + 5, edit_date: Date.current + 6)
     end
 

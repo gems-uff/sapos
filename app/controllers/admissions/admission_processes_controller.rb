@@ -18,7 +18,7 @@ class Admissions::AdmissionProcessesController < ApplicationController
     form_columns = [
       :name, :simple_url, :year, :semester, :start_date, :end_date, :edit_date,
       :form_template, :letter_template, :min_letters, :max_letters,
-      :allow_multiple_applications, :require_session, :visible,
+      :allow_multiple_applications, :visible,
       :staff_can_edit, :staff_can_undo,
       :level, :enrollment_status, :enrollment_number_field, :admission_date,
       :phases, :rankings
@@ -33,7 +33,7 @@ class Admissions::AdmissionProcessesController < ApplicationController
     config.show.columns = [
       :name, :year_semester, :simple_id, :start_date, :end_date,
       :form_template, :letter_template, :min_letters, :max_letters,
-      :allow_multiple_applications, :require_session, :visible,
+      :allow_multiple_applications, :visible,
       :is_open?, :admission_applications_count,
       :admission_applications
     ]

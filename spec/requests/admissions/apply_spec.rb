@@ -21,6 +21,7 @@ RSpec.describe "Admissions::ApplyController", type: :request do
         :filled_form, form_template: @template, is_filled: true
       )
     )
+    enter_application(@application)
   end
 
   describe "PUT update without the record parameter" do
@@ -120,18 +121,6 @@ RSpec.describe "Admissions::ApplyController", type: :request do
         admission_id: @process.simple_id, id: @application.token
       ))
       expect(@application.reload.filled_form.is_filled).to be(true)
-    end
-  end
-
-  describe "POST create without the record parameter" do
-    it "sends the candidate back to the empty form with a message" do
-      post admission_apply_index_path(admission_id: @process.simple_id),
-        params: { commit: "Enviar inscrição" }
-
-      expect(response).to redirect_to(
-        new_admission_apply_path(admission_id: @process.simple_id)
-      )
-      expect(flash[:alert]).to eq I18n.t("errors.admissions.empty_submission")
     end
   end
 end

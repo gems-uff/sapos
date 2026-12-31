@@ -21,7 +21,7 @@ RSpec.describe "Cartas de recomendação no envio recusado por validação", typ
       "Carta", { "Texto" => Admissions::FormField::STRING }, template_type: Admissions::FormTemplate::RECOMMENDATION_LETTER
     )
     @processo = create_closed_admission_process(
-      inscricao, simple_url: "cartas-a-mais", require_session: false, end_date: Date.current + 1.day,
+      inscricao, simple_url: "cartas-a-mais", end_date: Date.current + 1.day,
       edit_date: Date.current + 5.days, letter_template: carta, min_letters: 2, max_letters: 3
     )
   end
@@ -31,21 +31,19 @@ RSpec.describe "Cartas de recomendação no envio recusado por validação", typ
   end
 
   def inscrever(dado:, cartas:)
-    post admission_apply_index_path(admission_id: @processo.simple_id), params: { record: {
-      name: "Candidata", email: "candidata@example.com",
+    submit_application(@processo,
       filled_form_attributes: {
-        form_template_id: @processo.form_template_id, enable_submission: "1",
+        enable_submission: "1",
         fields_attributes: { "0" => { form_field_id: @processo.form_template.fields.sole.id, value: dado } },
       },
       letter_requests_attributes: cartas.each_with_index.to_h do |email, i|
         [i.to_s, { name: "Pessoa #{i}", email: email, telephone: "" }]
-      end,
-    } }
+      end)
   end
 
   # Controles do cenário.
   it "abre a inscrição nova com as linhas do mínimo" do
-    get new_admission_apply_path(admission_id: @processo.simple_id)
+    open_application_form(@processo)
 
     expect(cartas_na(Nokogiri::HTML(response.body))).to eq(["", ""])
   end

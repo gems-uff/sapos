@@ -18,7 +18,7 @@ RSpec.describe "Gravação da candidatura com registro removido depois de a pág
       "Carta", { "Texto" => Admissions::FormField::STRING }, template_type: Admissions::FormTemplate::RECOMMENDATION_LETTER
     )
     @processo = create_closed_admission_process(
-      inscricao, simple_url: "registro-removido", staff_can_edit: true, require_session: false,
+      inscricao, simple_url: "registro-removido", staff_can_edit: true,
       edit_date: Date.current + 5.days, letter_template: carta, min_letters: 0, max_letters: 3
     )
     @inscricao = create_application(@processo, fields: { "Dado" => "de antes" })
@@ -79,6 +79,7 @@ RSpec.describe "Gravação da candidatura com registro removido depois de a pág
 
   describe "na página do candidato" do
     before(:each) do
+      enter_application(@inscricao)
       onde = { admission_id: @processo.simple_id, id: @inscricao.token }
       @gravacao = admission_apply_path(**onde)
       @record = aberta(edit_admission_apply_path(**onde))

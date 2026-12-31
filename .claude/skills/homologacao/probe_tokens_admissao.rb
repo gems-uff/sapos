@@ -1,6 +1,6 @@
 # frozen_string_literal: true
-# Processo com require_session so deixa abrir a inscricao no navegador que a
-# recuperou, e a prova disso e o token guardado em session[:admission_tokens].
+# A inscricao so abre no navegador que a recuperou com o codigo, e a prova disso
+# e o token guardado em session[:admission_tokens].
 # O add_token_to_session cria a chave no topo na primeira vez e daí em diante
 # muta o Set em lugar -- a mesma forma de escrita que o active_scaffold usa para
 # a busca. Enquanto a sessao nao enxergava mutacao em lugar, so o PRIMEIRO token
@@ -33,15 +33,11 @@
 # Cuidado ao depurar: quando o #find recusa, o redirect devolve token e e-mail
 # do candidato na QUERY STRING. Nao imprima nem guarde a URL desta tela.
 
-# O processo TEM de ter require_session ligado, senao a tela abre para qualquer
-# navegador e a sonda mede o nada. A copia tem processos dos dois tipos, e a
-# coluna nao aparece na lista -- por isso quem roda escolhe o processo, e o
-# passo de controle confere que a trava esta mesmo ativa antes de valer a
-# medida. Sem default: o processo e dado da instalacao.
+# O processo nao tem default: e dado da instalacao. O passo de controle confere
+# que a trava esta mesmo ativa antes de valer a medida.
 require_relative "explore_common"
 
-COMO_ACHAR = "processo com require_session ligado e duas candidaturas, no minimo " \
-             "(Admissions::AdmissionProcess.where(require_session: true))"
+COMO_ACHAR = "processo com duas candidaturas, no minimo"
 PROCESSO_NOME = env_obrigatoria("SAPOS_PROCESSO_TOKENS_NOME", "nome do #{COMO_ACHAR}")
 PROCESSO_URL = env_obrigatoria("SAPOS_PROCESSO_TOKENS_URL", "simple_url do #{COMO_ACHAR}")
 
@@ -147,9 +143,9 @@ begin
   url_b = "#{BASE}/admissions/#{PROCESSO_URL}/apply/#{b[0]}"
 
   # CONTROLE PRIMEIRO: sem ter recuperado nada, a tela de B tem de ser negada.
-  # Se ela abrir, o processo esta sem require_session e o exemplar nao tem o
-  # caso -- a medida seguinte diria "abriu" nos dois lados, e isso se leria como
-  # correcao funcionando. Por isso a sonda RECUSA a medida em vez de reportar.
+  # Se ela abrir, a trava nao existe -- a medida seguinte diria "abriu" nos dois
+  # lados, e isso se leria como correcao funcionando. Por isso a sonda RECUSA a
+  # medida em vez de reportar.
   driver.manage.delete_all_cookies
   driver.navigate.to(url_b)
   settle(driver, wait)
@@ -159,8 +155,8 @@ begin
 
   unless guarda_ativa
     relatorio[:medida_recusada] =
-      "A tela de B abriu sem sessao: o processo #{PROCESSO_NOME} esta sem " \
-      "require_session, entao nao ha trava para medir. Escolha outro processo."
+      "A tela de B abriu em #{PROCESSO_NOME} sem o codigo dela ter sido " \
+      "apresentado: nao ha trava para medir, e isso e defeito da aplicacao."
     puts "MEDIDA RECUSADA: #{relatorio[:medida_recusada]}"
     throw :recusar
   end

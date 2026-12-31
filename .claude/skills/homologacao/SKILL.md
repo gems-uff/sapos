@@ -546,16 +546,15 @@ Comparar é diferenciar os dois JSON.
 ### Tokens de inscrição na sessão
 
 O `probe_tokens_admissao.rb` mede a outra ponta do estado que atravessa
-requisições: processo com `require_session` só deixa abrir a inscrição no
-navegador que a recuperou, e a prova é o token guardado na sessão.
+requisições: a inscrição só abre no navegador que a recuperou com o código, e a
+prova é o token guardado na sessão.
 
 ```bash
 SAPOS_PROCESSO_TOKENS_NOME='<nome do processo>' SAPOS_PROCESSO_TOKENS_URL=<simple_url> \
   EXPLORE_OUT=$LADO/tokens bundle exec ruby $S/probe_tokens_admissao.rb
 ```
 
-O processo tem `require_session` ligado e ao menos duas candidaturas; o mesmo
-nos dois lados.
+O processo tem ao menos duas candidaturas; o mesmo nos dois lados.
 
 **Com o reCAPTCHA ligado ela não mede nada na cópia, e isso é esperado:** a
 homologação roda em ambiente *production*, onde `should_use_recaptcha` é true,
@@ -567,10 +566,9 @@ e-mail da inscrição").
 
 ### Exercício de e-mail da inscrição, com o reCAPTCHA desligado por um momento
 
-Em processo com sessão, a pré-inscrição, a entrada com o código e a recuperação
-passam pelo reCAPTCHA, que o Selenium headless não vence. Para exercitá-las
-pela tela — e com elas a troca de e-mail confirmada por link —, o reCAPTCHA é
-desligado **só na instância de homologação e só enquanto o exercício roda**. O
+A pré-inscrição, a entrada com o código e a recuperação passam pelo reCAPTCHA,
+que o Selenium headless não vence. Para exercitá-las pela tela — e com elas a
+troca de e-mail confirmada por link —, o reCAPTCHA é desligado **só na instância de homologação e só enquanto o exercício roda**. O
 exercício escreve na cópia e manda e-mail: vem **depois** da captura do lado
 "depois", nunca entre as duas fotos.
 
@@ -611,9 +609,9 @@ bundle exec ruby $S/conferir_redirect_email.rb          # tem de sair 0 (travada
 curl -s "$SAPOS_STAGING_URL/admissions/<edital>" | grep -c g-recaptcha   # tem de ser > 0
 ```
 
-`<edital>` é o endereço (`simple_url`) de um processo **aberto e com sessão**;
-a cópia costuma ter algum sem inscrição nenhuma, que é o melhor exemplar
-(`Admissions::AdmissionProcess.open.where(require_session: true)`).
+`<edital>` é o endereço (`simple_url`) de um processo **aberto**; a cópia
+costuma ter algum sem inscrição nenhuma, que é o melhor exemplar
+(`Admissions::AdmissionProcess.open`).
 
 O que cada passo tem de mostrar: a pré-inscrição avisa para onde o código foi,
 sem exibi-lo; o primeiro envio diz "realizada"; o envio com outro endereço
@@ -634,12 +632,8 @@ e não acha a inscrição pelo antigo.
 - **O código vem no resumo da mensagem e o link no corpo.** A sonda os mascara
   no que imprime; não os copie para relatório, issue ou PR.
 
-Três coisas que a sonda carrega e que valem para qualquer medida de autorização:
+Duas coisas que a sonda carrega e que valem para qualquer medida de autorização:
 
-- **Escolher o exemplar é parte da medida.** A cópia tem processos com e sem
-  `require_session`, e a coluna não aparece na lista de processos. Candidatura de
-  processo sem a trava abre para qualquer navegador: a sonda diria "abriu" nos
-  dois lados, e isso se leria como correção funcionando.
 - **O controle vem primeiro.** Abrir a inscrição *sem* ter recuperado nada tem de
   ser negado; se não for, a sonda recusa a medida em vez de seguir.
 - **A negação não tem elemento de alerta.** A mensagem sai no corpo da página,
@@ -723,9 +717,19 @@ Ler prova o que a página **exige**; só submeter prova o que ela **faz**. O
 deixa **um** campo em branco e tenta enviar — medindo se o navegador barra e em
 qual campo.
 
+O formulário só abre com o código de uma inscrição. Antes da sonda, desligue o
+reCAPTCHA e destrave o e-mail (ver "Exercício de e-mail da inscrição") e comece
+uma pré-inscrição de teste; o código chega na caixa de teste. Cada
+`--confirmar` gasta uma. Ao fim, faça o passo 3 do exercício (travas e
+`limpa_exercicio_email.rb`), que apaga também as mensagens.
+
 ```bash
 bundle exec ruby $S/abrir_processo_seletivo.rb abrir 5
 export SAPOS_PROCESSO_URL=<simple_url do 5>
+export SAPOS_INSCRICAO_EMAIL=zz-teste-homolog-a@example.com
+EXPLORE_OUT=$OUT bundle exec ruby $S/exercicio_email_inscricao.rb pre \
+  $SAPOS_PROCESSO_URL "ZZ-TESTE-HOMOLOG Candidata" $SAPOS_INSCRICAO_EMAIL
+export SAPOS_INSCRICAO_CODIGO=<código recebido>
 EXPLORE_OUT=$OUT bundle exec ruby $S/probe_submissao.rb              # só o bloqueio, não escreve
 EXPLORE_OUT=$OUT bundle exec ruby $S/probe_submissao.rb --confirmar  # submete e apaga o que criou
 bundle exec ruby $S/abrir_processo_seletivo.rb fechar 5
@@ -740,9 +744,9 @@ num campo diferente do esperado — por isso o relatório traz `barrou_no_alvo`,
 não só `bloqueou`.
 
 **Não bloquear tem dois desfechos, e confundi-los esconde o defeito.** Navegador
-que barra sequer posta: a URL continua em `/apply/new`. Se postou, ou o servidor
-aceitou, ou recusou e re-renderizou — e aí a URL vira `/apply` **sem criar
-registro**, o que passa fácil por "foi bloqueado". O relatório separa os três.
+que barra sequer posta: a URL continua em `/edit`. Se postou, ou o servidor
+aceitou, ou recusou e re-renderizou — e nos dois casos a URL perde o `/edit`, o
+que faz a recusa passar por envio aceito. O relatório separa os três.
 
 Três medidas que custam uma rodada cada:
 
@@ -834,6 +838,7 @@ EXPLORE_OUT=$LADO/escrita bundle exec ruby $S/conferir_redirect_email.rb
 EXPLORE_OUT=$LADO/escrita bundle exec ruby $S/probe_escrita.rb              # diagnostico
 EXPLORE_OUT=$LADO/escrita bundle exec ruby $S/probe_escrita.rb --confirmar  # ciclo de foto
 
+# com a pré-inscrição de teste e as variáveis de "Submeter o formulário"
 bundle exec ruby $S/abrir_processo_seletivo.rb abrir 5
 SAPOS_PROCESSO_URL=<simple_url do 5> EXPLORE_OUT=$LADO/submissao_escrita \
   bundle exec ruby $S/probe_submissao.rb --confirmar
@@ -938,15 +943,12 @@ O combo de troca de papel só aparece depois do passo 2 (ele exige dois papéis)
 
 ### Se precisar do formulário público de inscrição
 
-A cópia não tem processo seletivo aberto, e **todos os processos dela vêm com
-`require_session` ligado** — que faz o `prepare_new_admission_application`
-desviar antes de o pedido chegar ao controller. São dois campos a mexer, não só
-a data de fim; e três quando o processo é novo, com o início ainda no futuro. O
-`abrir_processo_seletivo.rb abrir` guarda os originais e abre; o `fechar` os
-restaura e confere o que gravou.
+A cópia não tem processo seletivo aberto, e o processo novo tem também o início
+no futuro. O `abrir_processo_seletivo.rb abrir` guarda as datas originais e
+abre; o `fechar` as restaura e confere o que gravou.
 
-Prefira exercitar o **create**: ele só precisa do processo aberto, enquanto o
-update exigiria o token de uma inscrição de candidato real.
+O formulário só abre com o código de uma inscrição: comece uma de teste (ver
+"Submeter o formulário") e deixe intactas as de candidato real.
 
 ### Se não houver período de inscrição aberto
 
@@ -1124,7 +1126,7 @@ discordam.
   que toca o caminho ganha sonda própria para o envio, com o roteiro dela
   dizendo quantos e-mails saem.
 - **Mensagem que a tela só alcança pelo reCAPTCHA** (o `create` e o `find` da
-  inscrição em processo com sessão): exercite pela tela, com o reCAPTCHA
+  inscrição): exercite pela tela, com o reCAPTCHA
   desligado pelo tempo do exercício (ver "Exercício de e-mail da inscrição").
   Compor a mensagem no servidor, com `prepare_message` sobre uma candidatura
   não gravada, mede o modelo e a entrega, não o controller.

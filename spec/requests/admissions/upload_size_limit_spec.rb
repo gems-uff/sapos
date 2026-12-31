@@ -29,7 +29,7 @@ RSpec.describe "Admissions upload size limit", type: :request do
   end
 
   def pagina_de(processo)
-    get new_admission_apply_path(admission_id: processo.simple_id)
+    open_application_form(processo)
     response.body
   end
 

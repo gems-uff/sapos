@@ -36,59 +36,56 @@ RSpec.describe "Formulário de template: aviso de saída da página", type: :fea
   context "na inscrição" do
     before(:each) do
       template = create_admission_template("Inscricao", {
+        "Nome" => { field_type: Admissions::FormField::STRING, configuration: { "required" => true } },
         "Outros dados" => Admissions::FormField::GROUP,
         "Apelido" => { field_type: Admissions::FormField::STRING, configuration: { "required" => true } },
       })
-      visit new_admission_apply_path(admission_id: processo_com(template).simple_id)
+      visit_application_form(processo_com(template))
       expect(aviso_de_saida_armado?).to be true
     end
 
     # C2
     it "o navegador barra no nome em branco, visível, e o aviso continua armado" do
       find("#submit").click
-      expect_foco_em("#record_name")
-      expect(page).to have_current_path(/apply\/new/)
+      expect_foco_no_campo("Nome")
+      expect(page).to have_current_path(/\/edit\z/)
       expect(aviso_de_saida_armado?).to be true
     end
 
     # C2
     it "o navegador barra no Apelido em branco, no grupo recolhido, e o aviso continua armado" do
-      find("#record_name").set("Ana")
-      find("#record_email").set("ana@example.com")
+      fill_in "Nome", with: "Ana"
       recolher("Outros dados")
       find("#submit").click
       expect_foco_no_campo("Apelido")
-      expect(page).to have_current_path(/apply\/new/)
+      expect(page).to have_current_path(/\/edit\z/)
       expect(aviso_de_saida_armado?).to be true
     end
 
     # C3
     it "controle: no envio que segue, o aviso está desligado quando a página sai" do
-      find("#record_name").set("Ana")
-      find("#record_email").set("ana@example.com")
+      fill_in "Nome", with: "Ana"
       fill_in "Apelido", with: "Aninha"
       registrar_aviso_na_saida
       find("#submit").click
-      expect(page).to have_current_path(admissions_path)
+      expect(page).to have_content(I18n.t("admissions.apply.update.new_notice"))
       expect(aviso_na_saida).to eq "desligado"
     end
 
     # C3 pelo Enter, que envia pelo mesmo caminho do botao.
     it "controle: no envio pelo Enter que segue, o aviso está desligado quando a página sai" do
-      find("#record_name").set("Ana")
-      find("#record_email").set("ana@example.com")
+      fill_in "Nome", with: "Ana"
       fill_in "Apelido", with: "Aninha"
       registrar_aviso_na_saida
-      find("#record_name").send_keys(:enter)
-      expect(page).to have_current_path(admissions_path)
+      find_field("Nome").send_keys(:enter)
+      expect(page).to have_content(I18n.t("admissions.apply.update.new_notice"))
       expect(aviso_na_saida).to eq "desligado"
     end
 
     # Outro handler do formulario cancela o envio depois de as validacoes
     # passarem: a pagina nao sai, e o aviso fica.
     it "o envio cancelado por outro handler deixa o aviso armado" do
-      find("#record_name").set("Ana")
-      find("#record_email").set("ana@example.com")
+      fill_in "Nome", with: "Ana"
       fill_in "Apelido", with: "Aninha"
       page.execute_script(<<~JS)
         window.issue605Cancelados = 0;
@@ -98,7 +95,7 @@ RSpec.describe "Formulário de template: aviso de saída da página", type: :fea
         });
       JS
       find("#submit").click
-      expect(page).to have_current_path(/apply\/new/)
+      expect(page).to have_current_path(/\/edit\z/)
       expect(page.evaluate_script("window.issue605Cancelados")).to eq 1
       expect(aviso_de_saida_armado?).to be true
     end

@@ -37,7 +37,7 @@ RSpec.describe "Admissions: campo HTML sanitizado no formulário público", type
   end
 
   it "mantém formatação, links e tabela e remove script, style, iframe, manipuladores e javascript:" do
-    get new_admission_apply_path(admission_id: @process.simple_id)
+    open_application_form(@process)
 
     expect(response).to have_http_status(:ok)
     body = response.body
@@ -65,7 +65,7 @@ RSpec.describe "Admissions: campo HTML sanitizado no formulário público", type
             '<p style="behavior: url(x.htc); color: green">d</p>'
     }.to_json)
 
-    get new_admission_apply_path(admission_id: @process.simple_id)
+    open_application_form(@process)
 
     body = response.body
     expect(body).to include('<p style="color:red;font-weight:bold;">a</p>')

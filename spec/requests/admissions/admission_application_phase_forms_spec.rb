@@ -20,7 +20,7 @@ RSpec.describe "Formulários de fase na edição da candidatura", type: :request
     @ficha = create_admission_template("Ficha", { "Resumo" => Admissions::FormField::STRING })
     @parecer = create_admission_template("Parecer", { "Nota" => Admissions::FormField::STRING })
     @processo = create_closed_admission_process(
-      inscricao, simple_url: "formularios-de-fase", staff_can_edit: true, require_session: false
+      inscricao, simple_url: "formularios-de-fase", staff_can_edit: true
     )
     @primeira, @segunda = [1, 2].map do |ordem|
       add_phase(@processo, ordem, shared_form: @ficha, member_form: @parecer, can_edit_candidate: true)

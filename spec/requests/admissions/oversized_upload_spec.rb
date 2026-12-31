@@ -35,27 +35,18 @@ RSpec.describe "Admissions oversized upload", type: :request do
   end
 
   def inscrever(arquivo)
-    post admission_apply_index_path(admission_id: @process.simple_id), params: {
-      commit: "Enviar inscrição",
-      record: {
-        name: "ZZ-TESTE Candidato", email: "zzteste@ic.uff.br",
-        filled_form_attributes: {
-          form_template_id: @template.id,
-          enable_submission: "1",
-          fields_attributes: {
-            "0" => { form_field_id: @field.id, file: arquivo }
-          }
-        }
-      }
-    }
+    submit_application(@process, filled_form_attributes: {
+      enable_submission: "1", fields_attributes: { "0" => { form_field_id: @field.id, file: arquivo } }
+    })
   end
 
   it "refuses a file above the configured limit" do
     CustomVariable.create!(variable: :max_upload_size_mb, value: "1")
 
-    expect {
-      inscrever(arquivo_de(2.megabytes))
-    }.not_to change { Admissions::AdmissionApplication.count }
+    application = inscrever(arquivo_de(2.megabytes))
+
+    expect(application.filled_form.is_filled).to be(false)
+    expect(application.filled_form.fields).to be_empty
   end
 
   # Controle: dentro do limite a inscricao passa, com o arquivo preservado.
@@ -63,12 +54,10 @@ RSpec.describe "Admissions oversized upload", type: :request do
   it "accepts a file within the configured limit" do
     CustomVariable.create!(variable: :max_upload_size_mb, value: "5")
 
-    expect {
-      inscrever(arquivo_de(1.megabyte))
-    }.to change { Admissions::AdmissionApplication.count }.by(1)
+    application = inscrever(arquivo_de(1.megabyte))
 
-    campo = Admissions::AdmissionApplication.last.filled_form.fields.first
-    expect(campo.file).to be_present
+    expect(application.filled_form.is_filled).to be(true)
+    expect(application.filled_form.fields.first.file).to be_present
   end
 
   # O arquivo recusado fica em cache no registro, e a tela o mostraria como
@@ -93,8 +82,7 @@ RSpec.describe "Admissions oversized upload", type: :request do
     end
 
     it "volta da edicao com o arquivo gravado, nao com o recusado" do
-      inscrever(arquivo_de(100.kilobytes, "gravado"))
-      application = Admissions::AdmissionApplication.last
+      application = inscrever(arquivo_de(100.kilobytes, "gravado"))
       campo = application.filled_form.fields.first
       gravado = campo.file.identifier
 
@@ -151,18 +139,13 @@ RSpec.describe "Admissions oversized upload", type: :request do
     end
 
     def inscrever_com(envio, telefone)
-      post admission_apply_index_path(admission_id: @process.simple_id), params: {
-        record: {
-          name: "ZZ-TESTE Candidato", email: "zzteste@ic.uff.br",
-          filled_form_attributes: {
-            form_template_id: @template.id, enable_submission: "1",
-            fields_attributes: {
-              "0" => { form_field_id: @field.id }.merge(envio_do_arquivo(envio)),
-              "1" => { form_field_id: @telefone.id, value: telefone },
-            }
-          }
+      submit_application(@process, filled_form_attributes: {
+        enable_submission: "1",
+        fields_attributes: {
+          "0" => { form_field_id: @field.id }.merge(envio_do_arquivo(envio)),
+          "1" => { form_field_id: @telefone.id, value: telefone },
         }
-      }
+      })
     end
 
     def editar_com(application, envio, telefone)
@@ -183,8 +166,7 @@ RSpec.describe "Admissions oversized upload", type: :request do
     # Inscricao gravada com arquivo. O arquivo e guardado pelo hash do
     # conteudo: o gravado e o recebido tem tamanhos diferentes.
     def inscricao_gravada
-      inscrever_com(:nada, "2222-3333")
-      application = Admissions::AdmissionApplication.last
+      application = inscrever_com(:nada, "2222-3333")
       campo = campo_do_arquivo(application)
       campo.update!(file: arquivo_de(100.kilobytes, "zzgravado"))
       application
@@ -208,7 +190,7 @@ RSpec.describe "Admissions oversized upload", type: :request do
           arquivo_gravado = campo_do_arquivo(application).file.identifier
           editar_com(application, envio, telefone)
         else
-          expect { inscrever_com(envio, telefone) }.not_to change(Admissions::AdmissionApplication, :count)
+          expect(inscrever_com(envio, telefone).filled_form.is_filled).to be(false)
         end
 
         case esperado

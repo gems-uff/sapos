@@ -87,7 +87,7 @@ class AdmissionsWorkflowLoader
       admission_date: @process_json["admission_date"],
       min_letters: @process_json["min_letters"], max_letters: @process_json["max_letters"],
       allow_multiple_applications: @process_json["allow_multiple_applications"],
-      require_session: @process_json["require_session"], visible: @process_json["visible"],
+      visible: @process_json["visible"],
       staff_can_edit: @process_json["staff_can_edit"], staff_can_undo: @process_json["staff_can_undo"],
       enrollment_number_field: @process_json["enrollment_number_field"],
       level: level, enrollment_status: status,

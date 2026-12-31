@@ -21,7 +21,7 @@ RSpec.describe "Remoção de arquivo no envio recusado por validação", type: :
       "Anexo" => Admissions::FormField::FILE,
     })
     @processo = create_closed_admission_process(
-      inscricao, simple_url: "remover-anexo", require_session: false, edit_date: Date.current + 5.days
+      inscricao, simple_url: "remover-anexo", edit_date: Date.current + 5.days
     )
     anexo = Rack::Test::UploadedFile.new(Rails.root.join("spec", "fixtures", "user.png"))
     @inscricao = create_application(@processo, fields: { "Dado" => "x", "Anexo" => { file: anexo } })
@@ -29,6 +29,7 @@ RSpec.describe "Remoção de arquivo no envio recusado por validação", type: :
 
   def paginas(quem)
     if quem == :candidato
+      enter_application(@inscricao)
       onde = { admission_id: @processo.simple_id, id: @inscricao.token }
       return [edit_admission_apply_path(**onde), admission_apply_path(**onde)]
     end

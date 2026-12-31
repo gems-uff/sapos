@@ -3,7 +3,7 @@
 
 # Submete o formulario publico de candidatura, que e o caminho que a varredura
 # estatica e a leitura nao alcancam: aqui o formulario e preenchido, enviado, e
-# a candidatura tem de nascer do outro lado.
+# a candidatura tem de sair como enviada do outro lado.
 #
 # Serve a duas perguntas diferentes, e por isso tem dois modos:
 #
@@ -11,15 +11,17 @@
 #                    Mede se o navegador barra, e em QUAL campo. Nao escreve
 #                    nada -- a submissao e recusada antes de sair da pagina.
 #   com --confirmar  FASE 1 e depois FASE 2: completa o campo que faltava,
-#                    envia de verdade e confere que a candidatura foi criada.
-#                    Apaga o que criou ao terminar (--manter preserva).
+#                    envia de verdade e confere que a candidatura foi enviada.
+#                    Apaga a candidatura ao terminar (--manter preserva).
 #
 # A fase 1 sozinha ja e um teste de regressao barato para campo obrigatorio que
 # deixou de ser exigido no cliente: o defeito aparece como "nao bloqueou", ou
 # como bloqueio num campo diferente do esperado.
 #
-# PRE-REQUISITO: processo seletivo aberto. Use abrir_processo_seletivo.rb, e nao
-# esqueca de fechar depois.
+# PRE-REQUISITOS: processo seletivo aberto (abrir_processo_seletivo.rb, e nao
+# esqueca de fechar depois), reCAPTCHA desligado e uma pre-inscricao de teste
+# nele, feita com exercicio_email_inscricao.rb pre e nome comecado por
+# ZZ-TESTE-HOMOLOG. Cada --confirmar gasta uma pre-inscricao.
 #
 # Uso:
 #   set -a; source ~/.sapos_staging_env; set +a
@@ -29,7 +31,8 @@
 #   bundle exec ruby abrir_processo_seletivo.rb fechar 5
 #
 # Env: SAPOS_PROCESSO_URL (obrigatoria, o simple_url do processo que o
-# abrir_processo_seletivo.rb abriu) e SAPOS_CAMPO_ALVO, o rotulo
+# abrir_processo_seletivo.rb abriu), SAPOS_INSCRICAO_EMAIL e
+# SAPOS_INSCRICAO_CODIGO (obrigatorias, da pre-inscricao) e SAPOS_CAMPO_ALVO, o rotulo
 # do campo deixado em branco (padrao "local de expedi", casado no inicio do
 # rotulo -- "expedi" sozinho tambem casaria "Orgao expeditor").
 #
@@ -181,7 +184,7 @@ def enviar(driver, wait)
 end
 
 def apaga_criadas(driver, wait, marca)
-  # ESTA SONDA RODA ANONIMA -- o formulario publico dispensa sessao. Mas a
+  # ESTA SONDA RODA ANONIMA -- o formulario publico dispensa login. Mas a
   # limpeza usa tela ADMINISTRATIVA, e sem login ela cai no /users/sign_in:
   # nao acha link de exclusao (nao apaga nada) e nao acha linha com o marcador
   # (conta zero). O relatorio entao dizia "restantes: 0" tendo contado a tela de
@@ -287,12 +290,7 @@ def apaga_formularios_orfaos(marca)
 end
 
 begin
-  driver.navigate.to("#{BASE}/admissions/#{PROCESSO_URL}/apply/new")
-  settle(driver, wait)
-  unless driver.find_elements(css: "form.as_form, form").any?
-    abort "formulario nao abriu em #{PROCESSO_URL}. O processo esta aberto? " \
-          "Rode abrir_processo_seletivo.rb abrir <id>."
-  end
+  abrir_formulario_de_inscricao(driver, wait, PROCESSO_URL)
 
   # ---------- fase 1: bloqueio ----------
   relatorio[:preenchimento] = preenche(driver, CAMPO_ALVO, MARCA)

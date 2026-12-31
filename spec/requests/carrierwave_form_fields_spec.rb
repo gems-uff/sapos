@@ -31,15 +31,15 @@ RSpec.describe "Carrierwave form fields", type: :request do
       )
     end
 
-    describe "GET new" do
+    describe "GET edit of an application just started" do
       it "renders the form" do
-        get new_admission_apply_path(admission_id: @process.simple_id)
+        open_application_form(@process)
 
         expect(response).to have_http_status(:ok)
       end
 
       it "renders the file input of the field" do
-        get new_admission_apply_path(admission_id: @process.simple_id)
+        open_application_form(@process)
 
         expect(response.body).to include("Currículo")
         expect(response.body).to match(/<input[^>]*type="file"/)
@@ -62,6 +62,7 @@ RSpec.describe "Carrierwave form fields", type: :request do
           )
         )
         @application.filled_form.save!
+        enter_application(@application)
       end
 
       # O ramo com arquivo e outro: e o unico que monta o bloco de remocao, e o
@@ -90,7 +91,7 @@ RSpec.describe "Carrierwave form fields", type: :request do
   # pergunta que a homologacao nao conseguiu responder sobre registro real --
   # candidatura da replica tem arquivo pre-existente, campo obrigatorio e
   # restricao de extensao, e cada uma dessas camadas mascara a medida.
-  describe "POST create with an attachment" do
+  describe "PUT update with an attachment" do
     before(:each) do
       @template = FactoryBot.create(:form_template, name: "Inscrição")
       @campo_arquivo = FactoryBot.create(
@@ -107,27 +108,19 @@ RSpec.describe "Carrierwave form fields", type: :request do
     end
 
     def submete
-      post admission_apply_index_path(admission_id: @process.simple_id), params: {
-        commit: "Enviar inscrição",
-        record: {
-          name: "ZZ-TESTE Candidato", email: "zzteste@ic.uff.br",
-          filled_form_attributes: {
-            form_template_id: @template.id, enable_submission: "1",
-            fields_attributes: { "0" => {
-              form_field_id: @campo_arquivo.id,
-              file: Rack::Test::UploadedFile.new(
-                Rails.root.join("spec", "fixtures", "user.png"), "image/png"
-              )
-            } }
-          }
-        }
-      }
+      submit_application(@process, filled_form_attributes: {
+        enable_submission: "1",
+        fields_attributes: { "0" => {
+          form_field_id: @campo_arquivo.id,
+          file: Rack::Test::UploadedFile.new(
+            Rails.root.join("spec", "fixtures", "user.png"), "image/png"
+          )
+        } }
+      })
     end
 
-    it "creates the application" do
-      expect { submete }.to change {
-        Admissions::AdmissionApplication.count
-      }.by(1)
+    it "submits the application" do
+      expect(submete.filled_form.is_filled).to be(true)
     end
 
     it "stores the attached file" do

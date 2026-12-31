@@ -2,7 +2,7 @@
 # frozen_string_literal: true
 
 # Exercita, pela tela publica, os passos da inscricao que dependem de e-mail em
-# processo seletivo COM sessao: pre-inscricao, entrada com o codigo recebido,
+# processo seletivo: pre-inscricao, entrada com o codigo recebido,
 # envio do formulario, troca de e-mail confirmada por link, desistencia da
 # troca e recuperacao do codigo. Cada passo e uma execucao, com navegador novo,
 # porque entre um e outro o codigo ou o link tem de ser lido na caixa de
@@ -76,39 +76,6 @@ def relato(driver, rotulo)
   tela["barrados"].each { |campo| puts "  barrado pelo navegador: #{campo}" }
   puts "  captcha na tela: #{tela['captcha']} | botao de desistencia: #{tela['desistencia']}"
   tela
-end
-
-def abre(driver, wait, caminho)
-  driver.navigate.to("#{BASE}#{caminho}")
-  settle(driver, wait)
-end
-
-# Preenche e envia o formulario da pagina que contem o elemento `ancora`. O
-# envio e o requestSubmit: confere a validade como o clique no botao.
-def envia_formulario(driver, wait, ancora, valores)
-  enviado = driver.execute_script(<<~JS, ancora, valores)
-    var form = document.querySelector(arguments[0]).closest('form');
-    var valores = arguments[1];
-    Object.keys(valores).forEach(function (seletor) {
-      var el = form.querySelector(seletor);
-      el.value = valores[seletor];
-      ['input', 'change', 'keyup'].forEach(function (n) {
-        el.dispatchEvent(new Event(n, { bubbles: true }));
-      });
-    });
-    window.onbeforeunload = null;
-    if (!form.checkValidity()) return false;
-    form.requestSubmit();
-    return true;
-  JS
-  sleep 3
-  settle(driver, wait)
-  enviado
-end
-
-def entrar(driver, wait, processo, email, codigo)
-  abre(driver, wait, "/admissions/#{processo}")
-  envia_formulario(driver, wait, "#recover-email", "#recover-email" => email, ".token-field" => codigo)
 end
 
 # O preenchimento e o do probe_submissao.rb: por JS, disparando input e change,
@@ -211,11 +178,11 @@ begin
     relato(driver, "depois da pre-inscricao")
   when "abrir"
     processo, email, codigo = ARGV[1, 3]
-    entrar(driver, wait, processo, email, codigo)
+    entrar_na_inscricao(driver, wait, processo, email, codigo)
     relato(driver, "depois de entrar com e-mail e codigo")
   when "enviar"
     processo, email, codigo, novo = ARGV[1, 4]
-    entrar(driver, wait, processo, email, codigo)
+    entrar_na_inscricao(driver, wait, processo, email, codigo)
     relato(driver, "depois de entrar")
     abre(driver, wait, "/admissions/#{processo}/apply/#{codigo}/edit")
     preenche(driver)
@@ -227,7 +194,7 @@ begin
     shot(driver, "exercicio_enviar_#{novo ? 'troca' : 'primeira'}")
   when "desistir"
     processo, email, codigo = ARGV[1, 3]
-    entrar(driver, wait, processo, email, codigo)
+    entrar_na_inscricao(driver, wait, processo, email, codigo)
     abre(driver, wait, "/admissions/#{processo}/apply/#{codigo}")
     relato(driver, "tela da inscricao")
     clica(driver, wait, ".cancel-email-change")

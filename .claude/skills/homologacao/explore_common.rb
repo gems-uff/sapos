@@ -95,6 +95,55 @@ rescue Selenium::WebDriver::Error::TimeoutError
   # segue mesmo assim; o screenshot dirá o estado
 end
 
+def abre(driver, wait, caminho)
+  driver.navigate.to("#{BASE}#{caminho}")
+  settle(driver, wait)
+end
+
+# Preenche e envia o formulario da pagina que contem o elemento `ancora`. O
+# envio e o requestSubmit: confere a validade como o clique no botao.
+def envia_formulario(driver, wait, ancora, valores)
+  enviado = driver.execute_script(<<~JS, ancora, valores)
+    var form = document.querySelector(arguments[0]).closest('form');
+    var valores = arguments[1];
+    Object.keys(valores).forEach(function (seletor) {
+      var el = form.querySelector(seletor);
+      el.value = valores[seletor];
+      ['input', 'change', 'keyup'].forEach(function (n) {
+        el.dispatchEvent(new Event(n, { bubbles: true }));
+      });
+    });
+    window.onbeforeunload = null;
+    if (!form.checkValidity()) return false;
+    form.requestSubmit();
+    return true;
+  JS
+  sleep 3
+  settle(driver, wait)
+  enviado
+end
+
+# Entra na inscricao pela tela do edital, com o e-mail e o codigo recebido. Passa
+# pelo reCAPTCHA, que tem de estar desligado na instancia.
+def entrar_na_inscricao(driver, wait, processo, email, codigo)
+  abre(driver, wait, "/admissions/#{processo}")
+  envia_formulario(driver, wait, "#recover-email", "#recover-email" => email, ".token-field" => codigo)
+end
+
+# Abre o formulario publico de uma pre-inscricao de teste, que e so de quem tem o
+# codigo dela. O codigo vem da mensagem que o `exercicio_email_inscricao.rb pre`
+# provoca; nao o imprima.
+def abrir_formulario_de_inscricao(driver, wait, processo)
+  como = "da pre-inscricao de teste feita com exercicio_email_inscricao.rb pre"
+  email = env_obrigatoria("SAPOS_INSCRICAO_EMAIL", "endereco #{como}")
+  codigo = env_obrigatoria("SAPOS_INSCRICAO_CODIGO", "codigo #{como}, que chega na caixa de teste")
+  entrar_na_inscricao(driver, wait, processo, email, codigo)
+  return if driver.current_url.end_with?("/edit") && driver.find_elements(id: "apply_form").any?
+
+  abort "o formulario nao abriu em #{processo}. O processo esta aberto (abrir_processo_seletivo.rb), " \
+        "o reCAPTCHA desligado, e o codigo e de uma pre-inscricao ainda nao enviada?"
+end
+
 def shot(driver, name)
   height = driver.execute_script(
     "return Math.max(document.body.scrollHeight, document.documentElement.scrollHeight)"

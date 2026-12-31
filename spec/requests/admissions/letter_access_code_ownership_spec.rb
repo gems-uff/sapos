@@ -25,18 +25,15 @@ RSpec.describe "Posse do codigo de acesso da carta", type: :request do
     )
     @process = FactoryBot.create(
       :admission_process, name: "Mestrado das Cartas", simple_url: "posse-carta",
-      form_template: inscricao, letter_template: @carta, min_letters: 1, max_letters: 2, require_session: false,
+      form_template: inscricao, letter_template: @carta, min_letters: 1, max_letters: 2,
       start_date: Date.current - 10.days, end_date: Date.current + 10.days, edit_date: Date.current + 20.days
     )
     @campo = inscricao.fields.first
-    post admission_apply_index_path(admission_id: @process.simple_id), params: { record: {
-      name: "Candidata", email: "candidata@example.com",
+    @inscricao = submit_application(@process,
       filled_form_attributes: {
         enable_submission: "1", fields_attributes: { "0" => { form_field_id: @campo.id, value: "dado" } },
       },
-      letter_requests_attributes: { "0" => { name: "Recomendador", email: "recomendador@example.com" } },
-    } }
-    @inscricao = Admissions::AdmissionApplication.find_by!(email: "candidata@example.com")
+      letter_requests_attributes: { "0" => { name: "Recomendador", email: "recomendador@example.com" } })
     @pedido = @inscricao.letter_requests.first
     @enviadas.clear
   end

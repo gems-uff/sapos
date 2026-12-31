@@ -58,6 +58,7 @@ RSpec.describe "Admissions::ApplyController com parametros fora do formulario", 
         @application, @phase1, Admissions::AdmissionPhaseResult::SHARED,
         fields: { "Entrevista" => "6" }
       )
+      enter_application(@application)
     end
 
     def main_form
@@ -151,6 +152,7 @@ RSpec.describe "Admissions::ApplyController com parametros fora do formulario", 
       @application = create_application(
         @process, fields: { "Nome social" => "Ana", "Cota" => "Nao" }
       )
+      enter_application(@application)
     end
 
     def submit_main_form(extra_fields = {})

@@ -55,7 +55,8 @@ RSpec.describe "Caixa de erros das telas publicas da selecao", type: :request do
       })
       @process = FactoryBot.create(
         :admission_process, name: "Mestrado", simple_url: "caixa-inscricao", form_template: @template,
-        require_session: false, start_date: Date.current - 10.days, end_date: Date.current + 10.days,
+        letter_template: FactoryBot.create(:form_template, name: "Carta", template_type: "Carta de Recomendação"),
+        start_date: Date.current - 10.days, end_date: Date.current + 10.days,
         edit_date: Date.current + 20.days
       )
       CustomVariable.create!(variable: :max_upload_size_mb, value: "1")
@@ -70,24 +71,24 @@ RSpec.describe "Caixa de erros das telas publicas da selecao", type: :request do
       end
     end
 
-    def inscrever(dado, email: "pessoa@example.com", anexo: nil)
-      post admission_apply_index_path(admission_id: @process.simple_id), params: { record: {
-        name: "Pessoa", email: email,
-        filled_form_attributes: { enable_submission: "1", fields_attributes: campos(dado, anexo: anexo) },
-      } }
+    # carta: o e-mail de um pedido de carta, para o erro de outro atributo.
+    def inscrever(dado, carta: nil, anexo: nil)
+      record = { filled_form_attributes: { enable_submission: "1", fields_attributes: campos(dado, anexo: anexo) } }
+      record[:letter_requests_attributes] = { "0" => { name: "Recomendador", email: carta } } if carta
+      submit_application(@process, **record)
     end
 
     it "nao mostra a caixa sem erro e sem alerta" do
-      get new_admission_apply_path(admission_id: @process.simple_id)
+      open_application_form(@process)
 
       expect(response).to have_http_status(:ok)
       expect(caixa).to be_nil
     end
 
     it "mostra so o alerta" do
-      com_alerta(Admissions::ApplyController, :new)
+      com_alerta(Admissions::ApplyController, :edit)
 
-      get new_admission_apply_path(admission_id: @process.simple_id)
+      open_application_form(@process)
 
       expect(titulo).to eq(I18n.t("errors.admissions.invalid_basic", count: 1))
       expect(caixa.at_css("p").text).to eq(corpo)
@@ -103,17 +104,17 @@ RSpec.describe "Caixa de erros das telas publicas da selecao", type: :request do
     end
 
     it "mostra a mensagem completa do erro de outro atributo" do
-      inscrever("dado", email: "sem-arroba")
+      inscrever("dado", carta: "sem-arroba")
 
-      esperado = "#{Admissions::AdmissionApplication.human_attribute_name(:email)} #{I18n.t("errors.messages.invalid")}"
+      esperado = "#{Admissions::AdmissionApplication.human_attribute_name("letter_requests.email")} #{I18n.t("errors.messages.invalid")}"
       expect(titulo).to eq(I18n.t("errors.admissions.invalid_basic", count: 1))
       expect(itens).to eq([esperado])
     end
 
     it "conta o alerta e os erros no titulo, o alerta primeiro" do
-      com_alerta(Admissions::ApplyController, :create)
+      com_alerta(Admissions::ApplyController, :update)
 
-      inscrever("", email: "sem-arroba")
+      inscrever("", carta: "sem-arroba")
 
       expect(titulo).to eq(I18n.t("errors.admissions.invalid_basic", count: 3))
       expect(itens.size).to eq(3)
@@ -156,6 +157,7 @@ RSpec.describe "Caixa de erros das telas publicas da selecao", type: :request do
       @application = create_application(
         @process, admission_phase: @phase, fields: { "Nome social" => "Ana", "Historico" => "" }
       )
+      enter_application(@application)
     end
 
     def campo_principal(nome)

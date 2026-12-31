@@ -29,13 +29,11 @@ RSpec.describe "Falha de entrega no processo seletivo", type: :request do
       template_type: Admissions::FormTemplate::RECOMMENDATION_LETTER)
     @processo = FactoryBot.create(
       :admission_process, name: "Entrega", simple_url: "falha-de-entrega", form_template: @template,
-      letter_template: carta, min_letters: nil, max_letters: 2, require_session: false,
+      letter_template: carta, min_letters: nil, max_letters: 2,
       start_date: Date.current - 10.days, end_date: Date.current + 10.days, edit_date: Date.current + 20.days
     )
-    post admission_apply_index_path(admission_id: @processo.simple_id), params: { record: {
-      name: "Pessoa", filled_form_attributes: { enable_submission: "1", fields_attributes: campos(nil, "pessoa@example.com") },
-    } }
-    @inscricao = Admissions::AdmissionApplication.find_by!(email: "pessoa@example.com")
+    @inscricao = submit_application(@processo, name: "Pessoa", email: "pessoa@example.com",
+      filled_form_attributes: { enable_submission: "1", fields_attributes: campos(nil, "pessoa@example.com") })
     ActionMailer::Base.deliveries.clear
   end
 
@@ -126,16 +124,13 @@ RSpec.describe "Falha de entrega no processo seletivo", type: :request do
     end
   end
 
-  it "inscricao nova: o aviso da carta que nao saiu acompanha o do codigo" do
+  it "inscricao nova: o aviso da carta que nao saiu acompanha o da inscricao realizada" do
     @falhar_para = ["rec@example.com"]
-    post admission_apply_index_path(admission_id: @processo.simple_id), params: { record: {
-      name: "Outra", letter_requests_attributes: carta,
-      filled_form_attributes: { enable_submission: "1", fields_attributes: campos(nil, "outra@example.com") },
-    } }
-    expect(response).to redirect_to(admissions_path)
-    expect(flash[:notice]).to eq(I18n.t("admissions.apply.update.new_token_sent", email: "outra@example.com"))
+    nova = submit_application(@processo, name: "Outra", email: "outra@example.com", letter_requests_attributes: carta,
+      filled_form_attributes: { enable_submission: "1", fields_attributes: campos(nil, "outra@example.com") })
+    expect(response).to redirect_to(admission_apply_path(admission_id: @processo.simple_id, id: nova.token))
+    expect(flash[:notice]).to eq(I18n.t("admissions.apply.update.new_notice"))
     expect(flash[:alert]).to include("Rec (rec@example.com)")
-    nova = Admissions::AdmissionApplication.find_by!(email: "outra@example.com")
     expect(nova.letter_requests.map(&:sent_email)).to eq([nil])
   end
 

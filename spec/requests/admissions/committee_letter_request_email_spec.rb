@@ -32,7 +32,6 @@ RSpec.describe "Troca do e-mail do pedido de carta pela tela interna", type: :re
     @processo = FactoryBot.create(
       :admission_process, name: "Com carta", simple_url: "carta-email-interno",
       form_template: inscricao, letter_template: @carta, min_letters: 0, max_letters: 3, staff_can_edit: true,
-      require_session: false,
       start_date: Date.current - 10.days, end_date: Date.current + 10.days, edit_date: Date.current + 20.days
     )
     parecer = create_admission_template("Parecer do membro", { "Nota" => Admissions::FormField::NUMBER })
@@ -214,6 +213,7 @@ RSpec.describe "Troca do e-mail do pedido de carta pela tela interna", type: :re
     # Controle: o candidato troca o recomendador da própria inscrição pela
     # página pública, que não é a tela interna.
     it "o candidato continua trocando pela pagina da inscricao" do
+      enter_application(@inscricao)
       dado = @inscricao.filled_form.fields.first
       put admission_apply_path(admission_id: @processo.simple_id, id: @inscricao.token), params: { record: {
         filled_form_attributes: {
@@ -274,6 +274,7 @@ RSpec.describe "Troca do e-mail do pedido de carta pela tela interna", type: :re
     end
 
     def candidato_envia(*cartas)
+      enter_application(@inscricao)
       dado = @inscricao.filled_form.fields.first
       put admission_apply_path(admission_id: @processo.simple_id, id: @inscricao.token), params: { record: {
         filled_form_attributes: {

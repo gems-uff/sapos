@@ -28,7 +28,7 @@ RSpec.describe "Envoltorio da resposta dos scaffolds", type: :request do
   }.freeze
 
   def pedir(caminho, adapter: nil, perfil: "administrador")
-    perfil ? sign_in(vestir_perfil(perfil(perfil))) : reset!
+    sign_in(vestir_perfil(perfil(perfil)))
     buscar(caminho, adapter: adapter)
   end
 
@@ -118,14 +118,15 @@ RSpec.describe "Envoltorio da resposta dos scaffolds", type: :request do
         start_date: Date.current - 1.day, end_date: Date.current + 10.days
       )
       candidatura = FactoryBot.create(:admission_application, admission_process: processo)
+      enter_application(candidatura)
       @pagina = admission_apply_path(admission_id: processo.simple_id, id: candidatura.token)
     end
 
     FORA_DA_LISTA.each do |descricao, nome|
       it "ignora #{descricao}" do
-        controle = pedir(@pagina, perfil: nil)
+        controle = buscar(@pagina)
         expect(controle.first).to eq(200)
-        expect(pedir(@pagina, adapter: nome, perfil: nil)).to eq(controle)
+        expect(buscar(@pagina, adapter: nome)).to eq(controle)
       end
     end
 
@@ -133,10 +134,11 @@ RSpec.describe "Envoltorio da resposta dos scaffolds", type: :request do
       views = Rails.root.join("app/views")
       nomes = views.glob("**/_*.erb").map { |arquivo| arquivo.relative_path_from(views).to_s.sub(/\..*/, "") }.uniq
       nomes = nomes.map { |nome| "_#{File.dirname(nome)}/#{File.basename(nome).delete_prefix("_")}" }
-      controle = pedir(@pagina, perfil: nil)
+      controle = buscar(@pagina)
 
+      expect(controle.first).to eq(200)
       expect(nomes.size).to be > 100
-      expect(nomes.reject { |nome| pedir(@pagina, adapter: nome, perfil: nil) == controle }).to eq([])
+      expect(nomes.reject { |nome| buscar(@pagina, adapter: nome) == controle }).to eq([])
     end
   end
 end

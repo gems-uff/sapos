@@ -12,14 +12,16 @@
 #
 # Duas telas, porque o bloco antigo valia na pagina inteira onde o template
 # fosse renderizado:
-#   1. o formulario publico de candidatura (apply/new), sem login;
+#   1. o formulario publico de uma pre-inscricao de teste, sem login;
 #   2. a edicao de uma candidatura pelo administrador (override=true).
 #
 #   EXPLORE_OUT=<dir> ROTULO=antes  bundle exec ruby probe_asterisco_obrigatorio.rb
 #   EXPLORE_OUT=<dir> ROTULO=depois bundle exec ruby probe_asterisco_obrigatorio.rb
 #
-# Variavel obrigatoria: SAPOS_PROCESSO_URL, o simple_url de um processo ABERTO
-# (ver abrir_processo_seletivo.rb). Opcional: SAPOS_CANDIDATURA_ID (default
+# Variaveis obrigatorias: SAPOS_PROCESSO_URL, o simple_url de um processo ABERTO
+# (ver abrir_processo_seletivo.rb), e SAPOS_INSCRICAO_EMAIL e
+# SAPOS_INSCRICAO_CODIGO, de uma pre-inscricao de teste nele, com o reCAPTCHA
+# desligado (ver probe_submissao.rb). Opcional: SAPOS_CANDIDATURA_ID (default
 # 1502, a mesma de routes_extra.txt). Comparar e diferenciar os dois JSON; o
 # que tem de ser igual e a lista de rotulos com asterisco e a cor.
 
@@ -61,7 +63,7 @@ def mede(driver, wait, nome)
   obrigatorios = medida["rotulos"].select { |r| r["obrigatorio"] }
   shot(driver, "#{ROTULO}_#{nome}")
   {
-    url: driver.current_url.sub(/token=[^&]+/, "token=REDACTED"),
+    url: driver.current_url.sub(/token=[^&]+/, "token=REDACTED").sub(%r{/apply/[^/]+}, "/apply/REDACTED"),
     rotulos_obrigatorios: obrigatorios.map { |r| r["rotulo"] },
     rotulos_com_asterisco: com_asterisco.map { |r| r["rotulo"] },
     cores_do_asterisco: com_asterisco.map { |r| r["after_color"] }.uniq,
@@ -87,12 +89,7 @@ begin
   puts "versao: #{relatorio[:versao]}"
 
   # 1. Formulario publico, sem login.
-  driver.navigate.to("#{BASE}/admissions/#{PROCESSO_URL}/apply/new")
-  settle(driver, wait)
-  if driver.find_elements(css: "li.form-element").empty?
-    abort "formulario publico nao abriu em #{PROCESSO_URL}. O processo esta aberto? " \
-          "Rode abrir_processo_seletivo.rb abrir <id>."
-  end
+  abrir_formulario_de_inscricao(driver, wait, PROCESSO_URL)
   relatorio[:telas][:publico] = mede(driver, wait, "publico")
   puts "publico: #{relatorio[:telas][:publico][:rotulos_com_asterisco].size} com asterisco de " \
        "#{relatorio[:telas][:publico][:rotulos_obrigatorios].size} obrigatorios; " \

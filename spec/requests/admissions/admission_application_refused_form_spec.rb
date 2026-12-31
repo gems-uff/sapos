@@ -20,7 +20,7 @@ RSpec.describe "O que volta da edição recusada da candidatura", type: :request
     @ficha = create_admission_template("Ficha", { "Resumo" => field::TEXT })
     @parecer = create_admission_template("Parecer", { "Nota" => field::STRING, "Motivo" => field::TEXT, "Anexo" => field::FILE })
     @processo = create_closed_admission_process(
-      inscricao, simple_url: "volta-digitado", staff_can_edit: true, require_session: false
+      inscricao, simple_url: "volta-digitado", staff_can_edit: true
     )
     @primeira, @segunda = [1, 2].map do |ordem|
       add_phase(@processo, ordem, name: "Etapa #{ordem}", shared_form: @ficha, member_form: @parecer,

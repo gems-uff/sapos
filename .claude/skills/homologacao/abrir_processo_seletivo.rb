@@ -4,17 +4,15 @@
 # Abre e fecha um processo seletivo em homologacao, para que o formulario
 # publico de inscricao fique alcancavel enquanto a rodada o exercita.
 #
-# QUANDO USAR: sempre que precisar do fluxo publico de inscricao (apply). A
-# copia nao tem processo aberto, e todos os processos dela vem com
-# require_session ligado -- ele faz o prepare_new_admission_application desviar
-# antes de o pedido chegar ao controller, entao sao dois campos a mexer, e nao
-# so a data. Processo novo, com inscricao ainda por comecar, tem tambem o inicio
-# no futuro: o `abrir` o traz para hoje, e o `fechar` o devolve.
+# QUANDO USAR: sempre que precisar do fluxo publico de inscricao (apply), que a
+# copia nao costuma ter aberto. Processo novo, com inscricao ainda por comecar,
+# tem tambem o inicio no futuro: o `abrir` o traz para hoje, e o `fechar` o
+# devolve.
 #
 # Uso:
 #   set -a; source ~/.sapos_staging_env; set +a
 #   bundle exec ruby abrir_processo_seletivo.rb abrir  [<id>]
-#   ...exercite o que a rodada precisa em /admissions/<url-simples>/apply/new...
+#   ...exercite o que a rodada precisa em /admissions/<url-simples>...
 #   bundle exec ruby abrir_processo_seletivo.rb fechar [<id>]
 #
 # O `abrir` grava os valores originais em <TMPDIR>/sapos_processo_<id>.json, e o
@@ -24,8 +22,8 @@
 # NAO ESQUECA O FECHAR. Processo aberto na copia aparece na tela publica e
 # muda o que a proxima captura enxerga.
 #
-# Prefira exercitar o create: ele so precisa do processo aberto, enquanto o
-# update exigiria o token de uma inscricao de candidato real.
+# O formulario so abre com o codigo de uma inscricao: comece uma de teste com o
+# exercicio_email_inscricao.rb pre. Nunca use a de candidato real.
 
 require "selenium-webdriver"
 require_relative "navegador"
@@ -73,7 +71,7 @@ end
 
 # inicio nil deixa a data de inicio como esta: o arquivo de estado gravado
 # pela versao que nao mexia no inicio nao o traz.
-def gravar(driver, wait, id, inicio, fim, exigir_sessao)
+def gravar(driver, wait, id, inicio, fim)
   abrir_form(driver, wait, id)
   if inicio
     data = campo(driver, "record_start_date_#{id}")
@@ -87,11 +85,7 @@ def gravar(driver, wait, id, inicio, fim, exigir_sessao)
   abort "campo de data de fim nao encontrado" if data.nil?
   data.clear
   data.send_keys(fim)
-  data.send_keys(:escape) # o datepicker cobre o campo seguinte e rouba o clique
-
-  chk = campo(driver, "record_require_session_#{id}")
-  abort "checkbox de require_session nao encontrado" if chk.nil?
-  chk.click if chk.selected? != exigir_sessao
+  data.send_keys(:escape) # o datepicker cobre o botao e rouba o clique
 
   driver.find_elements(css: "form input[name='commit']").select(&:displayed?).last.click
   sleep 3
@@ -119,7 +113,6 @@ begin
     original = {
       "start_date" => campo(driver, "record_start_date_#{PROCESSO_ID}")&.attribute("value"),
       "end_date" => campo(driver, "record_end_date_#{PROCESSO_ID}")&.attribute("value"),
-      "require_session" => campo(driver, "record_require_session_#{PROCESSO_ID}")&.selected?,
       "simple_url" => campo(driver, "record_simple_url_#{PROCESSO_ID}")&.attribute("value"),
     }
     if original["start_date"].to_s.empty? || original["end_date"].to_s.empty?
@@ -128,27 +121,25 @@ begin
     File.write(ESTADO, JSON.pretty_generate(original))
 
     inicio = [Date.strptime(original["start_date"], "%d/%m/%Y"), Date.today].min
-    gravar(driver, wait, PROCESSO_ID, inicio.strftime("%d/%m/%Y"), (Date.today + 2).strftime("%d/%m/%Y"), false)
+    gravar(driver, wait, PROCESSO_ID, inicio.strftime("%d/%m/%Y"), (Date.today + 2).strftime("%d/%m/%Y"))
     puts "processo #{PROCESSO_ID} aberto (#{original['simple_url']})"
     puts "  original guardado em #{ESTADO}"
     puts "  aberto? #{aberto?(driver, wait)}"
-    puts "  exercite em #{BASE}/admissions/#{original['simple_url']}/apply/new"
+    puts "  exercite em #{BASE}/admissions/#{original['simple_url']}"
     puts "  E FECHE DEPOIS: abrir_processo_seletivo.rb fechar #{PROCESSO_ID}"
   else
     abort "nao achei #{ESTADO}; sem os valores originais nao reverto" unless File.exist?(ESTADO)
     original = JSON.parse(File.read(ESTADO))
-    gravar(driver, wait, PROCESSO_ID, original["start_date"], original["end_date"], original["require_session"])
+    gravar(driver, wait, PROCESSO_ID, original["start_date"], original["end_date"])
 
     abrir_form(driver, wait, PROCESSO_ID)
     inicio = campo(driver, "record_start_date_#{PROCESSO_ID}")&.attribute("value")
     fim = campo(driver, "record_end_date_#{PROCESSO_ID}")&.attribute("value")
-    sessao = campo(driver, "record_require_session_#{PROCESSO_ID}")&.selected?
     ok = (!original.key?("start_date") || inicio == original["start_date"]) &&
-      fim == original["end_date"] && sessao == original["require_session"]
+      fim == original["end_date"]
     puts "processo #{PROCESSO_ID} restaurado? #{ok}"
     puts "  inicio: #{inicio.inspect} (era #{original['start_date'].inspect})"
     puts "  fim: #{fim.inspect} (era #{original['end_date'].inspect})"
-    puts "  require_session: #{sessao.inspect} (era #{original['require_session'].inspect})"
     puts "  aberto? #{aberto?(driver, wait)}"
     if ok
       File.delete(ESTADO)

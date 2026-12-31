@@ -69,7 +69,7 @@ RSpec.describe "Id de campo de formulario montado a partir da URL", type: :reque
     end
 
     def pagina(parametros)
-      get new_admission_apply_path(@process), params: parametros
+      open_application_form(@process, params: parametros)
       expect(response).to have_http_status(:ok)
       response.body
     end

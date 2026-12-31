@@ -36,12 +36,8 @@ RSpec.describe "Troca de e-mail da inscricao pelo candidato", type: :request do
       start_date: Date.current - 10.days, end_date: Date.current + 10.days, edit_date: Date.current + 20.days
     }
     @processo = FactoryBot.create(
-      :admission_process, name: "Sem sessao", simple_url: "troca-sem-sessao",
-      form_template: @template, require_session: false, **datas
-    )
-    @com_sessao = FactoryBot.create(
-      :admission_process, name: "Com sessao", simple_url: "troca-com-sessao",
-      form_template: @template, require_session: true, **datas
+      :admission_process, name: "Troca", simple_url: "troca-de-email",
+      form_template: @template, **datas
     )
   end
 
@@ -58,15 +54,26 @@ RSpec.describe "Troca de e-mail da inscricao pelo candidato", type: :request do
     end
   end
 
-  # Inscrição enviada pelo formulário, em processo sem sessão; devolve o código
-  # que a mensagem levou.
+  # Inscrição começada na tela do processo e enviada; devolve o código que a
+  # mensagem levou.
   def inscrita(email, dado: "dado")
-    navegador.post admission_apply_index_path(admission_id: @processo.simple_id), params: { record: {
-      name: "Pessoa", filled_form_attributes: {
-        enable_submission: "1", fields_attributes: campos(nil, { "Dado" => dado, "Correio" => email }),
-      },
-    } }
-    codigo_recebido(email)
+    sessao = navegador
+    pedir_inscricao(sessao, email)
+    codigo = codigo_recebido(email)
+    entrar(sessao, @processo, email, codigo)
+    enviar(sessao, @processo, codigo, { "Dado" => dado, "Correio" => email })
+    codigo
+  end
+
+  def pedir_inscricao(sessao, email)
+    sessao.post admission_path(@processo.simple_url),
+      params: { admissions_admission_application: { name: "Pessoa", email: email } }
+  end
+
+  # Um navegador que já entrou na inscrição com o código dela.
+  def navegador_com(codigo)
+    inscricao = Admissions::AdmissionApplication.find_by!(token: codigo)
+    navegador.tap { |sessao| entrar(sessao, @processo, inscricao.email, codigo) }
   end
 
   # Envio do formulário de uma inscrição que já existe.
@@ -118,7 +125,7 @@ RSpec.describe "Troca de e-mail da inscricao pelo candidato", type: :request do
       @antigo = inscrita("pessoa@example.com")
       @inscricao = Admissions::AdmissionApplication.find_by!(token: @antigo)
       @enviados.clear
-      @sessao = navegador
+      @sessao = navegador_com(@antigo)
     end
 
     def pedir_troca(email = "nova@example.com", dado: "dado novo")
@@ -280,7 +287,7 @@ RSpec.describe "Troca de e-mail da inscricao pelo candidato", type: :request do
     before(:each) do
       @antigo = inscrita("pessoa@example.com")
       @inscricao = Admissions::AdmissionApplication.find_by!(token: @antigo)
-      @sessao = navegador
+      @sessao = navegador_com(@antigo)
       enviar(@sessao, @processo, @antigo, { "Dado" => "dado", "Correio" => "errado@example.com" })
       @link = link_recebido("errado@example.com")
       @enviados.clear
@@ -350,7 +357,7 @@ RSpec.describe "Troca de e-mail da inscricao pelo candidato", type: :request do
     before(:each) do
       @antigo = inscrita("pessoa@example.com")
       @inscricao = Admissions::AdmissionApplication.find_by!(token: @antigo)
-      @quem_pediu = navegador
+      @quem_pediu = navegador_com(@antigo)
       enviar(@quem_pediu, @processo, @antigo, { "Dado" => "dado", "Correio" => "nova@example.com" })
       @link = link_recebido("nova@example.com")
       @enviados.clear
@@ -397,7 +404,7 @@ RSpec.describe "Troca de e-mail da inscricao pelo candidato", type: :request do
       @quem_confirma.put @link
 
       expect(abre?(@quem_pediu, @processo, @antigo)).to be(false)
-      expect(abre?(navegador, @processo, @inscricao.reload.token)).to be(true)
+      expect(abre?(navegador_com(@inscricao.reload.token), @processo, @inscricao.token)).to be(true)
     end
 
     # A ponta do caminho: quem recupera o código pelo e-mail novo recebe um
@@ -521,7 +528,7 @@ RSpec.describe "Troca de e-mail da inscricao pelo candidato", type: :request do
       @correio.update!(field_type: Admissions::FormField::STUDENT_FIELD, configuration: { field: "email" }.to_json)
       @antigo = inscrita("pessoa@example.com")
       @inscricao = Admissions::AdmissionApplication.find_by!(token: @antigo)
-      enviar(navegador, @processo, @antigo, { "Dado" => "dado", "Correio" => "nova@example.com" })
+      enviar(navegador_com(@antigo), @processo, @antigo, { "Dado" => "dado", "Correio" => "nova@example.com" })
     end
 
     it "guarda o pedido como pendente, com o campo no endereco em vigor" do
@@ -541,23 +548,20 @@ RSpec.describe "Troca de e-mail da inscricao pelo candidato", type: :request do
     end
   end
 
-  # Em processo com sessão a pré-inscrição nasce com o e-mail da tela do
-  # processo, e o formulário pode trazer outro no campo sincronizado: é uma
-  # troca como as outras.
-  describe "em processo com sessao" do
+  # A pré-inscrição nasce com o e-mail da tela do processo, e o formulário pode
+  # trazer outro no campo sincronizado: é uma troca como as outras.
+  describe "na primeira submissao do formulario" do
     before(:each) do
       @sessao = navegador
-      @sessao.post admission_path(@com_sessao.simple_url),
-        params: { admissions_admission_application: { name: "Pessoa", email: "pessoa@example.com" } }
+      pedir_inscricao(@sessao, "pessoa@example.com")
       @antigo = codigo_recebido("pessoa@example.com")
-      entrar(@sessao, @com_sessao, "pessoa@example.com", @antigo)
-      enviar(@sessao, @com_sessao, @antigo, { "Dado" => "dado", "Correio" => "nova@example.com" })
+      entrar(@sessao, @processo, "pessoa@example.com", @antigo)
+      enviar(@sessao, @processo, @antigo, { "Dado" => "dado", "Correio" => "nova@example.com" })
       @inscricao = Admissions::AdmissionApplication.find_by!(token: @antigo)
     end
 
-    # A primeira submissão do formulário que também pede a troca: a inscrição
-    # foi realizada, não editada.
-    it "diz que a inscricao foi realizada quando o pedido vem na primeira submissao" do
+    # A inscrição foi realizada, não editada.
+    it "diz que a inscricao foi realizada" do
       pagina = pagina_seguinte(@sessao)
 
       expect(pagina).to include(ERB::Util.html_escape(I18n.t("admissions.apply.update.new_notice")))
@@ -567,14 +571,14 @@ RSpec.describe "Troca de e-mail da inscricao pelo candidato", type: :request do
 
     it "recusa a desistencia de quem nao abriu a inscricao na sessao" do
       outro = navegador
-      outro.delete email_change_admission_apply_path(admission_id: @com_sessao.simple_id, id: @antigo)
+      outro.delete email_change_admission_apply_path(admission_id: @processo.simple_id, id: @antigo)
 
       expect(outro.response.location).to end_with(admissions_path)
       expect(@inscricao.reload.pending_email).to eq("nova@example.com")
     end
 
     it "aceita a desistencia de quem abriu a inscricao na sessao" do
-      @sessao.delete email_change_admission_apply_path(admission_id: @com_sessao.simple_id, id: @antigo)
+      @sessao.delete email_change_admission_apply_path(admission_id: @processo.simple_id, id: @antigo)
 
       expect(@inscricao.reload.pending_email).to be_nil
     end
@@ -583,7 +587,7 @@ RSpec.describe "Troca de e-mail da inscricao pelo candidato", type: :request do
       expect(@inscricao.email).to eq("pessoa@example.com")
       expect(@inscricao.pending_email).to eq("nova@example.com")
       expect(@inscricao.filled_form.is_filled).to be(true)
-      expect(abre?(@sessao, @com_sessao, @antigo)).to be(true)
+      expect(abre?(@sessao, @processo, @antigo)).to be(true)
     end
 
     it "nao poe o codigo novo na sessao de ninguem ao confirmar" do
@@ -592,9 +596,9 @@ RSpec.describe "Troca de e-mail da inscricao pelo candidato", type: :request do
 
       novo = @inscricao.reload.token
       expect(novo).not_to eq(@antigo)
-      expect(abre?(@sessao, @com_sessao, @antigo)).to be(false)
-      expect(abre?(@sessao, @com_sessao, novo)).to be(false)
-      expect(abre?(quem_confirma, @com_sessao, novo)).to be(false)
+      expect(abre?(@sessao, @processo, @antigo)).to be(false)
+      expect(abre?(@sessao, @processo, novo)).to be(false)
+      expect(abre?(quem_confirma, @processo, novo)).to be(false)
     end
   end
 end

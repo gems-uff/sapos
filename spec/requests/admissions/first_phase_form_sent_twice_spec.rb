@@ -16,7 +16,7 @@ RSpec.describe "Primeiro preenchimento do formulário de fase enviado duas vezes
     ficha = create_admission_template("Ficha", { "Resumo" => Admissions::FormField::STRING })
     @processo = create_closed_admission_process(
       create_admission_template("Inscricao", { "Dado" => Admissions::FormField::STRING }),
-      simple_url: "enviado-duas-vezes", require_session: false, edit_date: Date.current + 5.days
+      simple_url: "enviado-duas-vezes", edit_date: Date.current + 5.days
     )
     @fase = add_phase(@processo, 1, member_form: parecer, shared_form: ficha)
     @membro = professor_user("membro-duas-vezes@ic.uff.br")

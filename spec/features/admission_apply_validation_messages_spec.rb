@@ -146,7 +146,7 @@ RSpec.describe "Admission apply: texto configurado nas mensagens de validação"
   end
 
   it "mostra o texto configurado como literal, sem executa-lo nem quebrar a validacao", :aggregate_failures do
-    visit new_admission_apply_path(admission_id: @process.simple_id)
+    visit_application_form(@process)
 
     set_text(names[:date], "99/99/9999")
     set_text(names[:student_date], "99/99/9999")
@@ -169,7 +169,7 @@ RSpec.describe "Admission apply: texto configurado nas mensagens de validação"
   end
 
   it "recusa a data com ano de dois dígitos", :aggregate_failures do
-    visit new_admission_apply_path(admission_id: @process.simple_id)
+    visit_application_form(@process)
 
     set_text(names[:date], "10/05/98")
     set_text(names[:student_date], "10/05/98")

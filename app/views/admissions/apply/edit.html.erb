@@ -15,9 +15,12 @@
     <div class="admission-inner">
       <%= form_with model: @admission_application,
           scope: :record,
-          url: @submission_url,
+          url: admission_apply_path(
+            admission_id: @admission_process.simple_id,
+            id: @admission_application.token
+          ),
           id: form_id,
-          method: @submission_method,
+          method: :put,
           class: "as_form create",
           authenticity_token: true,
           multipart: true do |form| %>
@@ -38,8 +41,8 @@
           form: form,
           admission_process: @admission_process,
           admission_application: @admission_application,
-          show_name: @show_name,
-          show_email: @show_email,
+          show_name: false,
+          show_email: false,
           show_groups:,
           can_edit_main:,
           main_visible: true,

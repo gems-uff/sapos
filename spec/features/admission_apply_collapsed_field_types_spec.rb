@@ -17,7 +17,9 @@ RSpec.describe "Admission apply: área recolhida por tipo de campo", type: :feat
   include FilledFormValidationHelpers
 
   def abrir_inscricao(campos, attrs = {})
-    template = create_admission_template("Inscricao", { "Grupo" => Admissions::FormField::GROUP }.merge(campos))
+    template = create_admission_template("Inscricao", {
+      "Nome" => Admissions::FormField::STRING, "Grupo" => Admissions::FormField::GROUP
+    }.merge(campos))
     process = FactoryBot.create(
       :admission_process, {
         name: "Mestrado", simple_url: "tipos-#{SecureRandom.hex(4)}",
@@ -25,9 +27,8 @@ RSpec.describe "Admission apply: área recolhida por tipo de campo", type: :feat
         end_date: Date.current + 10.days, edit_date: Date.current + 20.days
       }.merge(attrs)
     )
-    visit new_admission_apply_path(admission_id: process.simple_id)
-    find("#record_name").set("Ana")
-    find("#record_email").set("ana@example.com")
+    visit_application_form(process)
+    fill_in "Nome", with: "Ana"
   end
 
   def recolher(grupo)
@@ -51,7 +52,7 @@ RSpec.describe "Admission apply: área recolhida por tipo de campo", type: :feat
       recolher("Grupo")
       find("#submit").click
       expect_foco_no_campo("Nivel")
-      expect(page).to have_current_path(/apply\/new/)
+      expect(page).to have_current_path(/\/edit\z/)
     end
   end
 
@@ -147,7 +148,7 @@ RSpec.describe "Admission apply: área recolhida por tipo de campo", type: :feat
     end
 
     it "pelo Enter no nome, o envio abre o grupo e o aviso de saída continua armado" do
-      find("#record_name").send_keys(:enter)
+      find_field("Nome").send_keys(:enter)
       expect_foco_no_campo("Apelido")
       expect(aviso_de_saida_armado?).to be true
     end

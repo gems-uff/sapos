@@ -54,7 +54,7 @@ RSpec.describe "Admission apply: marcador de campo obrigatório", type: :feature
   end
 
   it "põe asterisco vermelho no rótulo do campo obrigatório e nada no opcional" do
-    visit new_admission_apply_path(admission_id: @process.simple_id)
+    visit_application_form(@process)
 
     obrigatorio = after_of_label("Campo Obrigatório")
     expect(obrigatorio).not_to be_nil

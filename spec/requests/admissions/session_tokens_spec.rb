@@ -5,8 +5,7 @@
 
 require "spec_helper"
 
-# Processo com require_session so deixa abrir a inscricao no navegador que a
-# recuperou, e a prova disso e o token guardado em `session[:admission_tokens]`.
+# A inscricao so abre no navegador que a recuperou, com o codigo, e a prova disso e o token guardado em `session[:admission_tokens]`.
 # O `add_token_to_session` grava do mesmo jeito que o active_scaffold grava a
 # busca: cria a chave no topo na primeira vez e daí em diante muta o Set em
 # lugar. Enquanto o activerecord-session_store nao enxergava mutacao em lugar,
@@ -21,7 +20,7 @@ RSpec.describe "Admissions tokens na sessao", type: :request do
     @applications = 2.times.map do |i|
       process = FactoryBot.create(
         :admission_process, name: "Processo #{i}", simple_url: "processo-#{i}",
-        form_template: template, require_session: true,
+        form_template: template,
         start_date: Date.current - 10.days,
         end_date: Date.current + 10.days,
         edit_date: Date.current + 20.days

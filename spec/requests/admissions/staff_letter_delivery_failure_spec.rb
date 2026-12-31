@@ -28,14 +28,12 @@ RSpec.describe "Falha de entrega na troca do recomendador pela equipe", type: :r
     @processo = FactoryBot.create(
       :admission_process, name: "Entrega", simple_url: "falha-equipe-#{SecureRandom.hex(4)}",
       form_template: @template, letter_template: carta, min_letters: nil, max_letters: 2,
-      require_session: false, staff_can_edit: true,
+      staff_can_edit: true,
       start_date: Date.current - 10.days, end_date: Date.current + 10.days, edit_date: Date.current + 20.days
     )
-    post admission_apply_index_path(admission_id: @processo.simple_id), params: { record: {
-      name: "Pessoa", letter_requests_attributes: { "0" => { name: "Rec", email: "rec@example.com" } },
-      filled_form_attributes: { enable_submission: "1", fields_attributes: campos(nil, "pessoa@example.com") },
-    } }
-    @inscricao = Admissions::AdmissionApplication.find_by!(email: "pessoa@example.com")
+    @inscricao = submit_application(@processo, name: "Pessoa", email: "pessoa@example.com",
+      letter_requests_attributes: { "0" => { name: "Rec", email: "rec@example.com" } },
+      filled_form_attributes: { enable_submission: "1", fields_attributes: campos(nil, "pessoa@example.com") })
     @pedido = @inscricao.letter_requests.first
     ActionMailer::Base.deliveries.clear
   end

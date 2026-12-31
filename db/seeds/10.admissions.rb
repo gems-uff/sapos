@@ -320,7 +320,6 @@ admission_process = Admissions::AdmissionProcess.new({
   min_letters: nil,
   max_letters: nil,
   allow_multiple_applications: false,
-  require_session: true,
   visible: true,
   staff_can_edit: false,
   staff_can_undo: false,

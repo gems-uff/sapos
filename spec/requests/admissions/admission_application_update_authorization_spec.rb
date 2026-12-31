@@ -31,7 +31,7 @@ RSpec.describe "Quem grava pela edição da candidatura", type: :request do
     @processo = FactoryBot.create(
       :admission_process, name: "Com fases", simple_url: "quem-grava",
       form_template: inscricao, letter_template: @carta, min_letters: 0, max_letters: 3,
-      staff_can_edit: true, require_session: false,
+      staff_can_edit: true,
       start_date: Date.current - 10.days, end_date: Date.current + 10.days, edit_date: Date.current + 20.days
     )
     @anterior, @atual, @seguinte = [1, 2, 3].map do |ordem|
@@ -402,6 +402,7 @@ RSpec.describe "Quem grava pela edição da candidatura", type: :request do
     @inscricao.update!(status: nil)
     record = envio(@membro).slice(:filled_form_attributes)
 
+    enter_application(@inscricao)
     put admission_apply_path(admission_id: @processo.simple_id, id: @inscricao.token), params: { record: record }
 
     expect(response).to have_http_status(:redirect)

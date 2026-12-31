@@ -35,17 +35,13 @@ RSpec.describe "Formato do e-mail da inscricao", type: :request do
     datas = {
       start_date: Date.current - 10.days, end_date: Date.current + 10.days, edit_date: Date.current + 20.days
     }
-    @com_sessao = FactoryBot.create(
-      :admission_process, name: "Com sessao", simple_url: "formato-com-sessao",
-      form_template: @template, require_session: true, **datas
-    )
-    @sem_sessao = FactoryBot.create(
-      :admission_process, name: "Sem sessao", simple_url: "formato-sem-sessao",
-      form_template: @template, require_session: false, **datas
+    @processo = FactoryBot.create(
+      :admission_process, name: "Formato", simple_url: "formato-do-email",
+      form_template: @template, **datas
     )
     @com_campo = FactoryBot.create(
       :admission_process, name: "Com campo de e-mail", simple_url: "formato-com-campo",
-      form_template: @sincronizado, require_session: false, **datas
+      form_template: @sincronizado, **datas
     )
   end
 
@@ -64,17 +60,19 @@ RSpec.describe "Formato do e-mail da inscricao", type: :request do
     end
   end
 
-  # Envio do formulário que cria a inscrição, em processo sem sessão.
-  def inscrever(processo, valores, **extra)
-    post admission_apply_index_path(admission_id: processo.simple_id), params: { record: {
-      filled_form_attributes: {
-        enable_submission: "1", fields_attributes: campos(processo.form_template, nil, valores),
-      }, **extra,
-    } }
+  # Primeiro envio do formulário de uma inscrição que começa com o endereço
+  # pessoa@example.com. Devolve a inscrição, e em @enviados só o que o envio
+  # mandou.
+  def inscrever(processo, valores)
+    inscricao = start_application(processo, name: "Pessoa", email: "pessoa@example.com")
+    @enviados.clear
+    enviar(processo, inscricao, valores)
+    inscricao.reload
   end
 
   # Envio do formulário de uma inscrição que já existe.
   def enviar(processo, inscricao, valores, **extra)
+    enter_application(inscricao)
     put admission_apply_path(admission_id: processo.simple_id, id: inscricao.token), params: { record: {
       filled_form_attributes: {
         id: inscricao.filled_form.id, enable_submission: "1",
@@ -93,7 +91,7 @@ RSpec.describe "Formato do e-mail da inscricao", type: :request do
     NAO_SAO_ENDERECOS.each do |caso, texto|
       it "recusa o texto #{caso}, sem criar a inscricao nem mandar mensagem" do
         expect {
-          pedir(@com_sessao, "Pessoa", texto)
+          pedir(@processo, "Pessoa", texto)
         }.not_to change { Admissions::AdmissionApplication.count }
 
         expect(response).to have_http_status(:ok)
@@ -105,59 +103,42 @@ RSpec.describe "Formato do e-mail da inscricao", type: :request do
     # Controle: o endereço é aceito, e o código segue para ele.
     it "aceita o endereco" do
       expect {
-        pedir(@com_sessao, "Pessoa", "pessoa@example.com")
+        pedir(@processo, "Pessoa", "pessoa@example.com")
       }.to change { Admissions::AdmissionApplication.count }.by(1)
       expect(@enviados.map { |mensagem| mensagem[:to] }).to eq(["pessoa@example.com"])
     end
 
     # O espaço em volta não é parte do endereço: sai antes de gravar.
     it "aceita o endereco com espaco em volta, e o grava sem o espaco" do
-      pedir(@com_sessao, "Pessoa", "  pessoa@example.com ")
+      pedir(@processo, "Pessoa", "  pessoa@example.com ")
 
-      expect(Admissions::AdmissionApplication.find_by(admission_process: @com_sessao)&.email).to eq("pessoa@example.com")
+      expect(Admissions::AdmissionApplication.find_by(admission_process: @processo)&.email).to eq("pessoa@example.com")
     end
   end
 
-  describe "no formulario que cria a inscricao" do
+  describe "no primeiro envio do formulario" do
     NAO_SAO_ENDERECOS.each do |caso, texto|
-      it "recusa no campo de e-mail da tela o texto #{caso}" do
-        expect {
-          inscrever(@sem_sessao, { "Dado" => "dado" }, name: "Pessoa", email: texto)
-        }.not_to change { Admissions::AdmissionApplication.count }
-
-        expect(response).to have_http_status(:ok)
-        expect(response.body).to include(recusa_do_formato)
-        expect(@enviados).to be_empty
-      end
-
       it "recusa no campo sincronizado com o e-mail o texto #{caso}" do
-        expect {
-          inscrever(@com_campo, { "Dado" => "dado", "Correio" => texto }, name: "Pessoa")
-        }.not_to change { Admissions::AdmissionApplication.count }
+        inscricao = inscrever(@com_campo, { "Dado" => "dado", "Correio" => texto })
 
+        expect(inscricao.filled_form.is_filled).to be(false)
         expect(response).to have_http_status(:ok)
         expect(response.body).to include(recusa_do_formato)
         expect(@enviados).to be_empty
       end
     end
 
-    # Controles: o mesmo envio, com endereço.
-    it "aceita o endereco no campo de e-mail da tela" do
-      inscrever(@sem_sessao, { "Dado" => "dado" }, name: "Pessoa", email: "pessoa@example.com")
-
-      expect(Admissions::AdmissionApplication.find_by(email: "pessoa@example.com")&.filled_form&.is_filled).to be(true)
-    end
-
+    # Controle: o mesmo envio, com endereço.
     it "aceita o endereco no campo sincronizado com o e-mail" do
-      inscrever(@com_campo, { "Dado" => "dado", "Correio" => "pessoa@example.com" }, name: "Pessoa")
+      inscricao = inscrever(@com_campo, { "Dado" => "dado", "Correio" => "pessoa@example.com" })
 
-      expect(Admissions::AdmissionApplication.find_by(email: "pessoa@example.com")&.filled_form&.is_filled).to be(true)
+      expect(inscricao.filled_form.is_filled).to be(true)
     end
 
     # O campo sincronizado é conferido também pelo navegador, como o campo de
     # e-mail da tela.
     it "oferece o campo sincronizado como campo de e-mail" do
-      get new_admission_apply_path(admission_id: @com_campo.simple_id)
+      open_application_form(@com_campo)
 
       correio = @sincronizado.fields.find_by!(name: "Correio")
       pagina = Nokogiri::HTML(response.body)
@@ -183,7 +164,7 @@ RSpec.describe "Formato do e-mail da inscricao", type: :request do
     end
 
     it "oferece o campo como campo de e-mail" do
-      get new_admission_apply_path(admission_id: @com_campo.simple_id)
+      open_application_form(@com_campo)
 
       correio = @de_aluno.fields.find_by!(name: "Correio")
       pagina = Nokogiri::HTML(response.body)
@@ -194,18 +175,17 @@ RSpec.describe "Formato do e-mail da inscricao", type: :request do
     end
 
     it "recusa o texto que nao e endereco" do
-      expect {
-        inscrever(@com_campo, { "Dado" => "dado", "Correio" => "pessoa.example.com" }, name: "Pessoa")
-      }.not_to change { Admissions::AdmissionApplication.count }
+      inscricao = inscrever(@com_campo, { "Dado" => "dado", "Correio" => "pessoa.example.com" })
 
+      expect(inscricao.filled_form.is_filled).to be(false)
       expect(response.body).to include(recusa_do_formato)
     end
 
     # Controle: o mesmo envio, com endereço.
     it "aceita o endereco" do
-      inscrever(@com_campo, { "Dado" => "dado", "Correio" => "pessoa@example.com" }, name: "Pessoa")
+      inscricao = inscrever(@com_campo, { "Dado" => "dado", "Correio" => "pessoa@example.com" })
 
-      expect(Admissions::AdmissionApplication.find_by(email: "pessoa@example.com")&.filled_form&.is_filled).to be(true)
+      expect(inscricao.filled_form.is_filled).to be(true)
     end
   end
 
@@ -214,14 +194,14 @@ RSpec.describe "Formato do e-mail da inscricao", type: :request do
   # endereço novo ou alterado.
   describe "na inscricao que ja tem endereco fora do formato" do
     before(:each) do
-      @inscricao = create_application(@sem_sessao, name: "Antiga", email: "antiga@example.com", fields: { "Dado" => "dado" })
+      @inscricao = create_application(@processo, name: "Antiga", email: "antiga@example.com", fields: { "Dado" => "dado" })
       @inscricao.update_column(:email, "antiga sem formato")
     end
 
     it "deixa o candidato editar os outros campos" do
-      enviar(@sem_sessao, @inscricao, { "Dado" => "outro dado" })
+      enviar(@processo, @inscricao, { "Dado" => "outro dado" })
 
-      expect(response).to redirect_to(admission_apply_path(admission_id: @sem_sessao.simple_id, id: @inscricao.token))
+      expect(response).to redirect_to(admission_apply_path(admission_id: @processo.simple_id, id: @inscricao.token))
       expect(@inscricao.reload.filled_form.fields.first.value).to eq("outro dado")
       expect(@inscricao.email).to eq("antiga sem formato")
     end
@@ -231,6 +211,7 @@ RSpec.describe "Formato do e-mail da inscricao", type: :request do
     # sem poder editar campo nenhum.
     context "no campo sincronizado com o e-mail" do
       def tipo_do_campo(inscricao)
+        enter_application(inscricao)
         get edit_admission_apply_path(admission_id: @com_campo.simple_id, id: inscricao.token)
         correio = @sincronizado.fields.find_by!(name: "Correio")
         pagina = Nokogiri::HTML(response.body)
@@ -283,9 +264,9 @@ RSpec.describe "Formato do e-mail da inscricao", type: :request do
       end
 
       it "deixa o candidato editar os outros campos" do
-        enviar(@sem_sessao, @inscricao, { "Dado" => "outro dado" })
+        enviar(@processo, @inscricao, { "Dado" => "outro dado" })
 
-        expect(response).to redirect_to(admission_apply_path(admission_id: @sem_sessao.simple_id, id: @inscricao.token))
+        expect(response).to redirect_to(admission_apply_path(admission_id: @processo.simple_id, id: @inscricao.token))
         expect(@inscricao.reload.filled_form.fields.first.value).to eq("outro dado")
       end
 
@@ -355,7 +336,7 @@ RSpec.describe "Formato do e-mail da inscricao", type: :request do
   describe "no endereco maior que a coluna do banco" do
     it "recusa na pre-inscricao, sem criar a inscricao" do
       expect {
-        pedir(@com_sessao, "Pessoa", "#{'a' * 250}@example.com")
+        pedir(@processo, "Pessoa", "#{'a' * 250}@example.com")
       }.not_to change { Admissions::AdmissionApplication.count }
 
       expect(response.body).to include(ERB::Util.html_escape(Admissions::AdmissionApplication.human_attribute_name(:email)))
@@ -363,7 +344,7 @@ RSpec.describe "Formato do e-mail da inscricao", type: :request do
 
     it "recusa no pedido de carta" do
       pedido = Admissions::LetterRequest.new(
-        admission_application: create_application(@sem_sessao), name: "Recomendador",
+        admission_application: create_application(@processo), name: "Recomendador",
         email: "#{'a' * 250}@example.com"
       )
 
@@ -374,7 +355,7 @@ RSpec.describe "Formato do e-mail da inscricao", type: :request do
     # Controle: o endereço do tamanho da coluna entra.
     it "aceita o endereco do tamanho da coluna" do
       expect {
-        pedir(@com_sessao, "Pessoa", "#{'a' * 243}@example.com")
+        pedir(@processo, "Pessoa", "#{'a' * 243}@example.com")
       }.to change { Admissions::AdmissionApplication.count }.by(1)
     end
   end
@@ -382,13 +363,13 @@ RSpec.describe "Formato do e-mail da inscricao", type: :request do
   describe "no e-mail do recomendador" do
     before(:each) do
       letter_template = FactoryBot.create(:form_template, name: "Carta", template_type: "Carta de Recomendação")
-      @sem_sessao.update!(letter_template: letter_template, min_letters: 0, max_letters: 2)
-      @inscricao = create_application(@sem_sessao, name: "Pessoa", email: "pessoa@example.com", fields: { "Dado" => "dado" })
+      @processo.update!(letter_template: letter_template, min_letters: 0, max_letters: 2)
+      @inscricao = create_application(@processo, name: "Pessoa", email: "pessoa@example.com", fields: { "Dado" => "dado" })
     end
 
     def pedir_carta(email)
       enviar(
-        @sem_sessao, @inscricao, { "Dado" => "dado" },
+        @processo, @inscricao, { "Dado" => "dado" },
         letter_requests_attributes: { "0" => { name: "Recomendador", email: email } }
       )
     end
@@ -410,7 +391,7 @@ RSpec.describe "Formato do e-mail da inscricao", type: :request do
       )
       pedido.update_column(:email, "recomendador@example.com. ")
 
-      put admission_letter_path(admission_id: @sem_sessao.simple_id, id: pedido.access_token), params: { record: {
+      put admission_letter_path(admission_id: @processo.simple_id, id: pedido.access_token), params: { record: {
         filled_form_attributes: { id: pedido.filled_form.id, enable_submission: "1" },
       } }
 

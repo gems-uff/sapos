@@ -24,7 +24,6 @@ FactoryBot.define do
     visible { true }
     staff_can_edit { true }
     staff_can_undo { true }
-    require_session { false }
 
     trait :with_letter_template do
       letter_template { create(:form_template, template_type: "Carta de Recomendação") }

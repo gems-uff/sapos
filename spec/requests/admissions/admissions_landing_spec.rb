@@ -13,7 +13,7 @@ RSpec.describe "Admissions::Admissions: entrada do candidato", type: :request do
     @template = create_admission_template("Inscrição", { "nota" => Admissions::FormField::NUMBER })
     @open = FactoryBot.create(
       :admission_process, name: "Mestrado Aberto", simple_url: "landing-aberto",
-      form_template: @template, require_session: true,
+      form_template: @template,
       start_date: Date.current - 10.days, end_date: Date.current + 10.days, edit_date: Date.current + 20.days
     )
     @hidden = FactoryBot.create(
@@ -45,16 +45,10 @@ RSpec.describe "Admissions::Admissions: entrada do candidato", type: :request do
   end
 
   describe "GET show" do
-    it "mostra o formulário de nome e e-mail quando o edital exige sessão" do
+    it "mostra o formulário de nome e e-mail" do
       get admission_path(@open.simple_url)
       expect(response).to have_http_status(:ok)
       expect(response.body).to include(@open.title)
-    end
-
-    it "vai direto para a inscrição quando o edital não exige sessão" do
-      @open.update!(require_session: false)
-      get admission_path(@open.simple_url)
-      expect(response).to redirect_to(new_admission_apply_path(admission_id: @open.simple_id))
     end
 
     it "aceita o id numérico e recusa edital fechado" do

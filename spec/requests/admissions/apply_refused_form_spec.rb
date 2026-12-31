@@ -17,10 +17,11 @@ RSpec.describe "O que volta do envio recusado na página do candidato", type: :r
 
     inscricao = create_admission_template("Inscricao", { "Dado" => field::TEXT, "Anexo" => field::FILE })
     @processo = create_closed_admission_process(
-      inscricao, simple_url: "volta-candidato", require_session: false, edit_date: Date.current + 5.days
+      inscricao, simple_url: "volta-candidato", edit_date: Date.current + 5.days
     )
     @fase = add_phase(@processo, 1, name: "Etapa 1", candidate_can_edit: false)
     @inscricao = create_application(@processo, name: "Candidata", fields: { "Dado" => "de antes" })
+    enter_application(@inscricao)
   end
 
   def pagina

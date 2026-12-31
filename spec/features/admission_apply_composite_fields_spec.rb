@@ -35,9 +35,7 @@ RSpec.describe "Admission apply composite fields", type: :feature, js: true do
   end
 
   def start_application
-    visit new_admission_apply_path(admission_id: @process.simple_id)
-    fill_in "record[name]", with: "Ana"
-    fill_in "record[email]", with: "ana@ic.uff.br"
+    visit_application_form(@process)
   end
 
   def submitted_composite_value
@@ -69,7 +67,7 @@ RSpec.describe "Admission apply composite fields", type: :feature, js: true do
       find("input[name='country']").set("Brasil")
       # Tira o foco do país: o change dele já rodou, com cidade e estado vazios,
       # e nada mais dispara evento nos três.
-      find("input[name='record[email]']").click
+      find("h4", match: :first).click
       page.execute_script(<<~JS)
         document.querySelector("input[name='state']").value = "RJ";
         document.querySelector("input[name='city']").value = "Niteroi";
@@ -125,7 +123,7 @@ RSpec.describe "Admission apply composite fields", type: :feature, js: true do
     it "carries values that were set without firing events" do
       start_application
       find("input[name='city']").set("Rua Passo da Pátria")
-      find("input[name='record[email]']").click
+      find("h4", match: :first).click
       page.execute_script(<<~JS)
         document.querySelector("input[name='state']").value = "156";
       JS
@@ -166,7 +164,7 @@ RSpec.describe "Admission apply composite fields", type: :feature, js: true do
       start_application
       click_link "Adicionar formação"
       find(".scholarity-location input[name='state']").set("RJ")
-      find("input[name='record[email]']").click
+      find("h4", match: :first).click
       page.execute_script(<<~JS)
         document.querySelector(".scholarity-location input[name='city']")
           .value = "Niteroi";

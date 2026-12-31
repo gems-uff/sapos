@@ -26,7 +26,7 @@ RSpec.describe "Tela que anuncia envio de e-mail, com a entrega falhando", type:
       template = create_admission_template("Inscricao", { "Dado" => Admissions::FormField::STRING })
       @processo = FactoryBot.create(
         :admission_process, name: "Processo", simple_url: "envio-falho",
-        form_template: template, require_session: true,
+        form_template: template,
         start_date: Date.current - 10.days, end_date: Date.current + 10.days,
         edit_date: Date.current + 20.days
       )

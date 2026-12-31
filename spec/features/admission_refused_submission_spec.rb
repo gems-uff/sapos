@@ -32,7 +32,7 @@ RSpec.describe "Gravação recusada da candidatura: o que foi digitado volta", t
     })
     @parecer = create_admission_template("Parecer", { "Nota" => field::STRING, "Motivo" => field::TEXT })
     @process = create_closed_admission_process(
-      @template, simple_url: "recusa-#{SecureRandom.hex(4)}", staff_can_edit: true, require_session: false,
+      @template, simple_url: "recusa-#{SecureRandom.hex(4)}", staff_can_edit: true,
       edit_date: Date.current + 5.days, min_letters: 0, max_letters: 3,
       letter_template: create_admission_template("Carta", { "Opiniao" => field::TEXT }, template_type: Admissions::FormTemplate::RECOMMENDATION_LETTER)
     )
@@ -233,7 +233,7 @@ RSpec.describe "Gravação recusada da candidatura: o que foi digitado volta", t
 
   describe "ao candidato, na página da inscrição" do
     before(:each) do
-      visit edit_admission_apply_path(admission_id: @process.simple_id, id: @application.token)
+      visit_application_edit(@application)
       fill_in "Apelido", with: marcacao
     end
 

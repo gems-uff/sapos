@@ -260,9 +260,10 @@ RSpec.describe "Opções por SQL do campo de formulário", type: :request do
 
     it "na página do candidato" do
       process = FactoryBot.create(:admission_process, form_template: @template, simple_url: "opcoes-por-consulta",
-        start_date: Date.current - 1.day, end_date: Date.current + 5.days, require_session: false)
+        start_date: Date.current - 1.day, end_date: Date.current + 5.days)
       application = create_application(process, name: "Candidata", filled: false)
 
+      enter_application(application)
       get edit_admission_apply_path(admission_id: process.simple_id, id: application.token)
       expect(response).to have_http_status(:ok)
       expect(Nokogiri::HTML(response.body).css("select option").map(&:text)).to include("País da Consulta")

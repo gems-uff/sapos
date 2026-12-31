@@ -19,6 +19,7 @@ RSpec.describe "Admission apply: validação em área recolhida", type: :feature
 
   before(:each) do
     template = create_admission_template("Inscricao", {
+      "Nome" => { field_type: Admissions::FormField::STRING, configuration: { "required" => true } },
       "Outros dados" => Admissions::FormField::GROUP,
       "Apelido" => { field_type: Admissions::FormField::STRING, configuration: { "required" => true } },
       "Dados complementares" => Admissions::FormField::GROUP,
@@ -32,7 +33,7 @@ RSpec.describe "Admission apply: validação em área recolhida", type: :feature
       form_template: template, start_date: Date.current - 10.days,
       end_date: Date.current + 10.days, edit_date: Date.current + 20.days
     )
-    visit new_admission_apply_path(admission_id: process.simple_id)
+    visit_application_form(process)
   end
 
   def recolher(grupo)
@@ -66,9 +67,8 @@ RSpec.describe "Admission apply: validação em área recolhida", type: :feature
   # O campo obrigatorio comum nao tem validacao propria: quem barra o envio e
   # o navegador, que tambem nao mostra mensagem em campo escondido.
   it "com a Bolsa respondida e o grupo do Apelido recolhido, o envio abre o grupo do Apelido" do
-    # Nome e e-mail, no topo e visiveis, viriam antes na ordem da pagina.
-    find("#record_name").set("Ana")
-    find("#record_email").set("ana@example.com")
+    # O nome, no topo e visivel, viria antes na ordem da pagina.
+    fill_in "Nome", with: "Ana"
     choose "Sim"
     recolher("Outros dados")
     expect(page).to have_no_field("Apelido", visible: true)
@@ -82,7 +82,7 @@ RSpec.describe "Admission apply: validação em área recolhida", type: :feature
     recolher("Outros dados")
     find("#submit").click
     expect(page).to have_no_field("Apelido", visible: true)
-    expect_foco_em("#record_name")
+    expect_foco_no_campo("Nome")
   end
 
   # O grupo que abre e o do campo que reprovou, nao o do primeiro campo
@@ -100,8 +100,7 @@ RSpec.describe "Admission apply: validação em área recolhida", type: :feature
   # recolhidos, o primeiro envio abre o da Bolsa, mesmo com o Apelido em branco
   # antes dela. Respondida a Bolsa, o envio seguinte abre o grupo do Apelido.
   it "respondida a Bolsa, o envio seguinte abre o grupo do Apelido" do
-    find("#record_name").set("Ana")
-    find("#record_email").set("ana@example.com")
+    fill_in "Nome", with: "Ana"
     recolher("Dados complementares")
     recolher("Outros dados")
     find("#submit").click
@@ -136,9 +135,7 @@ RSpec.describe "Admission apply: dois grupos recolhidos com obrigatório comum",
       form_template: template, start_date: Date.current - 10.days,
       end_date: Date.current + 10.days, edit_date: Date.current + 20.days
     )
-    visit new_admission_apply_path(admission_id: process.simple_id)
-    find("#record_name").set("Ana")
-    find("#record_email").set("ana@example.com")
+    visit_application_form(process)
   end
 
   def recolher(grupo)
@@ -148,7 +145,7 @@ RSpec.describe "Admission apply: dois grupos recolhidos com obrigatório comum",
   it "controle: com os grupos abertos, o envio para no Apelido" do
     find("#submit").click
     expect_foco_no_campo("Apelido")
-    expect(page).to have_current_path(/apply\/new/)
+    expect(page).to have_current_path(/\/edit\z/)
   end
 
   it "com os dois recolhidos, o envio abre só o grupo do Apelido" do

@@ -27,7 +27,6 @@ pt-BR:
         is_open?: Aberto
         is_closed?: Fechado
         simple_id: "URL"
-        require_session: Fluxo com sessão
         phases: "Fases"
         level: "Nível da matrícula"
         enrollment_status: "Tipo da matrícula"

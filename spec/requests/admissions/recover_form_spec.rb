@@ -17,7 +17,7 @@ RSpec.describe "Admissions recuperacao de inscricao", type: :request do
     template = FactoryBot.create(:form_template, name: "Inscrição")
     @process = FactoryBot.create(
       :admission_process, name: "Mestrado 2026/2", simple_url: "mestrado-2026-2",
-      form_template: template, require_session: true,
+      form_template: template,
       start_date: Date.current - 10.days,
       end_date: Date.current + 10.days,
       edit_date: Date.current + 20.days

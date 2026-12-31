@@ -22,9 +22,7 @@ RSpec.describe "Admission apply: o foco no campo prova a mensagem", type: :featu
       form_template: template, start_date: Date.current - 10.days,
       end_date: Date.current + 10.days, edit_date: Date.current + 20.days
     )
-    visit new_admission_apply_path(admission_id: process.simple_id)
-    find("#record_name").set("Ana")
-    find("#record_email").set("ana@example.com")
+    visit_application_form(process)
     page.execute_script(<<~JS)
       HTMLInputElement.prototype.reportValidity = function () { return this.validity.valid; };
     JS
@@ -38,16 +36,16 @@ RSpec.describe "Admission apply: o foco no campo prova a mensagem", type: :featu
 
   it "controle: com o foco fora do campo antes do clique, o foco não vai para ele" do
     digitar_data("99/99/9999")
-    find("#record_name").click
+    find("h4", match: :first).click
     find("#submit").click
-    expect(page).to have_current_path(/apply\/new/)
+    expect(page).to have_current_path(/\/edit\z/)
     expect { expect_foco_no_campo("Inicio") }.to raise_error(Capybara::ExpectationNotMet)
   end
 
   it "com o foco no campo antes do clique, a prova não passa sem mensagem" do
     digitar_data("99/99/9999")
     find("#submit").click
-    expect(page).to have_current_path(/apply\/new/)
+    expect(page).to have_current_path(/\/edit\z/)
     expect { expect_foco_no_campo("Inicio") }.to raise_error(Capybara::ExpectationNotMet)
   end
 end

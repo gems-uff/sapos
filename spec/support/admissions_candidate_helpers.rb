@@ -95,22 +95,12 @@ module AdmissionsCandidateHelpers
     }
   end
 
-  # Inscrição completa pela rota pública, e devolve a candidatura. Edital com
-  # sessão começa pela página do edital (nome e e-mail), que cria a candidatura
-  # vazia e manda o código para o e-mail; com o e-mail e o código o candidato
-  # entra, e o formulário vem depois, por PUT. Sem sessão, o POST do formulário
-  # cria tudo de uma vez. O código que o candidato leria na mensagem sai aqui
-  # do banco: quem cobra a mensagem é o application_code_ownership_spec.rb.
+  # Inscrição completa pela rota pública, e devolve a candidatura: o candidato a
+  # começa na página do edital, entra com o código (start_application) e manda o
+  # formulário.
   def apply_as_candidate(process, name:, email:, values: {}, letters: [])
-    if process.require_session
-      post admission_path(process.simple_url), params: { admissions_admission_application: { name: name, email: email } }
-      application = Admissions::AdmissionApplication.find_by!(admission_process: process, email: email)
-      expect(response).to redirect_to(admission_path(id: process.simple_id, email: email))
-      post find_admissions_path, params: {
-        admissions_admission_application: { email: email, token: application.token, _source: process.simple_id },
-      }
-      expect(response).to redirect_to(edit_admission_apply_path(admission_id: process.simple_id, id: application.token))
-    end
+    application = start_application(process, name: name, email: email)
+    expect(response).to redirect_to(edit_admission_apply_path(admission_id: process.simple_id, id: application.token))
     # Campos sincronizados levam o nome e o e-mail de volta para a candidatura;
     # em branco, apagariam o que a página do edital gravou.
     synced = process.form_template.fields.where.not(sync: nil).to_h do |field|
@@ -118,27 +108,21 @@ module AdmissionsCandidateHelpers
                      Admissions::FormField::SYNC_TELEPHONE => "21999990000" }[field.sync]]
     end
     record = {
-      name: name, email: email,
       filled_form_attributes: {
-        enable_submission: "1",
+        id: application.filled_form.id, enable_submission: "1",
         fields_attributes: candidate_fields_attributes(process.form_template, synced.merge(values)),
       },
     }
-    record[:filled_form_attributes][:id] = application.filled_form.id if application
     if letters.present?
       record[:letter_requests_attributes] = letters.each_with_index.to_h { |letter, i| [i.to_s, letter] }
     end
-    if application
-      put admission_apply_path(admission_id: process.simple_id, id: application.token), params: { record: record }
-    else
-      post admission_apply_index_path(admission_id: process.simple_id), params: { record: record }
-    end
+    put admission_apply_path(admission_id: process.simple_id, id: application.token), params: { record: record }
     unless response.redirect?
       errors = Nokogiri::HTML(response.body).css(".errorExplanation, .form_errors, .error-message, .errors")
         .map(&:text).map(&:squish).reject(&:blank?)
       raise "inscrição de #{name} recusada: #{errors.presence || response.status}"
     end
-    (application || Admissions::AdmissionApplication.find_by!(admission_process: process, email: email)).reload
+    application.reload
   end
 
   # Carta de recomendação preenchida pela rota pública do recomendador.

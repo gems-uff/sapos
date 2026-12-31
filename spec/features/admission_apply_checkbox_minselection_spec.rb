@@ -22,7 +22,7 @@ RSpec.describe "Admission apply: mínimo do Checkbox Múltiplo no navegador", ty
       form_template: template, start_date: Date.current - 10.days,
       end_date: Date.current + 10.days, edit_date: Date.current + 20.days
     )
-    visit new_admission_apply_path(admission_id: process.simple_id)
+    visit_application_form(process)
   end
 
   def validacoes_aprovam
@@ -68,7 +68,7 @@ RSpec.describe "Admission apply: mínimo do Checkbox Múltiplo no navegador", ty
     abrir_com({})
     check "A"
     find("#submit").click
-    expect(page).to have_current_path(/apply\/new/)
+    expect(page).to have_current_path(/\/edit\z/)
     expect(mensagem_da_caixa).not_to be_empty
   end
 end

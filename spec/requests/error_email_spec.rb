@@ -134,7 +134,6 @@ RSpec.describe "E-mail de erro", type: :request do
       :admission_process, name: "Processo", simple_url: "processo",
       form_template: template, min_letters: 2, max_letters: 3,
       letter_template: FactoryBot.create(:form_template, name: "Carta"),
-      require_session: false,
       start_date: Date.current - 10.days, end_date: Date.current + 10.days,
       edit_date: Date.current + 20.days
     )
@@ -146,6 +145,7 @@ RSpec.describe "E-mail de erro", type: :request do
       )
     )
     blank_letter = { email: "", name: "", telephone: "" }
+    enter_application(application)
 
     put admission_apply_path(
       admission_id: process.simple_id, id: application.token

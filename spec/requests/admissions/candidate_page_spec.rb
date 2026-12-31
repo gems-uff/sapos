@@ -13,9 +13,7 @@ RSpec.describe "Pagina da inscricao vista pelo candidato", type: :request do
   # Entra pelo formulário de recuperação, com o e-mail e o código, e devolve o
   # texto da página da inscrição.
   def pagina_do_candidato(processo, inscricao)
-    post find_admissions_path, params: {
-      admissions_admission_application: { email: inscricao.email, token: inscricao.token },
-    }
+    enter_application(inscricao)
     get admission_apply_path(admission_id: processo.simple_id, id: inscricao.token)
     expect(response).to have_http_status(:ok)
     Nokogiri::HTML(response.body).text.squish
@@ -27,19 +25,15 @@ RSpec.describe "Pagina da inscricao vista pelo candidato", type: :request do
       datas = {
         start_date: Date.current - 10.days, end_date: Date.current + 10.days, edit_date: Date.current + 20.days
       }
-      @livre = FactoryBot.create(
-        :admission_process, name: "Sem sessao", simple_url: "pagina-sem-sessao",
-        form_template: @template, require_session: false, **datas
+      @processo = FactoryBot.create(
+        :admission_process, name: "Do dono", simple_url: "pagina-do-dono",
+        form_template: @template, **datas
       )
       @outro = FactoryBot.create(
         :admission_process, name: "Outro", simple_url: "pagina-outro",
-        form_template: @template, require_session: false, **datas
+        form_template: @template, **datas
       )
-      @com_sessao = FactoryBot.create(
-        :admission_process, name: "Com sessao", simple_url: "pagina-com-sessao",
-        form_template: @template, require_session: true, **datas
-      )
-      @inscricao = create_application(@livre, name: "Dono", fields: { "Dado" => "dado-do-dono" })
+      @inscricao = create_application(@processo, name: "Dono", fields: { "Dado" => "dado-do-dono" })
     end
 
     def recusada?(processo, codigo)
@@ -49,24 +43,28 @@ RSpec.describe "Pagina da inscricao vista pelo candidato", type: :request do
 
     # Controle: o código inteiro, no processo dele, abre.
     it "abre com o codigo inteiro no processo da inscricao" do
-      get admission_apply_path(admission_id: @livre.simple_id, id: @inscricao.token)
+      enter_application(@inscricao)
+      get admission_apply_path(admission_id: @processo.simple_id, id: @inscricao.token)
 
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("dado-do-dono")
     end
 
     it "nao abre com o codigo certo no endereco de outro processo" do
+      enter_application(@inscricao)
       expect(recusada?(@outro, @inscricao.token)).to be(true)
     end
 
     it "nao abre so com o identificador, a parte do codigo que a secretaria e os relatorios veem" do
-      expect(recusada?(@livre, @inscricao.identifier)).to be(true)
+      enter_application(@inscricao)
+      expect(recusada?(@processo, @inscricao.identifier)).to be(true)
     end
 
     it "nao trata o codigo como padrao de busca" do
-      expect(recusada?(@livre, "#{@inscricao.identifier}%")).to be(true)
-      expect(recusada?(@livre, "%")).to be(true)
-      expect(recusada?(@livre, @inscricao.token.tr("2346789BCDFGHJKMPQRTVWXY", "_"))).to be(true)
+      enter_application(@inscricao)
+      expect(recusada?(@processo, "#{@inscricao.identifier}%")).to be(true)
+      expect(recusada?(@processo, "%")).to be(true)
+      expect(recusada?(@processo, @inscricao.token.tr("2346789BCDFGHJKMPQRTVWXY", "_"))).to be(true)
     end
 
     it "nao aceita na recuperacao o codigo certo com o e-mail de outra pessoa" do
@@ -78,22 +76,23 @@ RSpec.describe "Pagina da inscricao vista pelo candidato", type: :request do
       expect(flash[:alert]).to eq(I18n.t("errors.admissions.application_not_found"))
     end
 
-    it "nao abre o processo com sessao so com o codigo, e nao altera a inscricao" do
-      com_sessao = create_application(@com_sessao, name: "Dono", fields: { "Dado" => "dado-do-dono" })
+    it "nao abre so com o codigo no endereco, e nao altera a inscricao" do
+      campo = @inscricao.filled_form.fields.first
 
-      expect(recusada?(@com_sessao, com_sessao.token)).to be(true)
-      put admission_apply_path(admission_id: @com_sessao.simple_id, id: com_sessao.token), params: { record: {
+      expect(recusada?(@processo, @inscricao.token)).to be(true)
+      put admission_apply_path(admission_id: @processo.simple_id, id: @inscricao.token), params: { record: {
         filled_form_attributes: {
-          id: com_sessao.filled_form.id, enable_submission: "1",
-          fields_attributes: { "0" => { id: com_sessao.filled_form.fields.first.id, value: "adulterado" } },
+          id: @inscricao.filled_form.id, enable_submission: "1",
+          fields_attributes: { "0" => { id: campo.id, value: "adulterado" } },
         },
       } }
-      expect(com_sessao.filled_form.fields.first.reload.value).to eq("dado-do-dono")
+      expect(campo.reload.value).to eq("dado-do-dono")
     end
 
     it "mostra a inscricao de processo encerrado, sem oferecer a edicao" do
       encerrado = create_closed_admission_process(@template, simple_url: "pagina-encerrado")
       antiga = create_application(encerrado, name: "Antigo", fields: { "Dado" => "dado-antigo" })
+      enter_application(antiga)
 
       get admission_apply_path(admission_id: encerrado.simple_id, id: antiga.token)
 

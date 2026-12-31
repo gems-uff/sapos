@@ -31,7 +31,7 @@ RSpec.describe "Admissions required select field", type: :request do
   end
 
   def select_do(processo)
-    get new_admission_apply_path(admission_id: processo.simple_id)
+    open_application_form(processo)
     Nokogiri::HTML(response.body).css("select").find do |s|
       s["name"].to_s.end_with?("[value]")
     end
@@ -73,18 +73,10 @@ RSpec.describe "Admissions required select field", type: :request do
     )
     campo = processo.form_template.fields.first
 
-    expect {
-      post admission_apply_index_path(admission_id: processo.simple_id), params: {
-        commit: "Enviar inscrição",
-        record: {
-          name: "ZZ-TESTE Candidato", email: "zzteste@ic.uff.br",
-          filled_form_attributes: {
-            form_template_id: processo.form_template.id,
-            enable_submission: "1",
-            fields_attributes: { "0" => { form_field_id: campo.id, value: "" } }
-          }
-        }
-      }
-    }.not_to change { Admissions::AdmissionApplication.count }
+    application = submit_application(processo, filled_form_attributes: {
+      enable_submission: "1", fields_attributes: { "0" => { form_field_id: campo.id, value: "" } }
+    })
+
+    expect(application.filled_form.is_filled).to be(false)
   end
 end

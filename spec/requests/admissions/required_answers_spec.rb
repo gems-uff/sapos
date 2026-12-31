@@ -25,7 +25,7 @@ RSpec.describe "Resposta obrigatoria de formulario submetido", type: :request do
     )
     @processo = FactoryBot.create(
       :admission_process, name: "Obrigatorias", simple_url: "obrigatorias",
-      form_template: @template, letter_template: @carta_template, require_session: false,
+      form_template: @template, letter_template: @carta_template,
       start_date: Date.current - 10.days, end_date: Date.current + 10.days, edit_date: Date.current + 20.days
     )
     @inscricao = create_application(@processo, name: "Pessoa", fields: {
@@ -55,6 +55,8 @@ RSpec.describe "Resposta obrigatoria de formulario submetido", type: :request do
   end
 
   describe "na inscricao" do
+    before(:each) { enter_application(@inscricao) }
+
     it "recusa a remocao do arquivo obrigatorio que nao traz outro" do
       enviar("Documento" => { remove_file: "true" })
 

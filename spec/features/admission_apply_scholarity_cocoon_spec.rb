@@ -34,7 +34,7 @@ RSpec.describe "Escolaridade da candidatura pelo cocoon", type: :feature, js: tr
     @application = FactoryBot.create(
       :admission_application, admission_process: @process, filled_form: filled_form
     )
-    visit edit_admission_apply_path(admission_id: @process.simple_id, id: @application.token)
+    visit_application_edit(@application)
   end
 
   def itens_visiveis = all(".scholarity", visible: true)

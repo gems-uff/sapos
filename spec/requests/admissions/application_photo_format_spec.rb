@@ -29,13 +29,14 @@ RSpec.describe "Formato da foto do aluno na inscrição", type: :request do
   end
 
   def apply_with(name, type, content)
-    post admission_apply_index_path(admission_id: @process.simple_id), params: { record: {
-      name: "Candidata", email: "candidata@example.com",
-      filled_form_attributes: {
-        enable_submission: "1",
-        fields_attributes: candidate_fields_attributes(@template, { "Retrato" => { file: upload(name, type, content) } }),
-      },
-    } }
+    submit_application(@process, filled_form_attributes: {
+      enable_submission: "1",
+      fields_attributes: candidate_fields_attributes(@template, { "Retrato" => { file: upload(name, type, content) } }),
+    })
+  end
+
+  def submitted?
+    Admissions::AdmissionApplication.sole.filled_form.is_filled
   end
 
   # A edição pelo candidato: a foto e outra resposta do mesmo formulário.
@@ -61,18 +62,18 @@ RSpec.describe "Formato da foto do aluno na inscrição", type: :request do
 
   it "aceita a imagem que serve de foto do aluno (controle)" do
     apply_with("retrato.png", "image/png", image)
-    expect(Admissions::AdmissionApplication.count).to eq(1)
+    expect(submitted?).to be(true)
   end
 
   it "recusa, dizendo as extensões aceitas, a que nenhum campo de arquivo aceita (controle)" do
     apply_with("retrato.bmp", "image/bmp", "BM")
-    expect(Admissions::AdmissionApplication.count).to eq(0)
+    expect(submitted?).to be(false)
     expect(errors.join).to include("Retrato", "png")
   end
 
   it "recusa, dizendo as extensões aceitas, o arquivo que não serve de foto do aluno" do
     apply_with("documento.pdf", "application/pdf", "%PDF-1.4\n")
-    expect(Admissions::AdmissionApplication.count).to eq(0)
+    expect(submitted?).to be(false)
     expect(errors.join).to include("Retrato", "png")
   end
 
@@ -90,14 +91,14 @@ RSpec.describe "Formato da foto do aluno na inscrição", type: :request do
       accepted.each do |extension|
         it "aceita #{extension}" do
           apply_with("retrato.#{extension}", "image/png", image)
-          expect(Admissions::AdmissionApplication.count).to eq(1)
+          expect(submitted?).to be(true)
         end
       end
 
       refused.each do |extension|
         it "recusa #{extension} e oferece #{offered}" do
           apply_with("retrato.#{extension}", "application/octet-stream", "x")
-          expect(Admissions::AdmissionApplication.count).to eq(0)
+          expect(submitted?).to be(false)
           expect(errors).to include("Retrato possui extensão inválida. Opções permitidas: #{offered}")
         end
       end

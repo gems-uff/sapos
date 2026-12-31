@@ -19,11 +19,12 @@ RSpec.describe "Campo com valor padrão na edição de formulário respondido", 
   def processo_com(tipo, configuracao)
     template = create_admission_template("Inscricao", { "Regime" => { field_type: tipo, configuration: configuracao } })
     create_closed_admission_process(
-      template, simple_url: "campo-com-padrao", require_session: false, edit_date: Date.current + 5.days
+      template, simple_url: "campo-com-padrao", edit_date: Date.current + 5.days
     )
   end
 
   def pagina_de_edicao(inscricao)
+    enter_application(inscricao)
     get edit_admission_apply_path(admission_id: inscricao.admission_process.simple_id, id: inscricao.token)
     expect(response).to have_http_status(:ok)
     Nokogiri::HTML(response.body)
@@ -68,20 +69,24 @@ RSpec.describe "Campo com valor padrão na edição de formulário respondido", 
       end
     end
 
-    # A inscrição nova recusada por validação (aqui, o nome só com espaço) volta com o que
-    # o candidato preencheu; só o campo com padrão volta trocado.
+    # A inscrição recusada por validação (aqui, outro campo obrigatório, só com
+    # espaço) volta com o que o candidato preencheu; só o campo com padrão volta
+    # trocado.
     describe "em #{nome}, na inscrição recusada por outro campo" do
       def resposta_devolvida(tipo, configuracao)
         processo = processo_com(tipo, configuracao)
         processo.update!(end_date: Date.current + 1.day)
-        post admission_apply_index_path(admission_id: processo.simple_id), params: { record: {
-          name: " ", email: "candidata@example.com", filled_form_attributes: {
-            form_template_id: processo.form_template_id, enable_submission: "1",
-            fields_attributes: { "0" => { form_field_id: processo.form_template.fields.sole.id, value: "Parcial" } },
+        regime = processo.form_template.fields.sole
+        obrigatorio = FactoryBot.create(:form_field, form_template: processo.form_template, name: "Obrigatorio",
+          field_type: Admissions::FormField::STRING, order: 9, configuration: JSON.dump(required: true))
+        inscricao = submit_application(processo, filled_form_attributes: {
+          enable_submission: "1",
+          fields_attributes: {
+            "0" => { form_field_id: regime.id, value: "Parcial" }, "1" => { form_field_id: obrigatorio.id, value: " " },
           },
-        } }
+        })
         expect(response).to have_http_status(:ok)
-        expect(Admissions::AdmissionApplication.count).to eq(0)
+        expect(inscricao.filled_form.is_filled).to be(false)
         resposta_em(envio_de(Nokogiri::HTML(response.body)))
       end
 

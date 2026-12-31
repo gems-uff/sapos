@@ -52,9 +52,7 @@ RSpec.describe "Admission apply: linha removida no envio", type: :feature, js: t
   end
 
   def editar(application)
-    visit edit_admission_apply_path(
-      admission_id: application.admission_process.simple_id, id: application.token
-    )
+    visit_application_edit(application)
   end
 
   def expect_envio_aceito

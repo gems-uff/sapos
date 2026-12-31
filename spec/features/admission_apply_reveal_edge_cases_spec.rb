@@ -40,7 +40,7 @@ RSpec.describe "Admission apply: o que o envio barrado não abre", type: :featur
           configuration: { "required" => true, "values" => ["Sim", "Nao"] }
         },
       })
-      visit new_admission_apply_path(admission_id: processo_com(template).simple_id)
+      visit_application_form(processo_com(template))
     end
 
     it "controle: com a bolsa em branco, o envio para nela" do
@@ -90,9 +90,7 @@ RSpec.describe "Admission apply: o que o envio barrado não abre", type: :featur
         "Grupo da data" => Admissions::FormField::GROUP,
         "Inicio" => Admissions::FormField::DATE,
       })
-      visit new_admission_apply_path(admission_id: processo_com(template).simple_id)
-      find("#record_name").set("Ana")
-      find("#record_email").set("ana@example.com")
+      visit_application_form(processo_com(template))
     end
 
     it "controle: sem a formação, a data inválida no grupo recolhido abre o grupo" do
@@ -108,7 +106,7 @@ RSpec.describe "Admission apply: o que o envio barrado não abre", type: :featur
       digitar_data(find("input.scholarity-start_date"), "99/99/9999")
       find("#submit").click
       expect_foco_em("input.scholarity-start_date")
-      expect(page).to have_current_path(/apply\/new/)
+      expect(page).to have_current_path(/\/edit\z/)
 
       digitar_data(find("input.scholarity-start_date"), "01/02/2020")
       digitar_data(find_field("Inicio"), "99/99/9999")

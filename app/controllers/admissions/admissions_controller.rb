@@ -16,11 +16,6 @@ class Admissions::AdmissionsController < Admissions::ProcessBaseController
   end
 
   def show
-    if !@admission_process.require_session
-      return redirect_to new_admission_apply_path(
-        admission_id: @admission_process.simple_id
-      )
-    end
     application_params = recover_form_values
     @has_search_results = application_params.present?
     @admission_application = Admissions::AdmissionApplication.new(
@@ -32,16 +27,6 @@ class Admissions::AdmissionsController < Admissions::ProcessBaseController
   end
 
   def create
-    # Processo sem sessao nao tem pre-inscricao: a inscricao nasce no envio do
-    # formulario (ApplyController#create), para onde o #show ja encaminha. Uma
-    # pre-inscricao criada aqui ocuparia o e-mail e faria o formulario recusar
-    # o dono dele.
-    if !@admission_process.require_session
-      return redirect_to new_admission_apply_path(
-        admission_id: @admission_process.simple_id
-      )
-    end
-
     # O que a tela mostra de volta e sempre isto: o nome e o e-mail que quem
     # pediu digitou. A pre-inscricao que o e-mail encontra no banco nunca vai
     # para a tela -- o formulario de recuperacao imprimiria o codigo dela.
@@ -118,18 +103,15 @@ class Admissions::AdmissionsController < Admissions::ProcessBaseController
 
     if source.present? && source != @admission_application.admission_process.simple_id
       raise FindException.new I18n.t("errors.admissions.application_process_not_found")
-    elsif @admission_application.filled_form.is_filled
-      if @admission_application.admission_process.require_session
-        add_token_to_session(@admission_application.token)
-      end
+    end
+
+    add_token_to_session(@admission_application.token)
+    if @admission_application.filled_form.is_filled
       redirect_to admission_apply_path(
         admission_id: @admission_application.admission_process.simple_id,
         id: @admission_application.token
       )
     else
-      if @admission_application.admission_process.require_session
-        add_token_to_session(@admission_application.token)
-      end
       redirect_to edit_admission_apply_path(
         admission_id: @admission_application.admission_process.simple_id,
         id: @admission_application.token
@@ -137,8 +119,8 @@ class Admissions::AdmissionsController < Admissions::ProcessBaseController
     end
   rescue FindException => e
     # O codigo de identificacao e a CREDENCIAL da inscricao: com ele a tela
-    # /admissions/<processo>/apply/<token> abre, e em processo sem
-    # require_session ele basta, de qualquer navegador. Repeti-lo na query
+    # /admissions/<processo>/apply/<token> abre, em qualquer navegador que o
+    # apresente junto do e-mail. Repeti-lo na query
     # string do redirect o leva para o log de acesso do servidor, para o
     # historico do navegador e para qualquer link que o candidato compartilhe
     # ao pedir ajuda -- e isso acontece tambem quando o token esta CORRETO e

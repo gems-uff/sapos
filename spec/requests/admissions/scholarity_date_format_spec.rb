@@ -44,6 +44,7 @@ RSpec.describe "Admissions scholarity date format", type: :request do
       :admission_application, admission_process: @process,
       filled_form: @filled_form
     )
+    enter_application(@application)
   end
 
   def valores_dos_campos_de_data

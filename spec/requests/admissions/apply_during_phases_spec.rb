@@ -16,7 +16,7 @@ RSpec.describe "Formulário de inscrição na página do candidato, durante as f
 
     inscricao = create_admission_template("Inscricao", { "Dado" => Admissions::FormField::STRING })
     @processo = create_closed_admission_process(
-      inscricao, simple_url: "fases-do-candidato", require_session: false, edit_date: Date.current + 5.days
+      inscricao, simple_url: "fases-do-candidato", edit_date: Date.current + 5.days
     )
     ficha = create_admission_template("Ficha", { "Resumo" => Admissions::FormField::STRING })
     @primeira, @segunda = [1, 2].map { |ordem| add_phase(@processo, ordem, shared_form: ficha, candidate_can_edit: true) }
@@ -25,6 +25,7 @@ RSpec.describe "Formulário de inscrição na página do candidato, durante as f
     )
     create_phase_result(@inscricao, @primeira, Admissions::AdmissionPhaseResult::SHARED, fields: { "Resumo" => "da comissao" })
     @segunda.create_pendencies_for_candidate(@inscricao)
+    enter_application(@inscricao)
   end
 
   def pagina

@@ -25,6 +25,7 @@ RSpec.describe "Inscrição iniciada antes da troca do template do processo", ty
   end
 
   def abrir
+    enter_application(@inscricao)
     get edit_admission_apply_path(admission_id: @processo.simple_id, id: @inscricao.token)
   end
 

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_210200) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_210300) do
   create_table "accomplishments", force: :cascade do |t|
     t.date "conclusion_date"
     t.datetime "created_at", precision: nil, null: false
@@ -173,7 +173,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_210200) do
     t.integer "max_letters"
     t.integer "min_letters"
     t.string "name"
-    t.boolean "require_session", default: true, null: false
     t.integer "semester"
     t.string "simple_url"
     t.boolean "staff_can_edit", default: false, null: false

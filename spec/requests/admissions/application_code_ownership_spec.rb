@@ -33,17 +33,13 @@ RSpec.describe "Posse do codigo de inscricao", type: :request do
     datas = {
       start_date: Date.current - 10.days, end_date: Date.current + 10.days, edit_date: Date.current + 20.days
     }
-    @com_sessao = FactoryBot.create(
-      :admission_process, name: "Com sessao", simple_url: "posse-com-sessao",
-      form_template: @template, require_session: true, **datas
-    )
-    @sem_sessao = FactoryBot.create(
-      :admission_process, name: "Sem sessao", simple_url: "posse-sem-sessao",
-      form_template: @template, require_session: false, **datas
+    @processo = FactoryBot.create(
+      :admission_process, name: "Posse", simple_url: "posse-do-codigo",
+      form_template: @template, **datas
     )
     @com_campo = FactoryBot.create(
       :admission_process, name: "Com campo de e-mail", simple_url: "posse-com-campo",
-      form_template: @sincronizado, require_session: false, **datas
+      form_template: @sincronizado, **datas
     )
   end
 
@@ -89,13 +85,15 @@ RSpec.describe "Posse do codigo de inscricao", type: :request do
     } }
   end
 
-  # Envio do formulário que cria a inscrição, em processo sem sessão.
-  def inscrever(sessao, processo, valores, **extra)
-    sessao.post admission_apply_index_path(admission_id: processo.simple_id), params: { record: {
-      filled_form_attributes: {
-        enable_submission: "1", fields_attributes: campos(processo.form_template, nil, valores),
-      }, **extra,
-    } }
+  # Inscrição começada pela tela do processo e enviada pelo navegador que
+  # entrou com o código. Devolve o navegador e o código.
+  def inscrita(processo, valores, email: "pessoa@example.com")
+    sessao = navegador
+    pedir(sessao, processo, "Pessoa", email)
+    codigo = codigo_recebido(email)
+    entrar(sessao, processo, email, codigo)
+    enviar(sessao, processo, codigo, valores)
+    [sessao, codigo]
   end
 
   def abre?(sessao, processo, codigo)
@@ -111,41 +109,41 @@ RSpec.describe "Posse do codigo de inscricao", type: :request do
     destino + sessao.response.body
   end
 
-  describe "pre-inscricao, em processo com sessao" do
+  describe "pre-inscricao" do
     it "manda o codigo para o e-mail e nao o entrega ao navegador" do
       sessao = navegador
 
       expect {
-        pedir(sessao, @com_sessao, "Pessoa", "pessoa@example.com")
+        pedir(sessao, @processo, "Pessoa", "pessoa@example.com")
       }.to change { Admissions::AdmissionApplication.count }.by(1)
 
       inscricao = Admissions::AdmissionApplication.find_by!(email: "pessoa@example.com")
       expect(sessao.response.location).to end_with(
-        admission_path(id: @com_sessao.simple_id, email: "pessoa@example.com")
+        admission_path(id: @processo.simple_id, email: "pessoa@example.com")
       )
       expect(resposta_inteira(sessao)).not_to include(inscricao.token)
       expect(sessao.response.body).to include(
         ERB::Util.html_escape(I18n.t("admissions.admissions.create.token_sent", email: "pessoa@example.com"))
       )
-      expect(abre?(sessao, @com_sessao, inscricao.token)).to be(false)
+      expect(abre?(sessao, @processo, inscricao.token)).to be(false)
       expect(@enviados.map { |mensagem| mensagem[:to] }).to eq(["pessoa@example.com"])
       expect(codigo_recebido("pessoa@example.com")).to eq(inscricao.token)
     end
 
     it "nao deixa quem so apresentou o e-mail ler nem alterar a inscricao enviada depois" do
       primeiro, segundo = navegador, navegador
-      pedir(primeiro, @com_sessao, "Primeiro", "pessoa@example.com")
+      pedir(primeiro, @processo, "Primeiro", "pessoa@example.com")
       expect(primeiro.response.location).not_to match(formato_do_codigo)
 
       expect {
-        pedir(segundo, @com_sessao, "Segundo", "pessoa@example.com")
+        pedir(segundo, @processo, "Segundo", "pessoa@example.com")
       }.not_to change { Admissions::AdmissionApplication.count }
       codigo = codigo_recebido("pessoa@example.com")
-      entrar(segundo, @com_sessao, "pessoa@example.com", codigo)
-      enviar(segundo, @com_sessao, codigo, { "Dado" => "dado de quem enviou" })
+      entrar(segundo, @processo, "pessoa@example.com", codigo)
+      enviar(segundo, @processo, codigo, { "Dado" => "dado de quem enviou" })
 
-      expect(abre?(primeiro, @com_sessao, codigo)).to be(false)
-      enviar(primeiro, @com_sessao, codigo, { "Dado" => "adulterado" })
+      expect(abre?(primeiro, @processo, codigo)).to be(false)
+      enviar(primeiro, @processo, codigo, { "Dado" => "adulterado" })
       inscricao = Admissions::AdmissionApplication.find_by!(token: codigo)
       expect(inscricao.filled_form.fields.first.value).to eq("dado de quem enviou")
     end
@@ -153,11 +151,11 @@ RSpec.describe "Posse do codigo de inscricao", type: :request do
     # Reenviar não troca o código: quem já está preenchendo o formulário, neste
     # ou noutro aparelho, não o perde porque o e-mail foi apresentado de novo.
     it "reenvia o mesmo codigo quando o e-mail e apresentado de novo, sem tocar a pre-inscricao" do
-      pedir(navegador, @com_sessao, "Pessoa", "pessoa@example.com")
+      pedir(navegador, @processo, "Pessoa", "pessoa@example.com")
       codigo = codigo_recebido("pessoa@example.com")
       @enviados.clear
 
-      pedir(navegador, @com_sessao, "Outro nome", "pessoa@example.com")
+      pedir(navegador, @processo, "Outro nome", "pessoa@example.com")
 
       expect(codigo_recebido("pessoa@example.com")).to eq(codigo)
       expect(Admissions::AdmissionApplication.find_by!(token: codigo).name).to eq("Pessoa")
@@ -167,18 +165,18 @@ RSpec.describe "Posse do codigo de inscricao", type: :request do
     # enviada aparece para quem a enviou.
     it "leva ao formulario quem apresenta o e-mail e o codigo recebido" do
       sessao = navegador
-      pedir(sessao, @com_sessao, "Pessoa", "pessoa@example.com")
+      pedir(sessao, @processo, "Pessoa", "pessoa@example.com")
       codigo = codigo_recebido("pessoa@example.com")
 
-      entrar(sessao, @com_sessao, "pessoa@example.com", codigo)
+      entrar(sessao, @processo, "pessoa@example.com", codigo)
       expect(sessao.response.location).to end_with(
-        edit_admission_apply_path(admission_id: @com_sessao.simple_id, id: codigo)
+        edit_admission_apply_path(admission_id: @processo.simple_id, id: codigo)
       )
-      enviar(sessao, @com_sessao, codigo, { "Dado" => "dado de quem enviou" })
+      enviar(sessao, @processo, codigo, { "Dado" => "dado de quem enviou" })
       expect(sessao.response.location).to end_with(
-        admission_apply_path(admission_id: @com_sessao.simple_id, id: codigo)
+        admission_apply_path(admission_id: @processo.simple_id, id: codigo)
       )
-      expect(abre?(sessao, @com_sessao, codigo)).to be(true)
+      expect(abre?(sessao, @processo, codigo)).to be(true)
       expect(sessao.response.body).to include("dado de quem enviou")
     end
 
@@ -186,15 +184,15 @@ RSpec.describe "Posse do codigo de inscricao", type: :request do
     # e continua de onde parou, sem outra mensagem.
     it "continua no formulario quando o navegador ja entrou com o codigo" do
       sessao = navegador
-      pedir(sessao, @com_sessao, "Pessoa", "pessoa@example.com")
+      pedir(sessao, @processo, "Pessoa", "pessoa@example.com")
       codigo = codigo_recebido("pessoa@example.com")
-      entrar(sessao, @com_sessao, "pessoa@example.com", codigo)
+      entrar(sessao, @processo, "pessoa@example.com", codigo)
       @enviados.clear
 
-      pedir(sessao, @com_sessao, "Pessoa Silva", "pessoa@example.com")
+      pedir(sessao, @processo, "Pessoa Silva", "pessoa@example.com")
 
       expect(sessao.response.location).to end_with(
-        edit_admission_apply_path(admission_id: @com_sessao.simple_id, id: codigo)
+        edit_admission_apply_path(admission_id: @processo.simple_id, id: codigo)
       )
       expect(Admissions::AdmissionApplication.find_by!(token: codigo).name).to eq("Pessoa Silva")
       expect(@enviados).to be_empty
@@ -212,10 +210,10 @@ RSpec.describe "Posse do codigo de inscricao", type: :request do
     end
 
     it "nao devolve o codigo nem o nome da pre-inscricao de quem ja usou o e-mail" do
-      existente = create_application(@com_sessao, name: "Dono Da Inscricao", email: "pessoa@example.com", filled: false)
+      existente = create_application(@processo, name: "Dono Da Inscricao", email: "pessoa@example.com", filled: false)
       sessao = navegador
 
-      pedir(sessao, @com_sessao, "Outra Pessoa", "pessoa@example.com")
+      pedir(sessao, @processo, "Outra Pessoa", "pessoa@example.com")
 
       expect(sessao.response).to have_http_status(:ok)
       expect(sessao.response.body).not_to include(existente.token)
@@ -227,7 +225,7 @@ RSpec.describe "Posse do codigo de inscricao", type: :request do
     it "volta com o nome e o e-mail digitados" do
       sessao = navegador
 
-      pedir(sessao, @com_sessao, "Outra Pessoa", "pessoa@example.com")
+      pedir(sessao, @processo, "Outra Pessoa", "pessoa@example.com")
 
       expect(sessao.response.body).to include('value="Outra Pessoa"', 'value="pessoa@example.com"')
     end
@@ -235,7 +233,7 @@ RSpec.describe "Posse do codigo de inscricao", type: :request do
 
   describe "o que a tela do processo nao manda" do
     it "nao aceita o codigo escolhido por quem se inscreve" do
-      pedir(navegador, @com_sessao, "Pessoa", "pessoa@example.com", token: "CODIGO-ESCOLHIDO")
+      pedir(navegador, @processo, "Pessoa", "pessoa@example.com", token: "CODIGO-ESCOLHIDO")
 
       inscricao = Admissions::AdmissionApplication.find_by!(email: "pessoa@example.com")
       expect(inscricao.token.sub(formato_do_codigo, "")).to eq("")
@@ -243,86 +241,57 @@ RSpec.describe "Posse do codigo de inscricao", type: :request do
     end
 
     it "nao aceita o codigo de outra inscricao" do
-      outra = create_application(@sem_sessao, name: "Outra", email: "outra@example.com")
+      outra = create_application(@processo, name: "Outra", email: "outra@example.com")
 
-      pedir(navegador, @com_sessao, "Pessoa", "pessoa@example.com", token: outra.token)
+      pedir(navegador, @processo, "Pessoa", "pessoa@example.com", token: outra.token)
 
       expect(Admissions::AdmissionApplication.where(token: outra.token).count).to eq(1)
     end
 
     it "nao quebra com a origem do formulario de recuperacao" do
-      pedir(navegador, @com_sessao, "Pessoa", "pessoa@example.com", _source: "qualquer")
+      pedir(navegador, @processo, "Pessoa", "pessoa@example.com", _source: "qualquer")
 
       expect(Admissions::AdmissionApplication.exists?(email: "pessoa@example.com")).to be(true)
     end
   end
 
-  describe "processo que nao pede sessao" do
-    it "nao cria pre-inscricao pela tela do processo, e leva ao formulario" do
-      sessao = navegador
-
-      expect {
-        pedir(sessao, @sem_sessao, "Pessoa", "pessoa@example.com")
-      }.not_to change { Admissions::AdmissionApplication.count }
-      expect(sessao.response.location).to end_with(new_admission_apply_path(admission_id: @sem_sessao.simple_id))
+  # O link que a mensagem da inscrição enviada traz é o endereço dela. Sozinho,
+  # noutro navegador, ele não a abre: falta apresentar o código.
+  describe "link da inscricao enviada" do
+    before(:each) do
+      inscrita(@processo, { "Dado" => "dado de quem enviou" })
+      mensagem = @enviados.reverse.find { |m| m[:to] == "pessoa@example.com" }
+      @link = URI(mensagem[:body][%r{https?://\S+/apply/\S+}]).path
+      @outro = navegador
     end
 
-    # Controle: sem a pré-inscrição de outra pessoa no caminho, o formulário
-    # aceita o e-mail.
-    it "aceita a inscricao pelo formulario depois da tentativa de outra pessoa com o mesmo e-mail" do
-      pedir(navegador, @sem_sessao, "Outra pessoa", "pessoa@example.com")
+    it "nao abre a inscricao em outro navegador" do
+      @outro.get @link
 
-      inscrever(navegador, @sem_sessao, { "Dado" => "dado" }, name: "Pessoa", email: "pessoa@example.com")
-
-      inscricao = Admissions::AdmissionApplication.find_by(email: "pessoa@example.com")
-      expect(inscricao&.name).to eq("Pessoa")
-      expect(inscricao.filled_form.is_filled).to be(true)
+      expect(@outro.response.location).to end_with(admissions_path)
+      expect(@outro.response.body).not_to include("dado de quem enviou")
     end
 
-    it "manda o codigo para o e-mail informado e nao o entrega a quem enviou o formulario" do
-      sessao = navegador
+    it "abre depois que o navegador apresenta o e-mail e o codigo" do
+      entrar(@outro, @processo, "pessoa@example.com", codigo_recebido("pessoa@example.com"))
 
-      inscrever(sessao, @sem_sessao, { "Dado" => "dado" }, name: "Pessoa", email: "pessoa@example.com")
+      @outro.get @link
 
-      inscricao = Admissions::AdmissionApplication.find_by!(email: "pessoa@example.com")
-      expect(sessao.response.location).to end_with(admissions_path)
-      expect(resposta_inteira(sessao)).not_to include(inscricao.token)
-      expect(sessao.response.body).to include(
-        ERB::Util.html_escape(I18n.t("admissions.apply.update.new_token_sent", email: "pessoa@example.com"))
-      )
-      expect(codigo_recebido("pessoa@example.com")).to eq(inscricao.token)
-    end
-
-    # Controle: o link da mensagem abre a inscrição, de qualquer navegador.
-    it "abre a inscricao pelo link que a mensagem traz" do
-      inscrever(navegador, @sem_sessao, { "Dado" => "dado de quem enviou" }, name: "Pessoa", email: "pessoa@example.com")
-      mensagem = @enviados.find { |m| m[:to] == "pessoa@example.com" }
-      link = mensagem[:body][%r{https?://\S+/apply/\S+}]
-
-      outro = navegador
-      outro.get URI(link).path
-
-      expect(outro.response).to be_successful
-      expect(outro.response.body).to include("dado de quem enviou")
+      expect(@outro.response).to be_successful
+      expect(@outro.response.body).to include("dado de quem enviou")
     end
   end
 
   describe "troca do e-mail da inscricao" do
-    def inscrita(processo, valores, **extra)
-      inscrever(navegador, processo, valores, **extra)
-      codigo_recebido(valores["Correio"] || extra[:email])
-    end
-
     it "ignora o nome e o e-mail que a tela de edicao nao oferece" do
-      codigo = inscrita(@sem_sessao, { "Dado" => "dado" }, name: "Pessoa", email: "pessoa@example.com")
-      sessao = navegador
+      sessao, codigo = inscrita(@processo, { "Dado" => "dado" })
 
-      enviar(sessao, @sem_sessao, codigo, { "Dado" => "dado" }, name: "Trocado", email: "alheio@example.com")
+      enviar(sessao, @processo, codigo, { "Dado" => "dado" }, name: "Trocado", email: "alheio@example.com")
 
       inscricao = Admissions::AdmissionApplication.find_by!(token: codigo)
       expect([inscricao.name, inscricao.email]).to eq(["Pessoa", "pessoa@example.com"])
       expect(sessao.response.location).to end_with(
-        admission_apply_path(admission_id: @sem_sessao.simple_id, id: codigo)
+        admission_apply_path(admission_id: @processo.simple_id, id: codigo)
       )
     end
 
@@ -330,8 +299,7 @@ RSpec.describe "Posse do codigo de inscricao", type: :request do
     # o e-mail, só vale depois de confirmada pelo endereço novo: quem a cobra,
     # do pedido à entrega do código novo, é o application_email_change_spec.rb.
     it "nao troca o e-mail nem o codigo quando o campo do formulario pede outro endereco" do
-      antigo = inscrita(@com_campo, { "Dado" => "dado", "Correio" => "pessoa@example.com" }, name: "Pessoa")
-      sessao = navegador
+      sessao, antigo = inscrita(@com_campo, { "Dado" => "dado", "Correio" => "pessoa@example.com" })
       @enviados.clear
 
       enviar(sessao, @com_campo, antigo, { "Dado" => "dado", "Correio" => "alheio@example.com" })
@@ -345,8 +313,7 @@ RSpec.describe "Posse do codigo de inscricao", type: :request do
     # Controle: a edição que não muda o e-mail mantém o código e volta para a
     # inscrição.
     it "mantem o codigo quando a edicao nao muda o e-mail" do
-      codigo = inscrita(@com_campo, { "Dado" => "dado", "Correio" => "pessoa@example.com" }, name: "Pessoa")
-      sessao = navegador
+      sessao, codigo = inscrita(@com_campo, { "Dado" => "dado", "Correio" => "pessoa@example.com" })
 
       enviar(sessao, @com_campo, codigo, { "Dado" => "outro dado", "Correio" => "pessoa@example.com" })
 
@@ -359,8 +326,7 @@ RSpec.describe "Posse do codigo de inscricao", type: :request do
     # Controle: a edição recusada pelo servidor não troca o código.
     it "mantem o codigo quando a troca de e-mail e recusada" do
       create_application(@com_campo, name: "Ocupante", email: "ocupado@example.com")
-      codigo = inscrita(@com_campo, { "Dado" => "dado", "Correio" => "pessoa@example.com" }, name: "Pessoa")
-      sessao = navegador
+      sessao, codigo = inscrita(@com_campo, { "Dado" => "dado", "Correio" => "pessoa@example.com" })
       allow(ExceptionNotifier).to receive(:notify_exception)
 
       enviar(sessao, @com_campo, codigo, { "Dado" => "dado", "Correio" => "ocupado@example.com" })
@@ -373,9 +339,9 @@ RSpec.describe "Posse do codigo de inscricao", type: :request do
 
   describe "recuperacao do codigo por e-mail" do
     it "manda o codigo para o endereco gravado na inscricao" do
-      inscricao = create_application(@sem_sessao, name: "Pessoa", email: "pessoa@example.com")
+      inscricao = create_application(@processo, name: "Pessoa", email: "pessoa@example.com")
 
-      entrar(navegador, @sem_sessao, "pessoa@example.com", "forgot")
+      entrar(navegador, @processo, "pessoa@example.com", "forgot")
 
       expect(@enviados.map { |mensagem| mensagem[:to] }).to eq(["pessoa@example.com"])
       expect(codigo_recebido("pessoa@example.com")).to eq(inscricao.token)
@@ -385,10 +351,10 @@ RSpec.describe "Posse do codigo de inscricao", type: :request do
     # pode ser de outra caixa; o código segue para o gravado. Em SQLite a busca
     # não casa e nada é enviado, o que também satisfaz o exemplo.
     it "nao manda o codigo para um endereco que so se parece com o gravado" do
-      create_application(@sem_sessao, name: "Pessoa", email: "joao@example.com")
+      create_application(@processo, name: "Pessoa", email: "joao@example.com")
 
       ["joão@example.com", "JOAO@example.com", "joao@exámple.com"].each do |parecido|
-        entrar(navegador, @sem_sessao, parecido, "forgot")
+        entrar(navegador, @processo, parecido, "forgot")
       end
 
       expect(@enviados.map { |mensagem| mensagem[:to] }.uniq - ["joao@example.com"]).to be_empty
@@ -399,11 +365,11 @@ RSpec.describe "Posse do codigo de inscricao", type: :request do
   # ela não repete o nome digitado, que seria texto de terceiro numa mensagem
   # do programa.
   it "nao repete na mensagem da pre-inscricao o nome que quem pediu digitou" do
-    pedir(navegador, @com_sessao, "Clique em http://exemplo.invalido", "pessoa@example.com")
+    pedir(navegador, @processo, "Clique em http://exemplo.invalido", "pessoa@example.com")
 
     mensagem = @enviados.find { |m| m[:to] == "pessoa@example.com" }
     expect(mensagem[:body]).not_to include("exemplo.invalido")
-    expect(mensagem[:body]).to include(@com_sessao.title)
+    expect(mensagem[:body]).to include(@processo.title)
   end
 
   # A tela só afirma o envio que houve. Com o envio desligado (a variável
@@ -415,7 +381,7 @@ RSpec.describe "Posse do codigo de inscricao", type: :request do
     it "nao afirma que mandou o codigo da pre-inscricao" do
       sessao = navegador
 
-      pedir(sessao, @com_sessao, "Pessoa", "pessoa@example.com")
+      pedir(sessao, @processo, "Pessoa", "pessoa@example.com")
 
       inscricao = Admissions::AdmissionApplication.find_by!(email: "pessoa@example.com")
       pagina = resposta_inteira(sessao)
@@ -425,24 +391,13 @@ RSpec.describe "Posse do codigo de inscricao", type: :request do
     end
 
     it "nao afirma que mandou os codigos na recuperacao por e-mail" do
-      create_application(@com_sessao, name: "Pessoa", email: "pessoa@example.com")
+      create_application(@processo, name: "Pessoa", email: "pessoa@example.com")
       sessao = navegador
 
-      entrar(sessao, @com_sessao, "pessoa@example.com", "forgot")
+      entrar(sessao, @processo, "pessoa@example.com", "forgot")
 
       pagina = resposta_inteira(sessao)
       expect(pagina).not_to include("Email enviado para")
-      expect(pagina).to include("não está enviando e-mails")
-    end
-
-    it "nao afirma que mandou o codigo da inscricao enviada sem sessao" do
-      sessao = navegador
-
-      inscrever(sessao, @sem_sessao, { "Dado" => "dado" }, name: "Pessoa", email: "pessoa@example.com")
-
-      pagina = resposta_inteira(sessao)
-      expect(Admissions::AdmissionApplication.exists?(email: "pessoa@example.com")).to be(true)
-      expect(pagina).not_to include("foram enviados para")
       expect(pagina).to include("não está enviando e-mails")
     end
   end
@@ -451,7 +406,7 @@ RSpec.describe "Posse do codigo de inscricao", type: :request do
     it "sorteia cada caractere pelo gerador criptografico" do
       allow(SecureRandom).to receive(:rand).and_call_original
 
-      inscricao = create_application(@com_sessao, name: "Pessoa")
+      inscricao = create_application(@processo, name: "Pessoa")
 
       expect(inscricao.token.sub(formato_do_codigo, "")).to eq("")
       expect(SecureRandom).to have_received(:rand).at_least(18).times
