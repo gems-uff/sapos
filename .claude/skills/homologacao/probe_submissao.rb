@@ -361,8 +361,7 @@ begin
         .map(function (el) { return el.innerText.replace(/\\s+/g, ' ').trim(); })
         .filter(function (texto) { return texto.length > 0; });
       return {
-        // O caminho traz o codigo da inscricao.
-        url: location.pathname.replace(/\\/apply\\/[^\\/]+/, '/apply/REDACTED'),
+        url: location.pathname,
         erro: err ? err.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300) : null,
         aviso: avisos.length ? avisos[0].slice(0, 200) : null
       };
@@ -384,7 +383,7 @@ begin
     puts "FASE 2 -- postou: #{postou} | recusado no servidor: #{recusado} | " \
          "criou: #{criou}"
     if recusado
-      puts "  motivo: #{resultado['erro'].to_s.slice(0, 120)}"
+      puts "  motivo: #{mascara_codigo(resultado['erro']).slice(0, 120)}"
       puts "  (\"Email ja existe\" = sobrou candidatura marcada de rodada anterior;" \
            " o marcador tambem e o valor do e-mail, entao ela bloqueia a proxima)"
 
@@ -402,7 +401,7 @@ begin
     puts "FASE 2 pulada: a fase 1 nao bloqueou, entao o formulario ja foi enviado."
   end
 
-  File.write(File.join(OUT, "probe_submissao.json"), JSON.pretty_generate(relatorio))
+  grava_json("probe_submissao.json", relatorio)
   puts "\njson: probe_submissao.json"
   puts "so a fase de bloqueio (nada foi criado) -- use --confirmar para submeter" unless CONFIRMAR
 ensure

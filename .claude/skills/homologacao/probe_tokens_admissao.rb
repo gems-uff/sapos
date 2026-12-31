@@ -193,7 +193,6 @@ ensure
 end
 end
 
-saida = File.join(OUT, "probe_tokens_admissao.json")
-File.write(saida, JSON.pretty_generate(relatorio))
+saida = grava_json("probe_tokens_admissao.json", relatorio)
 puts "\nveredito: #{(relatorio[:veredito] || relatorio[:medida_recusada]).inspect}"
 puts "relatorio: #{saida}"

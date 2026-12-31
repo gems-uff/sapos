@@ -61,9 +61,11 @@ def mede(driver, wait, nome)
   medida = driver.execute_script(MEDIDA_JS)
   com_asterisco = medida["rotulos"].select { |r| r["after_content"] == '"*"' }
   obrigatorios = medida["rotulos"].select { |r| r["obrigatorio"] }
+  url = driver.current_url
+  mascara_codigo_da_inscricao(driver)
   shot(driver, "#{ROTULO}_#{nome}")
   {
-    url: driver.current_url.sub(/token=[^&]+/, "token=REDACTED").sub(%r{/apply/[^/]+}, "/apply/REDACTED"),
+    url: url,
     rotulos_obrigatorios: obrigatorios.map { |r| r["rotulo"] },
     rotulos_com_asterisco: com_asterisco.map { |r| r["rotulo"] },
     cores_do_asterisco: com_asterisco.map { |r| r["after_color"] }.uniq,
@@ -110,8 +112,6 @@ begin
          "style com .required: #{relatorio[:telas][:admin][:style_blocks_com_required]}"
   end
 ensure
-  path = File.join(OUT, "probe_asterisco_#{ROTULO}.json")
-  File.write(path, JSON.pretty_generate(relatorio))
-  puts "json: #{path}"
+  puts "json: #{grava_json("probe_asterisco_#{ROTULO}.json", relatorio)}"
   driver.quit
 end

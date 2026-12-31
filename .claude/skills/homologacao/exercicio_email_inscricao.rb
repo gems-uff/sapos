@@ -37,7 +37,6 @@ abort "URL sem 'staging': #{BASE}" unless BASE.include?("staging")
 
 PASSO = ARGV[0]
 MARCA = "ZZ-TESTE-HOMOLOG"
-CODIGO = /[A-Z0-9]{6}-[A-Z0-9]{6}-[A-Z0-9]{6}/
 JPEG_1PX = "/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRof" \
            "Hh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAARCAABAAEDASIAAhEBAxEB" \
            "/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9" \
@@ -46,10 +45,9 @@ JPEG_1PX = "/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8U
            "pKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6" \
            "/9oADAMBAAIRAxEAPwD3+iiigD//2Q=="
 
-def mascarado(texto)
-  texto.to_s.gsub(CODIGO) { |codigo| "#{codigo[0, 6]}-…" }
-       .gsub(%r{(email_change/)[\w-]+}, '\1<link>')
-end
+# O identificador fica: e por ele que se ve que o codigo renovado e o da mesma
+# inscricao.
+def mascarado(texto) = mascara_codigo(texto, com_identificador: true)
 
 # O layout sempre traz o .notice, vazio quando nao ha aviso, e o alerta sai em
 # #error_login: so interessa o elemento que tem texto.

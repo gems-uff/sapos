@@ -147,12 +147,36 @@ def abrir_formulario_de_inscricao(driver, wait, processo)
         "o reCAPTCHA desligado, e o codigo e de uma pre-inscricao ainda nao enviada?"
 end
 
+# O codigo da inscricao e a credencial dela: quem o tem abre a inscricao. Ele
+# esta no endereco e na tela da inscricao, e do endereco passa para as mensagens
+# de console. O que a sonda grava sai por grava_json, os erros de console por
+# console_severe, e a imagem por mascara_codigo_da_inscricao; texto da pagina que
+# a sonda imprime passa por mascara_codigo.
+CODIGO_DA_INSCRICAO = /[A-Z0-9]{6}-[A-Z0-9]{6}-[A-Z0-9]{6}/
+
+# Tira do texto o codigo, o link da troca de e-mail e o token e o e-mail que
+# venham na query string. `com_identificador` deixa os seis primeiros caracteres
+# do codigo, que nao abrem nada e dizem de que inscricao se trata; eles mudam de
+# um lado para o outro da rodada, entao no que se compara nao entram.
+def mascara_codigo(texto, com_identificador: false)
+  texto.to_s
+    .gsub(CODIGO_DA_INSCRICAO) { |codigo| com_identificador ? "#{codigo[0, 6]}-…" : "REDACTED" }
+    .gsub(%r{(email_change/)[\w-]+}, '\1REDACTED')
+    .gsub(/([?&][^=&\s"']*(?:token|email)[^=&\s"']*=)[^&\s"'\\]+/i, '\1REDACTED')
+end
+
+# Grava o relatorio da sonda em EXPLORE_OUT, sem o codigo. Devolve o caminho.
+def grava_json(nome, relatorio)
+  caminho = File.join(OUT, nome)
+  File.write(caminho, mascara_codigo(JSON.pretty_generate(relatorio)))
+  caminho
+end
+
 # Troca na pagina o codigo da inscricao por REDACTED, para ele nao sair na
-# imagem: a tela da inscricao o mostra, e quem o tem abre a inscricao. Chame
-# antes do shot, e so depois de ler da pagina o que a sonda mede.
+# imagem. Chame antes do shot, e so depois de ler da pagina o que a sonda mede.
 def mascara_codigo_da_inscricao(driver)
-  driver.execute_script(<<~JS)
-    var codigo = /[A-Z0-9]{6}-[A-Z0-9]{6}-[A-Z0-9]{6}/g;
+  driver.execute_script(<<~JS, CODIGO_DA_INSCRICAO.source)
+    var codigo = new RegExp(arguments[0], 'g');
     var textos = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     while (textos.nextNode()) {
       textos.currentNode.nodeValue = textos.currentNode.nodeValue.replace(codigo, 'REDACTED');
@@ -201,7 +225,7 @@ end
 def console_severe(driver)
   driver.logs.get(:browser)
     .select { |m| m.level == "SEVERE" }
-    .map { |m| m.message.to_s.lines.first.to_s.strip }
+    .map { |m| mascara_codigo(m.message.to_s.lines.first.to_s.strip) }
     .uniq
 rescue StandardError
   []
