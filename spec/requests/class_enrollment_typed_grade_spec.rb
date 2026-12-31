@@ -185,6 +185,53 @@ RSpec.describe "Nota digitada nas outras telas que gravam nota", type: :request 
     expect { acrescentar.call("8,5") }.to change { matricula.class_enrollments.pluck(:grade) }.from([]).to([85])
   end
 
+  # Matricula nova com uma inscricao em disciplina no subformulario.
+  def matricula_com_nota(nota)
+    {
+      enrollment_number: "M-nota-digitada", level: FactoryBot.create(:level).id,
+      enrollment_status: FactoryBot.create(:enrollment_status).id,
+      "admission_date(1i)" => "2024", "admission_date(2i)" => "1", "admission_date(3i)" => "1",
+      class_enrollments: { "1" => { course_class: @turma.id, situation: ClassEnrollment::APPROVED, grade: nota } }
+    }
+  end
+
+  def notas_da_matricula_nova
+    Enrollment.find_by(enrollment_number: "M-nota-digitada")&.class_enrollments&.pluck(:grade)
+  end
+
+  it "recusa a segunda casa na criacao da matricula" do
+    aluno = FactoryBot.create(:student)
+    criar = ->(nota) {
+      post enrollments_path, params: { record: matricula_com_nota(nota).merge(student: aluno.id) }
+    }
+
+    criar.call("6.25")
+    expect(erros).to include(TypedGradeForm::MENSAGEM)
+    expect(notas_nos_campos).to include("6.25")
+    expect(notas_da_matricula_nova).to be_nil
+
+    criar.call("8,5")
+    expect(notas_da_matricula_nova).to eq([85])
+  end
+
+  it "recusa a segunda casa no mapeamento de candidato em aluno e matricula" do
+    candidatura = FactoryBot.create(:admission_application)
+    mapear = ->(nota) {
+      post map_student_form_create_update_admission_application_path(candidatura), params: {
+        record_student: { name: "Aluna Mapeada", cpf: "cpf-nota-digitada" },
+        record_enrollment: matricula_com_nota(nota)
+      }
+    }
+
+    expect { mapear.call("6.25") }.not_to change(Student, :count)
+    expect(response.body).to include(TypedGradeForm::MENSAGEM)
+    expect(notas_nos_campos).to include("6.25")
+    expect(notas_da_matricula_nova).to be_nil
+
+    mapear.call("8,5")
+    expect(notas_da_matricula_nova).to eq([85])
+  end
+
   it "recusa a segunda casa na criacao da inscricao" do
     matricula = FactoryBot.create(:enrollment)
     criar = ->(nota) {

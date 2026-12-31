@@ -208,7 +208,7 @@ RSpec.describe ClassEnrollment, type: :model do
         end
         {
           "0" => 0, "10" => 100, "10,0" => 100, "8.50" => 85, "8,500" => 85, "8.00" => 80, " 8,5 " => 85,
-          ",5" => 5, "8," => 80
+          "\u00A08,5" => 85, "8,5\u00A0" => 85, "\u00A08,5\u00A0" => 85, ",5" => 5, "8," => 80
         }.each do |typed, grade|
           it "converts #{typed.inspect} to #{grade}" do
             class_enrollment.grade = typed
@@ -223,7 +223,8 @@ RSpec.describe ClassEnrollment, type: :model do
         end
 
         [
-          "6.25", "1.50.1", "5,95", "8.05", "abc", "8x", "x8", ",", ".", "-0.5", "-1", "+5", "1e1", "8,5\n9", "1.234,5"
+          "6.25", "1.50.1", "5,95", "8.05", "abc", "8x", "x8", ",", ".", "-0.5", "-1", "+5", "1e1", "8,5\n9", "1.234,5",
+          "+8,5", "8,\u00A05", "8\u00A0,5", "\u00A06,25\u00A0"
         ].each do |typed|
           it "refuses #{typed.inspect}, keeping the grade and what was typed" do
             class_enrollment.grade = 30

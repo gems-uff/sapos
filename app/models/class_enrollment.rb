@@ -113,7 +113,8 @@ class ClassEnrollment < ApplicationRecord
   def grade=(new_grade)
     @refused_grade = nil
     if new_grade.is_a?(String) && new_grade.present?
-      typed = TYPED_GRADE.match(new_grade.strip)
+      # O strip deixaria o espaço não separável que vem colado de planilha.
+      typed = TYPED_GRADE.match(new_grade.gsub(/\A[[:space:]]+|[[:space:]]+\z/, ""))
       return @refused_grade = new_grade if typed.nil?
 
       new_grade = typed[1].to_i * 10 + typed[2].to_i
