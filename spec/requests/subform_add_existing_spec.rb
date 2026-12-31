@@ -7,17 +7,18 @@ require "rails_helper"
 
 # O active_scaffold põe no rodapé do subformulário o "Adicionar Existente"
 # quando há no banco linha com a chave do pai nula (allow_add_existing, ligado
-# em toda coluna). No SAPOS linha assim só vem de dado antigo. O link derruba o
-# formulário, quando o seletor do cadastro não tem rota ou o rótulo da linha usa
-# o pai, ou abre um seletor com as linhas dos outros registros, e escolher uma a
-# tira do dono.
+# em toda coluna). O link derrubava o formulário, quando o seletor do cadastro
+# não tinha rota ou o rótulo da linha usava o pai, ou abria um seletor com as
+# linhas dos outros registros, e escolher uma a tirava do dono. A linha que
+# pertence ao registro do formulário só entra como nova
+# (config/initializers/active_scaffold_add_existing.rb).
 RSpec.describe "Adicionar Existente nos subformulários", type: :request do
   before(:each) do
     sign_in create_confirmed_user([FactoryBot.create(:role_administrador)], "adm.existente@ic.uff.br", "Adm")
   end
 
-  # Os subformulários cuja chave do pai aceita nulo e que mostram o link quando
-  # há linha órfã. Afiliações e áreas de pesquisa do professor são da issue #820
+  # Os subformulários cuja chave do pai aceita nulo e que mostravam o link quando
+  # havia linha órfã. Afiliações e áreas de pesquisa do professor são da issue #820
   # (affiliation_browse_spec.rb).
   #
   # Endereço da lista, factory do pai, associação do subformulário, factory da
@@ -81,7 +82,7 @@ RSpec.describe "Adicionar Existente nos subformulários", type: :request do
         forms.each { |form| expect_only_new_rows(form, association) }
       end
 
-      it "só acrescenta linha nova, com linha órfã no banco", pending: "issue #854" do
+      it "só acrescenta linha nova, com linha órfã no banco" do
         orphan(row, @parent.class, association)
         forms.each { |form| expect_only_new_rows(form, association) }
       end
@@ -98,13 +99,30 @@ RSpec.describe "Adicionar Existente nos subformulários", type: :request do
     expect(offers_existing?(:ranking_config)).to be(true)
   end
 
-  # O seletor das participações em banca é declarado sem opções, e só o
-  # "Adicionar Existente" o abre.
-  it "a busca no seletor de participações em banca não responde erro interno", pending: "issue #854" do
-    get "/thesis_defense_committee_participations/browse", params: { search: "a" }, xhr: true,
-      env: { "REMOTE_ADDR" => RouteProbe::REMOTE_ADDR }
-    expect(response.status).to be < 500
-  rescue ActiveRecord::RecordNotFound
-    # Sem o seletor, o endereço cai no de um registro que não existe: 404.
+  # A regra vale no scaffold que for: aqui, em cada coluna de associação de cada
+  # um, como se houvesse sempre linha a oferecer.
+  it "só o belongs_to oferece existente, em todo scaffold" do
+    Rails.application.eager_load!
+    offered = Hash.new { |hash, key| hash[key] = [] }
+    ApplicationController.descendants.each do |klass|
+      next unless klass.include?(ActiveScaffold::Actions::Core) && klass.active_scaffold_config
+
+      view = klass.helpers
+      allow(view).to receive(:options_for_association_count).and_return(1)
+      klass.active_scaffold_config.columns.select { |c| c.association && c.allow_add_existing }.each do |column|
+        offered[column.association.belongs_to?] << view.column_show_add_existing(column)
+      end
+    end
+
+    expect(offered[true].size).to be > 50
+    expect(offered[false].size).to be > 50
+    expect(offered[true]).to all(be(true))
+    expect(offered[false]).to all(be(false))
+  end
+
+  # Só o "Adicionar Existente" abria o seletor das participações em banca.
+  it "não há seletor de participações em banca" do
+    get "/thesis_defense_committee_participations/browse", params: { search: "a" }, xhr: true
+    expect(response).to have_http_status(:not_found)
   end
 end

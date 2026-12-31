@@ -8,9 +8,10 @@ require "rails_helper"
 # Afiliação, área e linha de pesquisa do professor e curso do aluno não têm
 # seletor (record_select): nenhum campo os escolhe. Quem os abriria é o
 # "Adicionar Existente", que o active_scaffold põe no rodapé do subformulário
-# quando há no banco linha sem o registro pai. Sem seletor, a gem o troca por um
-# select com essas linhas, e o rótulo da área de pesquisa não aceita a linha sem
-# pai. Por isso ele fica desligado onde a chave do pai aceita nulo.
+# quando há no banco linha sem o registro pai. Sem seletor, a gem o trocaria por
+# um select com essas linhas, e o rótulo da área de pesquisa não aceita a linha
+# sem pai. Por isso subformulário de coleção não o tem
+# (config/initializers/active_scaffold_add_existing.rb).
 RSpec.describe "Linhas sem seletor nos subformulários", type: :request do
   before(:each) do
     sign_in create_confirmed_user([FactoryBot.create(:role_administrador)], "adm.afiliacao@ic.uff.br", "Adm")

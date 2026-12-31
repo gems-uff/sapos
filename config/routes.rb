@@ -267,7 +267,6 @@ Rails.application.routes.draw do
 
   resources :thesis_defense_committee_participations do
     concerns :active_scaffold
-    record_select_routes
   end
 
   resources :notification_logs do

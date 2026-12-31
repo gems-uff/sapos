@@ -434,6 +434,16 @@ cada uma explica o porquê no próprio cabeçalho:
   gem resolve pela classe e pelo nome vindos da URL, é ignorada: o SAPOS não
   tem subformulário em abas. `spec/requests/edit_associated_scope_spec.rb`
   percorre os scaffolds por perfil.
+- active_scaffold, "Adicionar Existente" do subformulário:
+  `active_scaffold_add_existing.rb` (`prepend` em
+  `Helpers::FormColumnHelpers#column_show_add_existing`). A gem oferece no
+  rodapé a linha que está com a chave do pai nula; aqui só o `belongs_to`
+  oferece existente, para trocar o registro escolhido, e a linha que guarda a
+  chave do pai (`has_many`, `has_one`) só entra como nova. Por isso o
+  `create_associated_record_form` do JavaScript da gem nunca recebe linha
+  existente de coleção, o único caminho em que ele chama o `.size()` que o
+  jQuery 3 tirou: quem voltar a oferecê-la repõe o método.
+  `spec/requests/subform_add_existing_spec.rb` percorre os scaffolds.
 - active_scaffold, campo de subformulário que se atualiza (`update_columns`):
   `active_scaffold_render_field_scope.rb` (`prepend` em
   `ActiveScaffold::Actions::Core#find_from_scope`, que o substitui sem
@@ -576,13 +586,6 @@ cada uma explica o porquê no próprio cabeçalho:
   sai quando o cocoon a esconder em `$(document).ready` ou deixar de ser
   usado. Os exemplos de recusa de
   `spec/features/admission_apply_removed_row_spec.rb` cobram isso.
-- active_scaffold, `.size()` do jQuery, em JavaScript:
-  `app/assets/javascripts/jquery_size.js` repõe em `jQuery.fn` o método que o
-  jQuery 3 tirou. O `create_associated_record_form` da gem o chama ao inserir a
-  linha do "Adicionar Existente" num subformulário, e sem ele a linha não
-  entra. Quem atualizar o active_scaffold procura `.size()` nos assets dele: se
-  só houver `.length`, o arquivo sai. `spec/features/subform_add_existing_spec.rb`
-  cobra isso.
 - Prawn: `prawn-grouping.rb`, cópia de patch de terceiro que usa `state.page` e
   `@bounding_box`. Suspeito num upgrade do Prawn, não do Rails.
 - prawn-table: `prawn_actual_text.rb` (`prepend` no `draw_content` privado de

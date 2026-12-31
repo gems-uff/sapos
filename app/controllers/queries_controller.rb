@@ -20,7 +20,6 @@ class QueriesController < ApplicationController
     config.list.columns = [:name, :description, :assertions, :notifications]
     config.columns[:description].form_ui = :textarea
     config.columns[:description].options = { cols: 124, rows: 3 }
-    config.columns[:params].allow_add_existing = false
     config.columns[:params].clear_link
     config.create.columns = [:name, :description, :params, :sql]
 

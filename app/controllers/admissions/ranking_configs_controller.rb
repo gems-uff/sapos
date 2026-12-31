@@ -22,7 +22,6 @@ class Admissions::RankingConfigsController < ApplicationController
     config.update.show_unauthorized_columns = true
 
     config.columns[:ranking_columns].show_blank_record = false
-    config.columns[:ranking_columns].allow_add_existing = false
     config.columns[:ranking_groups].show_blank_record = false
     config.columns[:ranking_processes].show_blank_record = false
 

@@ -147,7 +147,6 @@ GET /thesis_defense_committee_participations/new_existing thesis_defense_committ
 POST /thesis_defense_committee_participations/add_existing thesis_defense_committee_participations#add_existing | administrador, coordenacao, secretaria: ação sem método (pode)
 GET /thesis_defense_committee_participations/:id/edit_associated thesis_defense_committee_participations#edit_associated | administrador, coordenacao, secretaria: erro NoMethodError (pode)
 DELETE /thesis_defense_committee_participations/:id/destroy_existing thesis_defense_committee_participations#destroy_existing | administrador, coordenacao, secretaria: ação inexistente (pode)
-GET /thesis_defense_committee_participations/browse thesis_defense_committee_participations#browse | administrador, coordenacao, secretaria: 200 (pode)
 GET /thesis_defense_committee_participations thesis_defense_committee_participations#index | administrador, coordenacao, secretaria: 200 (pode)
 POST /thesis_defense_committee_participations thesis_defense_committee_participations#create | administrador, coordenacao, secretaria: 400 (pode)
 GET /thesis_defense_committee_participations/new thesis_defense_committee_participations#new | administrador, coordenacao, secretaria: 200 (pode)

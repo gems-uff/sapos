@@ -25,5 +25,4 @@ class AdvisementAuthorizationsController < ApplicationController
 
     config.actions.exclude :deleted_records
   end
-  record_select per_page: 10
 end

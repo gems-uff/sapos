@@ -67,8 +67,6 @@ class ScholarshipDurationsController < ApplicationController
       :obs, :scholarship_suspensions
     ]
 
-    config.columns[:scholarship_suspensions].allow_add_existing = false
-
     # O subform existe para tirar :scholarship_suspensions da lista -- subform
     # dentro de subform não se renderiza -- e não para tirar :scholarship, que é
     # o código da bolsa e sem ele não há o que cadastrar pela tela da matrícula.

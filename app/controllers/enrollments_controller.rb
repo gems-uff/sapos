@@ -79,7 +79,6 @@ class EnrollmentsController < ApplicationController
 
     config.columns[:enrollment_hold].search_sql = ""
 
-    config.columns[:accomplishments].allow_add_existing = false
     config.columns[:accomplishments].search_sql = ""
     config.columns[:active].search_sql = ""
     config.columns[:active].search_ui = :select
