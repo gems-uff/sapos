@@ -10,6 +10,11 @@ pt-BR:
         name: "Nome"
         affiliations: "Afiliações"
 
+    errors:
+      models:
+        institution:
+          major_removal_not_allowed: "Não é possível tirar o curso %{major} da instituição: todo curso pertence a uma. Para mudá-lo de instituição, edite o curso no menu Formação, em Cursos."
+
     models:
       institution:
         one: "Instituição"
