@@ -10,7 +10,7 @@
 # ultima que a tem.
 #
 # Alem do que cada script grava, toda pasta tem:
-#   captura.json  rotas pedidas, inicio, fim, e se terminou
+#   captura.json  rotas pedidas, tempo limite por rota, inicio, fim, e se terminou
 #   versao.txt    a versao que estava no ar, lida da tela de login (vazio = a
 #                 tela nao mostrou)
 
@@ -38,14 +38,24 @@ def caiu_no_login?(rota, url_final)
   url_final.to_s.include?("/users/sign_in") && !["/users/sign_in", "/users/sign_out"].include?(rota)
 end
 
+# O valor de --tempo-limite=<segundos>, ou o padrao do script.
+def tempo_limite_pedido(argumentos, padrao)
+  valor = argumentos.grep(/\A--tempo-limite(=|\z)/).last
+  return padrao if valor.nil?
+
+  segundos = valor[/\A--tempo-limite=([1-9]\d*)\z/, 1]
+  abort "uso: --tempo-limite=<segundos>, inteiro (padrao #{padrao})" if segundos.nil?
+  segundos.to_i
+end
+
 class SaidaDaCaptura
   # Reserva a pasta, ou aborta sem escrever. Chame depois de conferir os
   # argumentos e antes de abrir o navegador.
-  def initialize(dir, rotas, resultados)
+  def initialize(dir, rotas, resultados, tempo_limite)
     abort "Nenhuma rota na lista." if rotas.empty?
     @dir = dir
     @resultados = resultados
-    @captura = { rotas: rotas, inicio: Time.now.iso8601, fim: nil, terminou: false }
+    @captura = { rotas: rotas, tempo_limite_s: tempo_limite, inicio: Time.now.iso8601, fim: nil, terminou: false }
     reservar
     # Falha antes da primeira rota (login recusado, papel ausente, chromedriver)
     # devolve a pasta como estava, e o mesmo comando pode ser repetido.

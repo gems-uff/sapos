@@ -268,6 +268,29 @@ ou versão diferem entre as pastas de um lado. Duas condições só você confer
 Captura interrompida se completa do mesmo jeito: as rotas que faltam, numa `_r1`. Até
 lá o comparador aborta e diz quais são.
 
+### Rota que estoura o tempo limite
+
+A rota sai com `ERRO` e `Net::ReadTimeout` (binário) ou `TimeoutError` (tela)
+quando passa do limite por rota: 300 s no `capture_binary.rb`, 120 s no
+`capture_html.rb` (e metade disso para o AJAX da tela). O relatório completo e a exibição de um edital grande chegam
+lá. `--tempo-limite=<segundos>` troca o limite nos dois scripts, e o
+`captura.json` registra o usado, em `tempo_limite_s`.
+
+```bash
+bundle exec ruby $S/capture_binary.rb $LADO/bin_r1 $LADO/binarios_r1.txt --tempo-limite=900
+```
+
+- **Os dois lados usam o mesmo limite.** Com limites diferentes, a rota lenta sai
+  com erro num lado só e parece regressão. Recapturou com limite maior num lado,
+  recapture a rota no outro com o mesmo; o limite é a única condição em que a
+  recaptura pode diferir da base.
+- **Aumente quando uma rota estourar, ou quando o "antes" passar de metade do
+  limite** (`ms` no `results.json` ou no `results_binary.json`): o tempo da mesma
+  rota varia entre rodadas, e o "depois" pode estourar sem ter piorado.
+- **Recapturar responde se o conteúdo é igual, não se ficou mais lento.** Compare
+  também o `ms` dos dois lados e, havendo diferença, repita a medida antes de
+  atribuí-la à versão.
+
 ### Capturando por navegador
 
 O default aqui é o **Chrome**, ao contrário da suíte: é o único que expõe

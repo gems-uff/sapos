@@ -21,7 +21,20 @@ require "selenium-webdriver"
 
 NAVEGADOR = ENV.fetch("SELENIUM_BROWSER", "chrome").to_sym
 
-def novo_driver(largura: 1440, altura: 1600, logs: true)
+# `tempo_limite`: quantos segundos uma pagina pode levar para carregar antes de a
+# navegacao virar erro. Sem ele valem os 120 s que o cliente do Selenium espera
+# por qualquer resposta do driver.
+def novo_driver(largura: 1440, altura: 1600, logs: true, tempo_limite: nil)
+  opcoes = {}
+  # O cliente espera mais que a pagina, para quem estoura ser a pagina: assim o
+  # driver interrompe a carga e segue servindo a rota seguinte.
+  opcoes[:http_client] = Selenium::WebDriver::Remote::Http::Default.new(read_timeout: tempo_limite + 30) if tempo_limite
+  driver = abre_navegador(largura, altura, logs, opcoes)
+  driver.manage.timeouts.page_load = tempo_limite if tempo_limite
+  driver
+end
+
+def abre_navegador(largura, altura, logs, opcoes)
   case NAVEGADOR
   when :firefox
     options = Selenium::WebDriver::Firefox::Options.new
@@ -29,7 +42,7 @@ def novo_driver(largura: 1440, altura: 1600, logs: true)
     options.add_argument("--width=#{largura}")
     options.add_argument("--height=#{altura}")
     options.add_preference("intl.accept_languages", "pt-BR")
-    Selenium::WebDriver.for(:firefox, options: options)
+    Selenium::WebDriver.for(:firefox, options: options, **opcoes)
   when :chrome
     options = Selenium::WebDriver::Chrome::Options.new
     options.add_argument("--headless=new")
@@ -38,7 +51,7 @@ def novo_driver(largura: 1440, altura: 1600, logs: true)
     options.add_argument("--force-device-scale-factor=1")
     options.add_argument("--lang=pt-BR")
     options.add_option("goog:loggingPrefs", { browser: "ALL", performance: "ALL" }) if logs
-    Selenium::WebDriver.for(:chrome, options: options)
+    Selenium::WebDriver.for(:chrome, options: options, **opcoes)
   else
     abort "SELENIUM_BROWSER=#{NAVEGADOR}: use chrome ou firefox"
   end

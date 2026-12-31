@@ -10,7 +10,10 @@
 #
 # Uso:
 #   set -a; source ~/.sapos_staging_env; set +a
-#   ruby capture_binary.rb <dir_saida> [arquivo_rotas]
+#   ruby capture_binary.rb <dir_saida> [arquivo_rotas] [--tempo-limite=<segundos>]
+#
+# --tempo-limite: quanto cada rota pode ficar sem responder antes de sair como
+# ERRO (padrao 300). Use o mesmo nos dois lados; o captura.json o registra.
 #
 # <dir_saida> nao pode ter conteudo: a captura nunca escreve por cima de outra.
 # Para recapturar algumas rotas, capture so elas numa pasta ao lado e passe as
@@ -35,8 +38,9 @@ BASE = env!("SAPOS_STAGING_URL").sub(%r{/\z}, "")
 USER = env!("SAPOS_STAGING_USER")
 PASS = env!("SAPOS_STAGING_PASS")
 
-out_dir = ARGV[0] or abort "uso: ruby capture_binary.rb <dir_saida> [arquivo_rotas]"
-routes_file = ARGV[1] || File.join(__dir__, "routes_binary.txt")
+out_dir = ARGV[0] or abort "uso: ruby capture_binary.rb <dir_saida> [arquivo_rotas] [--tempo-limite=<segundos>]"
+routes_file = ARGV[1] && !ARGV[1].start_with?("--") ? ARGV[1] : File.join(__dir__, "routes_binary.txt")
+TEMPO_LIMITE = tempo_limite_pedido(ARGV, 300)
 
 if !BASE.include?("staging") && !ARGV.include?("--force")
   abort "A URL (#{BASE}) nao contem 'staging'. Se for intencional, use --force."
@@ -48,7 +52,7 @@ routes = File.readlines(routes_file, chomp: true)
              .uniq
 
 # A pasta fica reservada antes do navegador; a que ja tem conteudo aborta aqui.
-saida = SaidaDaCaptura.new(out_dir, routes, "results_binary.json")
+saida = SaidaDaCaptura.new(out_dir, routes, "results_binary.json", TEMPO_LIMITE)
 
 def slug(route)
   route.sub(%r{\A/}, "").gsub(%r{[/.]}, "_")
@@ -95,7 +99,8 @@ routes.each_with_index do |route, i|
       req["Cookie"] = cookie_header
       req["Accept"] = "*/*"
       res = Net::HTTP.start(uri.hostname, uri.port, use_ssl: uri.scheme == "https") do |http|
-        http.read_timeout = 300 # relatorios grandes passam de 2 min
+        http.read_timeout = TEMPO_LIMITE
+        http.max_retries = 0 # o padrao repete o GET que estourou, e dobra a espera
         http.request(req)
       end
       break unless res.is_a?(Net::HTTPRedirection) && res["location"]

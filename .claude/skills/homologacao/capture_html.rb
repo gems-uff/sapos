@@ -8,7 +8,11 @@
 #
 # Uso:
 #   set -a; source ~/.sapos_staging_env; set +a
-#   ruby capture_html.rb <dir_saida> [arquivo_rotas] [--limit=N] [--role=<nome>]
+#   ruby capture_html.rb <dir_saida> [arquivo_rotas] [--limit=N] [--role=<nome>] [--tempo-limite=<segundos>]
+#
+# --tempo-limite: quanto cada rota pode levar para carregar antes de sair como
+# ERRO (padrao 120); o AJAX dela tem metade disso. Use o mesmo nos dois lados; o
+# captura.json o registra. Nao confunda com --limit, que e o numero de rotas.
 #
 # <dir_saida> nao pode ter conteudo: a captura nunca escreve por cima de outra.
 # Para recapturar algumas rotas, capture so elas numa pasta ao lado e passe as
@@ -49,13 +53,14 @@ USER = env!("SAPOS_STAGING_USER")
 PASS = env!("SAPOS_STAGING_PASS") # nunca impresso
 
 out_dir = ARGV[0]
-abort "uso: ruby capture_html.rb <dir_saida> [arquivo_rotas] [--limit=N] [--role=<nome>]" if out_dir.nil?
+abort "uso: ruby capture_html.rb <dir_saida> [arquivo_rotas] [--limit=N] [--role=<nome>] [--tempo-limite=<segundos>]" if out_dir.nil?
 routes_file = ARGV[1] && !ARGV[1].start_with?("--") ? ARGV[1] : "rotas.txt"
 limit = ARGV.find { |a| a.start_with?("--limit=") }&.split("=")&.last&.to_i
 # O ability.rb decide pelo papel ATIVO (actual_role), nao pelo conjunto de
 # papeis do usuario: sem trocar, as telas do aluno voltam negadas mesmo para
 # quem tem ROLE_ALUNO. O nome e o que aparece no combo, ex.: --role=Aluno
 role = ARGV.find { |a| a.start_with?("--role=") }&.split("=", 2)&.last
+TEMPO_LIMITE = tempo_limite_pedido(ARGV, 120)
 
 if !BASE.include?("staging") && !ARGV.include?("--force")
   abort "A URL (#{BASE}) nao contem 'staging'. Se for intencional, use --force."
@@ -68,11 +73,12 @@ routes = File.readlines(routes_file, chomp: true)
 routes = routes.first(limit) if limit&.positive?
 
 # A pasta fica reservada antes do navegador; a que ja tem conteudo aborta aqui.
-saida = SaidaDaCaptura.new(out_dir, routes, "results.json")
+saida = SaidaDaCaptura.new(out_dir, routes, "results.json", TEMPO_LIMITE)
 
-driver = novo_driver(largura: 1440, altura: 2000)
+driver = novo_driver(largura: 1440, altura: 2000, tempo_limite: TEMPO_LIMITE)
 warn "AVISO: #{NAVEGADOR} nao expoe console nem log de rede; console_errors, broken_requests e failed_requests sairao 0 por falta de instrumento. O status vem da pagina." unless console_disponivel?
 wait = Selenium::WebDriver::Wait.new(timeout: 60)
+wait_rota = Selenium::WebDriver::Wait.new(timeout: TEMPO_LIMITE / 2.0)
 
 def drain(driver, kind)
   driver.logs.get(kind)
@@ -157,6 +163,15 @@ def assentar(driver, wait)
   end
 end
 
+# Pagina que estoura o tempo limite deixa o navegador na anterior: sem sair dela,
+# a rota lenta gravaria o texto, a foto e o status da vizinha.
+def navegar(driver, url)
+  driver.navigate.to(url)
+rescue Selenium::WebDriver::Error::TimeoutError
+  driver.navigate.to("about:blank")
+  raise
+end
+
 def network_events(entries)
   entries.filter_map do |entry|
     msg = JSON.parse(entry.message)["message"] rescue nil
@@ -232,12 +247,12 @@ begin
     started = Time.now
     error = nil
     begin
-      driver.navigate.to(url)
-      wait.until { driver.execute_script("return document.readyState") == "complete" }
+      navegar(driver, url)
+      wait_rota.until { driver.execute_script("return document.readyState") == "complete" }
       # O active_scaffold carrega listas por AJAX; sem esperar a fila do jQuery
       # esvaziar, a captura pode pegar a pagina antes do conteudo e produzir
       # diferencas falsas entre as duas execucoes.
-      wait.until { driver.execute_script("return (typeof jQuery === 'undefined') || jQuery.active === 0") }
+      wait_rota.until { driver.execute_script("return (typeof jQuery === 'undefined') || jQuery.active === 0") }
     rescue StandardError => e
       error = "#{e.class}: #{e.message.lines.first&.strip}"
     end
@@ -245,7 +260,7 @@ begin
 
     imagens_pendentes = nil # nil = nao medido, porque a navegacao falhou
     begin
-      imagens_pendentes = assentar(driver, wait) if error.nil?
+      imagens_pendentes = assentar(driver, wait_rota) if error.nil?
     rescue StandardError => e
       error = "#{e.class}: #{e.message.lines.first&.strip}"
     end
