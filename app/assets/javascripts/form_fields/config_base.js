@@ -57,7 +57,7 @@ function form_field_config_base(form_field) {
     } else if (selected_value == "file" ) {
       form_field.widgets = [
         config_form_field_checkbox(form_field, "required"),
-        config_form_field_values_sql(form_field, "values", {
+        config_form_field_values(form_field, "values", {
           label: "extensions"
         }),
       ]
@@ -71,7 +71,7 @@ function form_field_config_base(form_field) {
       form_field.widgets = [
         config_form_field_checkbox(form_field, "required"),
         config_form_field_blank(form_field, "default"),
-        config_form_field_values_sql(form_field, "values", {
+        config_form_field_values(form_field, "values", {
           required: true, non_blank: true
         }),
       ]
@@ -80,7 +80,7 @@ function form_field_config_base(form_field) {
         config_form_field_checkbox(form_field, "required"),
         config_form_field_checkbox(form_field, "vertical_layout"),
         config_form_field_blank(form_field, "default"),
-        config_form_field_values_sql(form_field, "values", {
+        config_form_field_values(form_field, "values", {
           required: true, non_blank: true
         })
       ]
@@ -88,10 +88,10 @@ function form_field_config_base(form_field) {
       form_field.widgets = [
         config_form_field_minmax(form_field, "minselection", "maxselection"),
         config_form_field_checkbox(form_field, "vertical_layout"),
-        config_form_field_values_sql(form_field, "values", {
+        config_form_field_values(form_field, "values", {
           required: true, non_blank: true
         }),
-        config_form_field_values_sql(form_field, "default_values", {
+        config_form_field_values(form_field, "default_values", {
           non_blank: true
         }),
       ]
@@ -123,10 +123,10 @@ function form_field_config_base(form_field) {
       ]
     } else if (selected_value == "scholarity") {
       form_field.widgets = [
-        config_form_field_values_sql(form_field, "values", {
+        config_form_field_values(form_field, "values", {
           required: true, non_blank: true, label: "levels"
         }),
-        config_form_field_values_sql(form_field, "statuses", {
+        config_form_field_values(form_field, "statuses", {
           required: true, non_blank: true
         }),
         config_form_field_scholarity(form_field),

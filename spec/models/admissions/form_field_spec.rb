@@ -52,15 +52,9 @@ RSpec.describe Admissions::FormField, type: :model do
             expect(form_field).to be_valid
             expect(form_field).to have(0).errors_on :base
           end
-          it "configurarion has valid sql" do
-            form_field.field_type = Admissions::FormField::SELECT
-            form_field.configuration = JSON.dump({ values_use_sql: true, values_sql: "select * from enrollments" })
-            expect(form_field).to be_valid
-            expect(form_field).to have(0).errors_on :base
-          end
         end
         context "should have error when" do
-          it "configuration does not have sql nor values" do
+          it "configuration does not have values" do
             form_field.field_type = Admissions::FormField::SELECT
             form_field.configuration = nil
             expect(form_field).not_to be_valid
@@ -73,17 +67,14 @@ RSpec.describe Admissions::FormField, type: :model do
             expect(form_field).to have_error(:values_blank_error).on :base
           end
         end
-        it "configuration has blank sql" do
+        # As opções por consulta saíram (#855): a configuração que as traga é a
+        # de um campo sem opções, e a consulta não roda.
+        it "ignores a query in the configuration, without running it" do
+          expect(Query).not_to receive(:run_read_only_query)
           form_field.field_type = Admissions::FormField::SELECT
-          form_field.configuration = JSON.dump({ values_use_sql: true, values_sql: "" })
-          expect(form_field).not_to be_valid
-          expect(form_field).to have_error(:values_sql_present_error).on :base
-        end
-        it "configuration has invalid sql" do
-          form_field.field_type = Admissions::FormField::SELECT
-          form_field.configuration = JSON.dump({ values_use_sql: true, values_sql: "select * from invalid" })
-          expect(form_field).not_to be_valid
-          expect(form_field).to have(1).errors_on :base
+          form_field.configuration = JSON.dump({ values_use_sql: true, values_sql: "select 1" })
+          expect(form_field).to have_error(:values_present_error).on :base
+          expect(form_field.get_values("values")).to eq([])
         end
       end
       # Ruby e ERB chegam a eval (CodeEvaluator.evaluate_code e create_formatter);

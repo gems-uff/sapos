@@ -1,8 +1,6 @@
 function config_form_field_codemirror(form_field, field, mode, options) {
   options = options || {};
   let r = (Math.random() + 1).toString(36).substring(7);
-  let visible = options["visible"] === false ? `style="display:none;"`: "";
-  let main_id = `${form_field.baseid}_${field}_main_id_${r}`
   let label = options?.label ?? field;
   let title = form_field.i18n(label);
   let id = `${form_field.baseid}_${field}_${r}`
@@ -10,7 +8,7 @@ function config_form_field_codemirror(form_field, field, mode, options) {
   let editor;
   return {
     html: `
-      <dl id="${main_id}" ${visible}>
+      <dl>
         <dt><label for="${id}">${title}</label>
           <br>
           <span class="description">
@@ -31,7 +29,6 @@ function config_form_field_codemirror(form_field, field, mode, options) {
         lineNumbers: true,
         matchBrackets : true,
         autofocus: true,
-        readOnly: !!options["readonly"],
         lineWrapping: true
       })
       editor.setSize(null, '32em');
@@ -53,7 +50,6 @@ function config_form_field_codemirror(form_field, field, mode, options) {
       }
       return result;
     },
-    refresh: () => { editor.refresh() },
-    main_id: main_id
+    refresh: () => { editor.refresh() }
   }
 }

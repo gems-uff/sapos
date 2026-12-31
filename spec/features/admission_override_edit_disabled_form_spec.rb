@@ -118,19 +118,18 @@ RSpec.describe "Candidatura: edicao administrativa com formulario desabilitado",
     expect(page).to have_no_selector(edit_div_selector)
   end
 
-  # Uma lista de caixas cujas opcoes vem de SQL pode chegar sem opcao nenhuma.
-  # O script dela confere o maximo antes de registrar a validacao do minimo: se
+  # Uma lista de caixas com configuracao antiga pode chegar sem opcao nenhuma,
+  # que a validacao do campo hoje recusa. O script dela confere o maximo antes de registrar a validacao do minimo: se
   # o maximo estoura por falta de caixa, a do minimo nao e registrada.
-  def string_e_caixas(sql_das_opcoes:)
+  def string_e_caixas(opcoes:)
     fields = {
       "Nome social" => Admissions::FormField::STRING
     }
-    unless sql_das_opcoes.nil?
+    unless opcoes.nil?
       fields["Areas"] = {
         field_type: Admissions::FormField::COLLECTION_CHECKBOX,
         configuration: {
-          "values_use_sql" => "1", "values_sql" => sql_das_opcoes,
-          "maxselection" => 1, "minselection" => 1
+          "values" => ["Uma", "Outra"], "maxselection" => 1, "minselection" => 1
         }
       }
     end
@@ -140,6 +139,10 @@ RSpec.describe "Candidatura: edicao administrativa com formulario desabilitado",
       configuration: { "required" => true, "values" => ["Sim", "Nao"] }
     }
     setup_application_with(fields)
+    return unless opcoes == []
+
+    areas = Admissions::FormField.find_by!(name: "Areas")
+    areas.update_column(:configuration, JSON.dump(areas.config_hash.except("values")))
   end
 
   # Os scripts dos campos rodam no ready, que em conteudo inserido por AJAX vem
@@ -163,28 +166,28 @@ RSpec.describe "Candidatura: edicao administrativa com formulario desabilitado",
   end
 
   it "controle: o toggle libera o formulario sem a lista de caixas" do
-    string_e_caixas(sql_das_opcoes: nil)
+    string_e_caixas(opcoes: nil)
     habilitar_e_conferir_campo_liberado
   end
 
   it "controle: o toggle libera o formulario com a lista de caixas com opcoes" do
-    string_e_caixas(sql_das_opcoes: "SELECT 'Uma' UNION SELECT 'Outra'")
+    string_e_caixas(opcoes: ["Uma", "Outra"])
     habilitar_e_conferir_campo_liberado
   end
 
   it "controle: a lista de caixas com opcoes e o campo depois dela registram a validacao" do
-    string_e_caixas(sql_das_opcoes: "SELECT 'Uma' UNION SELECT 'Outra'")
+    string_e_caixas(opcoes: ["Uma", "Outra"])
     open_override_edit
     expect_validacoes_registradas(2)
   end
 
   it "o toggle libera o formulario com a lista de caixas sem opcao nenhuma" do
-    string_e_caixas(sql_das_opcoes: "SELECT 'Nenhuma' WHERE 1 = 0")
+    string_e_caixas(opcoes: [])
     habilitar_e_conferir_campo_liberado
   end
 
   it "a lista de caixas sem opcao nenhuma e o campo depois dela registram a validacao" do
-    string_e_caixas(sql_das_opcoes: "SELECT 'Nenhuma' WHERE 1 = 0")
+    string_e_caixas(opcoes: [])
     open_override_edit
     expect_validacoes_registradas(2)
   end

@@ -1,7 +1,5 @@
 function config_form_field_values(form_field, field, options) {
   let r = (Math.random() + 1).toString(36).substring(7);
-  let visible = options["visible"] === false ? `style="display:none;"`: "";
-  let main_id = `${form_field.baseid}_${field}_main_id_${r}`
   let div_id = `${form_field.baseid}_${field}_div_${r}`
   let add_id = `${form_field.baseid}_${field}_add_${r}`
   let label = options?.label ?? field;
@@ -28,7 +26,7 @@ function config_form_field_values(form_field, field, options) {
 
   return {
     html: `
-      <dl id="${main_id}" ${visible}>
+      <dl>
         <dt><label>${title}</label></dt>
         <dd>
           <div id="${div_id}">
@@ -121,7 +119,6 @@ function config_form_field_values(form_field, field, options) {
 
       return result;
     },
-    main_id: main_id,
     refresh: () => {},
   }
 }

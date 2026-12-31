@@ -39,8 +39,8 @@ $(document).ready(function() {
       else{
         $('#<%= collection_id %> input:checkbox').attr("disabled", false);
       }
-      // Sem opcao (lista vinda de SQL que voltou vazia) so ha o hidden, e nao
-      // ha caixa onde limpar a mensagem.
+      // Sem opcao (configuracao antiga, sem a lista) so ha o hidden, e nao ha
+      // caixa onde limpar a mensagem.
       let input = $("#<%= collection_id %> input").get(1)
       if (input) {
         input.setCustomValidity("");

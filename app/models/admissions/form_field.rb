@@ -93,32 +93,19 @@ class Admissions::FormField < ActiveRecord::Base
     JSON.parse(self.configuration || "{}")
   end
 
-  # A consulta das opções roda no banco como as da tela Consultas, e a escreve
-  # quem escreve aquelas. Fora de uma requisição (console, rake, seed) não há
-  # current_user, e nada é recusado.
-  def self.can_write_sql?
-    current_user.blank? || current_user.can?(:create, ::Query)
-  end
-
   def that_configuration_is_valid
     config = self.config_hash
   rescue JSON::ParserError, TypeError
     self.errors.add(:configuration, :invalid_format)
   else
-    # Antes do resto, que executa a consulta para validá-la
-    unless sql_options_allowed?
-      self.errors.add(:base, :sql_options_not_allowed, name: self.name)
-      return
-    end
-
     case self.field_type
     when Admissions::FormField::SELECT
-      validate_values_sql(config, "values")
+      validate_values(config, "values")
     when Admissions::FormField::RADIO
-      validate_values_sql(config, "values")
+      validate_values(config, "values")
     when Admissions::FormField::COLLECTION_CHECKBOX
-      validate_values_sql(config, "values")
-      validate_values_sql(config, "default_values", check_presence: false)
+      validate_values(config, "values")
+      validate_values(config, "default_values", check_presence: false)
       validate_selection_count(config)
     when Admissions::FormField::STUDENT_FIELD
       validate_presence(config, "field")
@@ -153,8 +140,8 @@ class Admissions::FormField < ActiveRecord::Base
   end
 
   def validate_scholarity(config)
-    validate_values_sql(config, "values")
-    validate_values_sql(config, "statuses")
+    validate_values(config, "values")
+    validate_values(config, "statuses")
   end
 
   def validate_values(config, field, check_presence: true)
@@ -162,23 +149,6 @@ class Admissions::FormField < ActiveRecord::Base
       self.errors.add(:base, :"#{field}_present_error")
     elsif config[field].present? && config[field].any? { |x| x.strip == "" }
       self.errors.add(:base, :"#{field}_blank_error")
-    end
-  end
-
-  def validate_values_sql(config, field, check_presence: true)
-    if config["#{field}_use_sql"].present?
-      field_name = "#{field}_sql"
-      validate_presence(config, field_name) if check_presence
-      begin
-        self.execute_sql(field, config: config)
-      rescue Exception => e
-        self.errors.add(:base, :sql_execution_generated_an_error,
-          field: record_i18n_attr("configurations.#{field_name}"),
-          error: e.message
-        )
-      end
-    else
-      validate_values(config, field, check_presence: check_presence)
     end
   end
 
@@ -206,21 +176,12 @@ class Admissions::FormField < ActiveRecord::Base
     end
   end
 
-  def execute_sql(option, config: nil)
-    return [] if config["#{option}_sql"].blank?
-    config = self.config_hash if config.nil?
-    generated_query = ::Query.parse_sql_and_params(config["#{option}_sql"], {})
-    db_resource = ::Query.run_read_only_query(generated_query)
-    (db_resource[:rows] || []).collect { |x| x[0..1].map(&:to_s) }
-  end
-
   def get_values(option)
     config = self.config_hash
   rescue JSON::ParserError, TypeError
     []
   else
-    return (config[option] || []) if config["#{option}_use_sql"].blank?
-    execute_sql(option, config: config)
+    config[option] || []
   end
 
   def get_values_map(option)
@@ -345,29 +306,6 @@ class Admissions::FormField < ActiveRecord::Base
   end
 
   private
-    # O campo gravado mantém a consulta que tem; o novo pode trazer a de um
-    # campo gravado, que é como chega a cópia de um modelo de formulário.
-    def sql_options_allowed?
-      return true if self.class.can_write_sql?
-
-      current = sql_options(self.configuration)
-      return current == sql_options(self.configuration_in_database) if self.persisted?
-
-      current.empty? || self.class.where("configuration LIKE ?", "%_sql%").pluck(:configuration)
-        .any? { |saved| sql_options(saved) == current }
-    end
-
-    # As chaves de consulta da configuração, preenchidas: as que ligam a opção
-    # (*_use_sql) e as do texto (*_sql).
-    def sql_options(configuration)
-      config = JSON.parse(configuration.presence || "{}")
-      return {} unless config.is_a?(Hash)
-
-      config.select { |key, value| key.end_with?("_sql") && value.present? }
-    rescue JSON::ParserError, TypeError
-      {}
-    end
-
     def cannot_create_new_erb_template
       return if @@disable_erb_validation
       self.config_hash

@@ -62,35 +62,22 @@ pt-BR:
           values:
             title: Opções
             add: Adicionar opção
-          values_use_sql: Popular opções com SQL
-          values_sql: Opções (SQL)
           statuses:
             title: Situações
             add: Adicionar situação
-          statuses_use_sql: Popular situações com SQL
-          statuses_sql: Situações (SQL)
           levels:
             title: Níveis
             add: Adicionar nível
-          levels_use_sql: Popular níveis com SQL
-          levels_sql: Níveis (SQL)
           extensions:
             title: Extensões permitidas
             add: Adicionar extensão
-          extensions_use_sql: Popular extensões permitidas com SQL
-          extensions_sql: Extensões (SQL)
           minselection: Quantidade mínima
           maxselection: Quantidade máxima
           default_values:
             title: Opções selecionadas por padrão
             add: Adicionar opção
-          default_values_use_sql: Popular opções selecionadas com SQL
-          default_values_sql: Opções selecionadas (SQL)
           default_check: Valor padrão
           special_field_notice: Este campo não possui mapeamento 1:1 para campo de aluno. Pode ser que a importação não esteja implementada ou funcione parcialmente
-          values_sql_description: Retorne um ou dois valores por tupla. Caso dois sejam retornados, o primeiro é o que aparecerá para o usuário e o segundo é o que será salvo no banco
-          statuses_sql_description: Retorne um ou dois valores por tupla. Caso dois sejam retornados, o primeiro é o que aparecerá para o usuário e o segundo é o que será salvo no banco
-          default_values_sql_description: Retorne um ou dois valores por tupla. Caso dois sejam retornados, o primeiro é o que aparecerá para o usuário e o segundo é o que será salvo no banco
           field_of: Campo de
           fields: Campos
           hide: Esconder
@@ -201,15 +188,11 @@ pt-BR:
           invalid_format: deve ser um JSON válido
           values_present_error: Pelo menos uma opção deve ser adicionada
           values_blank_error: Nenhuma opção pode estar em branco
-          values_sql_present_error: SQL de opções não pode estar em branco
           statuses_present_error: Pelo menos uma situação deve ser adicionada
           statuses_blank_error: Nenhuma situação pode estar em branco
-          statuses_sql_present_error: SQL de situações não pode estar em branco
           default_values_blank_error: Nenhuma opção selecionada por padrão pode estar em branco
           selection_count_error: Quantidade mínima não pode ser maior do que quantidade máxima
           field_present_error: Campo deve ser selecionado
-          sql_execution_generated_an_error: "Consulta de %{field} gerou o seguinte erro ao ser executada: %{error}"
-          sql_options_not_allowed: "Só o administrador cria ou altera opções com SQL. Desfaça essa mudança no campo %{name}"
           invalid_field: Campo não permitido
           to_present_error: Template do Destinatário não pode estar em branco
           subject_present_error: Template do Assunto não pode estar em branco
