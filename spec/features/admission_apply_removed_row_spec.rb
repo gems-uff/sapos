@@ -187,6 +187,49 @@ RSpec.describe "Admission apply: linha removida no envio", type: :feature, js: t
     end
   end
 
+  # Issue #809: o servidor cobra a quantidade sem contar a carta removida, e os
+  # links de remover e de adicionar seguem a mesma conta. Contando a linha
+  # escondida, a tela deixaria remover a ultima carta exigida e, depois da
+  # recusa, nao deixaria adicionar outra.
+  context "com duas cartas gravadas, num processo que pede de uma a duas" do
+    before(:each) do
+      template = create_admission_template("Inscricao", { "Apelido" => Admissions::FormField::STRING })
+      letter_template = FactoryBot.create(
+        :form_template, name: "Carta", template_type: Admissions::FormTemplate::RECOMMENDATION_LETTER
+      )
+      process = processo_com(template, letter_template:, min_letters: 1, max_letters: 2)
+      application = create_application(process, name: "Ana")
+      %w[Primeira Segunda].each do |nome|
+        FactoryBot.create(:letter_request, admission_application: application, name: nome,
+          email: "#{nome.downcase}@example.com")
+      end
+      @cartas = application.letter_requests
+      editar(application)
+    end
+
+    it "controle: com as duas, oferece remover e não oferece adicionar" do
+      expect(page).to have_css(".remove-letter a", visible: true, count: 2)
+      expect(page).to have_no_css("a.add-letter", visible: true)
+    end
+
+    it "removida uma, não oferece remover a outra, e a trocada por uma nova é gravada" do
+      first(".letter_request").find(".remove-letter a").click
+
+      expect(page).to have_css(".letter_request", visible: true, count: 1)
+      expect(page).to have_no_css(".remove-letter a", visible: true)
+      find("a.add-letter").click
+      within(all(".letter_request", visible: true, count: 2).last) do
+        find("input[type=email]").set("nova@example.com")
+        find("input[name$='[name]']").set("Nova")
+      end
+      expect(page).to have_no_css("a.add-letter", visible: true)
+      find("#submit").click
+
+      expect_envio_aceito
+      expect(@cartas.reload.map(&:name)).to contain_exactly("Segunda", "Nova")
+    end
+  end
+
   # O servidor recusa o envio por outro motivo (o processo exige uma carta, e
   # o pedido em branco que a tela oferece nao tem campo required: so o
   # servidor o confere). A linha removida volta na pagina marcada como
