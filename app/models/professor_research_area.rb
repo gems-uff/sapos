@@ -5,10 +5,13 @@
 
 # Represents ResearchArea of a Professor
 class ProfessorResearchArea < ApplicationRecord
+  include ::ResearchAreaLinkConcern
+
   has_paper_trail
 
   belongs_to :professor, optional: false
   belongs_to :research_area, optional: false
+  research_area_of :professor
 
   validates :professor, presence: true
   validates :research_area, presence: true

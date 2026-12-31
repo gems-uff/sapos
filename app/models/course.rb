@@ -5,11 +5,14 @@
 
 # Represents a Course
 class Course < ApplicationRecord
+  include ::ResearchAreaRemovalConcern
+
   has_paper_trail
 
   belongs_to :course_type, optional: false
 
-  has_many :course_research_areas, dependent: :destroy
+  has_many :course_research_areas, dependent: :destroy,
+    before_remove: :check_research_lines_on_validation
   has_many :course_research_lines, dependent: :destroy
   has_many :course_classes, dependent: :restrict_with_exception
   has_many :research_areas, through: :course_research_areas

@@ -6,6 +6,7 @@
 # Represents a Professor
 class Professor < ApplicationRecord
   include ::UserNameSyncConcern
+  include ::ResearchAreaRemovalConcern
 
   has_paper_trail
 
@@ -18,7 +19,8 @@ class Professor < ApplicationRecord
   # credenciamento ficaria órfão, sem a versão de remoção no paper_trail.
   has_many :advisement_authorizations, dependent: :restrict_with_exception,
     before_remove: :destroy_removed_authorization
-  has_many :professor_research_areas, dependent: :destroy
+  has_many :professor_research_areas, dependent: :destroy,
+    before_remove: :check_research_lines_on_validation
   has_many :research_areas, through: :professor_research_areas
   has_many :professor_research_lines, dependent: :destroy
   has_many :research_lines, through: :professor_research_lines

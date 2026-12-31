@@ -19,7 +19,7 @@ GET /professor_research_areas/:id/edit professor_research_areas#edit | administr
 GET /professor_research_areas/:id professor_research_areas#show | administrador, coordenacao, secretaria: 200 (pode)
 PATCH /professor_research_areas/:id professor_research_areas#update | administrador, coordenacao, secretaria: 400 (pode)
 PUT /professor_research_areas/:id professor_research_areas#update | administrador, coordenacao, secretaria: 400 (pode)
-DELETE /professor_research_areas/:id professor_research_areas#destroy | administrador, coordenacao, secretaria: 302 /professor_research_areas (pode) [mudou]
+DELETE /professor_research_areas/:id professor_research_areas#destroy | administrador, coordenacao, secretaria: 302 /professor_research_areas (pode)
 GET /professor_research_lines/show_search professor_research_lines#show_search | administrador, coordenacao, secretaria: 200 (pode)
 POST /professor_research_lines/render_field professor_research_lines#render_field | administrador, coordenacao, secretaria: erro NoMethodError (pode)
 POST /professor_research_lines/mark professor_research_lines#mark | administrador, coordenacao, secretaria: ação inexistente (pode)

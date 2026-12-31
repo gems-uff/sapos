@@ -12,6 +12,11 @@ pt-BR:
         professors: "Professores"
         available: "Linha de Pesquisa Ativa"
 
+    errors:
+      models:
+        research_line:
+          missing_in_owners: "não pode mudar: a linha está ligada a %{owners}, sem a área escolhida. Tire a linha ou acrescente a área antes."
+
     models:
       research_line:
         one: "Linha de Pesquisa"

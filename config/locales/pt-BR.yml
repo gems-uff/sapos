@@ -47,6 +47,7 @@ pt-BR:
 
       messages:
         record_invalid: "A validação falhou: %{errors}"
+        research_area_in_use: "Não é possível tirar a área de pesquisa %{area} de %{owner}, que ainda tem linha de pesquisa dessa área: %{lines}. Tire a linha antes."
 
         taken: "já existe"
         <<: *errors_messages

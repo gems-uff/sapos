@@ -5,13 +5,16 @@
 
 # Represents a ResearchArea
 class ResearchArea < ApplicationRecord
+  include ::ResearchAreaRemovalConcern
+
   has_paper_trail
 
   has_many :research_lines, dependent: :destroy
   has_many :course_research_areas, dependent: :destroy
   has_many :courses, through: :course_research_areas
   has_many :enrollments, dependent: :restrict_with_exception
-  has_many :professor_research_areas, dependent: :destroy
+  has_many :professor_research_areas, dependent: :destroy,
+    before_remove: :check_research_lines_on_validation
   has_many :professors, through: :professor_research_areas
 
   validates :name, presence: true, uniqueness: true

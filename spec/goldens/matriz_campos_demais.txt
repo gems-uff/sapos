@@ -334,7 +334,7 @@
   professor e coordenador, atuando como professor: ficha: active description enrollments extend_on_hold is_language name phase_durations show | não edita
 == professor_research_areas | prof_area_a
   desconhecido, aluno, aluno sem aluno vinculado: não lê
-  professor e coordenador, atuando como coordenação: ficha: professor research_area show | formulário edita: professor research_area | grava: professor | recusa: created_at id professor_id research_area_id | em linha grava: (nada) | em linha recusa: created_at id professor professor_id research_area_id | sem teste: research_area updated_at versions
+  professor e coordenador, atuando como coordenação: ficha: professor research_area show | formulário edita: professor research_area | grava: (nada) | recusa: created_at id professor professor_id research_area_id | em linha grava: (nada) | em linha recusa: created_at id professor professor_id research_area_id | sem teste: research_area updated_at versions
   professor e coordenador, atuando como professor: ficha: professor research_area show | não edita
 == professor_research_lines | prof_linha_a
   desconhecido, aluno, aluno sem aluno vinculado: não lê
@@ -366,7 +366,7 @@
   professor e coordenador, atuando como coordenação: ficha: created_at expires_at file_name identifier invalidated_at invalidated_by show user | formulário edita: expires_at | grava: (nada) | recusa: carrierwave_file carrierwave_file_id created_at expires_at file_name generated_by_id id identifier invalidated_at invalidated_by invalidated_by_id user | em linha grava: (nada) | em linha recusa: carrierwave_file carrierwave_file_id created_at expires_at file_name generated_by_id id identifier invalidated_at invalidated_by invalidated_by_id user | sem teste: updated_at versions
 == research_areas | area
   desconhecido, aluno, aluno sem aluno vinculado: não lê
-  professor e coordenador, atuando como coordenação: ficha: available code name professor_research_areas research_lines show | formulário edita: available code name | grava: available code name | recusa: created_at id | em linha grava: (nada) | em linha recusa: available code created_at id name | professor_research_areas[edita: professor; trava: (nada); grava: professor; recusa: (nada)] | sem teste: course_research_areas courses enrollments professor_research_areas professors research_lines updated_at versions
+  professor e coordenador, atuando como coordenação: ficha: available code name professor_research_areas research_lines show | formulário edita: available code name | grava: available code name | recusa: created_at id | em linha grava: (nada) | em linha recusa: available code created_at id name | professor_research_areas[edita: professor; trava: (nada); grava: (nada); recusa: professor] | sem teste: course_research_areas courses enrollments professor_research_areas professors research_lines updated_at versions
   professor e coordenador, atuando como professor: ficha: available code name professor_research_areas research_lines show | não edita
 == research_lines | linha
   desconhecido, aluno, aluno sem aluno vinculado: não lê
