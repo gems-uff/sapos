@@ -62,6 +62,16 @@ RSpec.describe RemoveDefaultAndPlaceholderFromFormFields do
     expect { run_migration(described_class, :up) }.not_to change { configurations }
   end
 
+  # A tela guarda a configuração do tipo anterior, e o novo não a mostra nem lê.
+  it "tira o que sobrou de outro tipo, mesmo preenchido" do
+    field(1, form_field::CITY, "required" => true, "default" => "A", "placeholder" => "B")
+    field(2, form_field::TEXT, "rows" => "3", "placeholder" => "B", "default_check" => true)
+
+    run_migration(described_class, :up)
+
+    expect(configurations.transform_values { |text| JSON.parse(text) }).to eq(1 => { "required" => true }, 2 => { "rows" => "3" })
+  end
+
   {
     "valor padrão num texto" => [form_field::STRING, { "default" => "A" }],
     "placeholder" => [form_field::NUMBER, { "placeholder" => "Ex.: 10" }],

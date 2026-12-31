@@ -10,9 +10,16 @@ require Rails.root.join("db/migrate/20261230210000_remove_keep_in_phase_conditio
 # quando nenhuma fase a usa; com uso, para antes de mudar o banco.
 RSpec.describe RemoveKeepInPhaseConditionFromAdmissionPhases do
   before(:each) do
-    scratch_connection.create_table(:form_conditions) { |t| t.string :mode }
+    scratch_connection.create_table(:form_conditions) do |t|
+      t.string :mode
+      t.integer :parent_id
+    end
+    %i[admission_committees admission_report_configs ranking_configs ranking_machines].each do |table|
+      scratch_connection.create_table(table) { |t| t.integer :form_condition_id }
+    end
     scratch_connection.create_table(:admission_phases) do |t|
       t.string :name
+      t.integer :approval_condition_id
       t.integer :keep_in_phase_condition_id
       t.index :keep_in_phase_condition_id
     end
@@ -24,7 +31,7 @@ RSpec.describe RemoveKeepInPhaseConditionFromAdmissionPhases do
   it "tira a coluna quando nenhuma fase tem a regra" do
     run_migration(described_class, :up)
 
-    expect(scratch_columns(:admission_phases)).to eq(%w[id name])
+    expect(scratch_columns(:admission_phases)).to eq(%w[id name approval_condition_id])
     expect(scratch_count(:admission_phases)).to eq(1)
   end
 
@@ -34,7 +41,25 @@ RSpec.describe RemoveKeepInPhaseConditionFromAdmissionPhases do
 
     run_migration(described_class, :up)
 
-    expect(scratch_columns(:admission_phases)).to eq(%w[id name])
+    expect(scratch_columns(:admission_phases)).to eq(%w[id name approval_condition_id])
+  end
+
+  it "apaga a condição Nenhuma que só a regra apontava, com as de dentro, e nenhuma outra" do
+    scratch_insert(:form_conditions, id: 3, mode: "Condição", parent_id: 2)
+    scratch_insert(:form_conditions, id: 4, mode: "Condição", parent_id: 3)
+    scratch_insert(:form_conditions, id: 5, mode: "Nenhuma", parent_id: 1)
+    scratch_insert(:admission_phases, id: 11, name: "Nenhuma", keep_in_phase_condition_id: 2)
+    scratch_insert(:admission_phases, id: 12, name: "Condição de dentro de outra", keep_in_phase_condition_id: 5)
+    references = described_class::REFERENCES.each_with_index.map do |(table, column), index|
+      scratch_insert(:form_conditions, id: 20 + index, mode: "Nenhuma")
+      scratch_insert(:admission_phases, id: 20 + index, keep_in_phase_condition_id: 20 + index)
+      scratch_insert(table, id: 40, column => 20 + index)
+      20 + index
+    end
+
+    run_migration(described_class, :up)
+
+    expect(scratch_connection.select_values("SELECT id FROM form_conditions ORDER BY id")).to eq([1, 5, *references])
   end
 
   it "para sem mudar nada quando há fase com a regra, dizendo quais" do
@@ -51,7 +76,7 @@ RSpec.describe RemoveKeepInPhaseConditionFromAdmissionPhases do
     run_migration(described_class, :up)
     run_migration(described_class, :down)
 
-    expect(scratch_columns(:admission_phases)).to eq(%w[id name keep_in_phase_condition_id])
+    expect(scratch_columns(:admission_phases)).to eq(%w[id name approval_condition_id keep_in_phase_condition_id])
     expect(scratch_connection.index_exists?(:admission_phases, :keep_in_phase_condition_id)).to be true
     expect(scratch_connection.select_values("SELECT keep_in_phase_condition_id FROM admission_phases")).to eq([nil])
   end

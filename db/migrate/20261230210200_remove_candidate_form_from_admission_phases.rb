@@ -10,7 +10,7 @@ require_relative "support/admission_removal_checks"
 # pendências e dos resultados de fase.
 #
 # A migration não decide por quem usa o recurso: com fase configurada ou com
-# formulário já enviado, ela para antes de mudar o banco (AdmissionRemovalChecks).
+# resposta gravada, ela para antes de mudar o banco (AdmissionRemovalChecks).
 #
 # Sem uso, pode restar o que o sistema criou sozinho para uma fase que já teve o
 # formulário e deixou de ter: pendência e formulário em branco. Essas linhas
@@ -37,6 +37,7 @@ class RemoveCandidateFormFromAdmissionPhases < ActiveRecord::Migration[8.1]
       execute("DELETE FROM admission_pendencies WHERE mode = '#{CANDIDATE_MODE}'")
       forms = select_values("SELECT filled_form_id FROM admission_phase_results WHERE mode = '#{CANDIDATE_MODE}'").compact
       execute("DELETE FROM admission_phase_results WHERE mode = '#{CANDIDATE_MODE}'")
+      say "formulários de candidato em branco apagados: #{forms.size}"
       return if forms.empty?
 
       ids = forms.join(", ")

@@ -23,9 +23,21 @@ module AdmissionRemovalChecks
 
   CANDIDATE_MODE = "Candidato"
 
+  # As listas que cada tipo de campo podia buscar por consulta. O Campo de Aluno
+  # depende do atributo escolhido.
+  SQL_LISTS = {
+    "Seleção" => %w[values], "Radio" => %w[values], "Arquivo" => %w[values],
+    "Checkbox Múltiplo" => %w[values default_values], "Formações" => %w[values statuses],
+  }.freeze
+  STUDENT_SQL_LISTS = { "photo" => %w[values], "special_majors" => %w[values statuses] }.freeze
   SQL_KEYS = %w[values default_values statuses].flat_map { |list| ["#{list}_use_sql", "#{list}_sql"] }.freeze
 
-  # As chaves que faziam o campo abrir respondido ou com texto de exemplo.
+  # As chaves com que cada tipo de campo abria respondido ou com texto de exemplo.
+  DEFAULT_CONTENT = {
+    "Texto" => %w[default placeholder], "Número" => %w[default placeholder], "Data" => %w[default placeholder],
+    "Texto longo" => %w[default], "Seleção" => %w[default], "Radio" => %w[default],
+    "Checkbox Múltiplo" => %w[default_values],
+  }.freeze
   DEFAULT_KEYS = %w[default default_values placeholder default_check].freeze
 
   ISSUE = "A remoção está explicada em https://github.com/gems-uff/sapos/issues/855"
@@ -112,17 +124,48 @@ module AdmissionRemovalChecks
         WHERE admission_phase_results.mode = '#{CANDIDATE_MODE}' AND filled_forms.is_filled = #{connection.quoted_true}
         ORDER BY admission_phase_results.id
       SQL
-      return if phases.empty? && sent.empty?
+      unsent = results_with_unsent_answers
+      return if phases.empty? && sent.empty? && unsent.empty?
 
       <<~MSG.strip
         Segundo formulário preenchido pelo candidato numa fase
            Fases com "Formulário de candidato" escolhido: #{describe_ids(phases)}.
            Formulários que o candidato enviou (admission_phase_results): #{describe_ids(sent)}.
+           Formulários não enviados, mas com resposta ou arquivo gravado: #{describe_ids(unsent)}.
            Se a seleção pode ficar sem ele, tire-o das fases:
              UPDATE admission_phases SET candidate_form_id = NULL;
            Resposta gravada deixaria de aparecer no sistema, e nenhuma tela a apaga: guarde-a pelo relatório
            completo do edital, na versão anterior, e escreva na issue abaixo antes de atualizar.
       MSG
+    end
+
+    # A linha de campo sem resposta também é gravada: a caixa única com "0", a
+    # lista vazia, e a cidade e o endereço só com os separadores.
+    def results_with_unsent_answers
+      rows = select_rows(<<~SQL.squish)
+        SELECT admission_phase_results.id, form_fields.field_type, filled_form_fields.value,
+          filled_form_fields.list, filled_form_fields.file,
+          (SELECT COUNT(*) FROM filled_form_field_scholarities
+            WHERE filled_form_field_scholarities.filled_form_field_id = filled_form_fields.id)
+        FROM admission_phase_results
+        INNER JOIN filled_forms ON filled_forms.id = admission_phase_results.filled_form_id
+        INNER JOIN filled_form_fields ON filled_form_fields.filled_form_id = filled_forms.id
+        LEFT JOIN form_fields ON form_fields.id = filled_form_fields.form_field_id
+        WHERE admission_phase_results.mode = '#{CANDIDATE_MODE}' AND filled_forms.is_filled = #{connection.quoted_false}
+        ORDER BY admission_phase_results.id
+      SQL
+      rows.filter_map do |id, type, value, list, file, scholarities|
+        unchecked = type == "Checkbox Único" && value == "0"
+        typed = value.to_s.gsub("<$>", "").present? && !unchecked
+        id if typed || file.present? || scholarities.to_i > 0 || marked?(list)
+      end.uniq
+    end
+
+    # Se a lista, guardada em YAML, tem opção marcada. A que não se lê conta.
+    def marked?(list)
+      Array(YAML.safe_load(list.to_s)).any?(&:present?)
+    rescue Psych::Exception
+      true
     end
 
     def require_session_in_use
@@ -142,8 +185,10 @@ module AdmissionRemovalChecks
     end
 
     def sql_options_in_use
-      ids = form_fields_with(SQL_KEYS).filter_map do |id, _, configuration|
-        id if configuration.values_at(*SQL_KEYS).any?(&:present?)
+      ids = form_fields_with(SQL_KEYS).filter_map do |id, type, configuration|
+        lists = type == "Campo de Aluno" ? STUDENT_SQL_LISTS[configuration["field"]] : SQL_LISTS[type]
+        keys = Array(lists).flat_map { |list| ["#{list}_use_sql", "#{list}_sql"] }
+        id if configuration.values_at(*keys).any?(&:present?)
       end
       return if ids.empty?
 
@@ -152,7 +197,9 @@ module AdmissionRemovalChecks
            Campos com a consulta, ligada ou só escrita (form_fields): #{describe_ids(ids)}.
            As opções passam a ser sempre as digitadas na configuração do campo.
            Na versão anterior, na configuração desses campos, apague o texto da consulta, desmarque
-           "Popular ... com SQL" e digite as opções.
+           "Popular ... com SQL" e digite as opções. Se a consulta devolve duas colunas, a primeira é o que o
+           candidato vê e a segunda é o que fica gravado: digite a segunda, ou as respostas já dadas deixam
+           de aparecer.
       MSG
     end
 
@@ -161,7 +208,7 @@ module AdmissionRemovalChecks
     def default_and_placeholder_in_use
       ids = form_fields_with(DEFAULT_KEYS).filter_map do |id, type, configuration|
         opens_marked = type == "Checkbox Único" || (type == "Seleção" && configuration["required"].blank?)
-        id if configuration.values_at("default", "default_values", "placeholder").any?(&:present?) ||
+        id if configuration.values_at(*DEFAULT_CONTENT[type]).any?(&:present?) ||
           (opens_marked && configuration["default_check"].present?)
       end
       return if ids.empty?
@@ -192,7 +239,8 @@ module AdmissionRemovalChecks
       end
     end
 
-    # Tira as chaves que restaram sem efeito.
+    # Tira as chaves que restaram sem efeito: vazias, ou de quando o campo era
+    # de outro tipo.
     def remove_from_configurations(keys)
       form_fields_with(keys).each do |id, _, configuration|
         execute("UPDATE form_fields SET configuration = #{connection.quote(JSON.dump(configuration.except(*keys)))} WHERE id = #{id}")
