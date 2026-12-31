@@ -21,8 +21,8 @@ RSpec.describe Admissions::AdmissionReportConfig, "montagem da tabela", type: :m
       "Carta", { "carta_texto" => Admissions::FormField::TEXT },
       template_type: Admissions::FormTemplate::RECOMMENDATION_LETTER
     )
-    # O mínimo de cartas entra depois das inscrições: com ele desde o início, a
-    # candidatura enviada sem carta seria recusada na criação.
+    # O mínimo de cartas entra depois das inscrições, como no edital que passa
+    # a exigir carta: a de Bia já estava enviada, sem nenhuma.
     @process = create_closed_admission_process(
       @template, simple_url: "relatorio-spec", letter_template: @letter_template
     )

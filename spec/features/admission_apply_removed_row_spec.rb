@@ -228,6 +228,30 @@ RSpec.describe "Admission apply: linha removida no envio", type: :feature, js: t
       expect_envio_aceito
       expect(@cartas.reload.map(&:name)).to contain_exactly("Segunda", "Nova")
     end
+
+    # A linha em branco nao vai no envio, e a removida nao conta. A pagina que
+    # a recusa devolve nao tem linha de carta a vista, mas oferece adicionar.
+    it "removida a única e deixada em branco a nova, a recusa ainda deixa adicionar outra" do
+      @cartas.find_by!(name: "Segunda").destroy
+      page.refresh
+      find("a.add-letter").click
+      expect(page).to have_css(".letter_request", visible: true, count: 2)
+      first(".letter_request").find(".remove-letter a").click
+      expect(page).to have_css(".letter_request", visible: true, count: 1)
+      find("#submit").click
+
+      expect(page).to have_css("#errorExplanation", text: "É necessário indicar ao menos uma pessoa")
+      expect(page).to have_no_css(".letter_request", visible: true)
+      find("a.add-letter").click
+      within(find(".letter_request", visible: true)) do
+        find("input[type=email]").set("nova@example.com")
+        find("input[name$='[name]']").set("Nova")
+      end
+      find("#submit").click
+
+      expect_envio_aceito
+      expect(@cartas.reload.map(&:name)).to eq(["Nova"])
+    end
   end
 
   # O servidor recusa o envio por outro motivo (o processo exige uma carta, e

@@ -340,6 +340,8 @@ RSpec.describe "Quantidade de cartas da candidatura", type: :request do
 
       acrescentar_uma_carta(@com_carta)
 
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include(aviso(:max_letters, 1))
       expect(cartas(@com_carta)).to eq(1)
     end
 
@@ -348,6 +350,8 @@ RSpec.describe "Quantidade de cartas da candidatura", type: :request do
 
       acrescentar_uma_carta(@com_carta)
 
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include(aviso(:min_letters, 3))
       expect(cartas(@com_carta)).to eq(1)
     end
   end

@@ -172,6 +172,7 @@ RSpec.describe Admissions::AdmissionProcess, type: :model do
         before(:each) do
           admission_application.main_form_sent_by_candidate = nil
           @admission_process.min_letters = 1
+          @admission_process.max_letters = nil
         end
 
         def submit
