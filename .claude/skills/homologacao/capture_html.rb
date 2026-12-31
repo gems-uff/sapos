@@ -52,17 +52,18 @@ BASE = env!("SAPOS_STAGING_URL").sub(%r{/\z}, "")
 USER = env!("SAPOS_STAGING_USER")
 PASS = env!("SAPOS_STAGING_PASS") # nunca impresso
 
-out_dir = ARGV[0]
-abort "uso: ruby capture_html.rb <dir_saida> [arquivo_rotas] [--limit=N] [--role=<nome>] [--tempo-limite=<segundos>]" if out_dir.nil?
-routes_file = ARGV[1] && !ARGV[1].start_with?("--") ? ARGV[1] : "rotas.txt"
-limit = ARGV.find { |a| a.start_with?("--limit=") }&.split("=")&.last&.to_i
+out_dir, routes_file, opcoes = ler_argumentos(ARGV,
+  { "--limit" => :inteiro, "--role" => :texto, "--tempo-limite" => :inteiro, "--force" => nil },
+  "uso: ruby capture_html.rb <dir_saida> [arquivo_rotas] [--limit=N] [--role=<nome>] [--tempo-limite=<segundos>]")
+routes_file ||= "rotas.txt"
+limit = opcoes["--limit"]
 # O ability.rb decide pelo papel ATIVO (actual_role), nao pelo conjunto de
 # papeis do usuario: sem trocar, as telas do aluno voltam negadas mesmo para
 # quem tem ROLE_ALUNO. O nome e o que aparece no combo, ex.: --role=Aluno
-role = ARGV.find { |a| a.start_with?("--role=") }&.split("=", 2)&.last
-TEMPO_LIMITE = tempo_limite_pedido(ARGV, 120)
+role = opcoes["--role"]
+TEMPO_LIMITE = opcoes.fetch("--tempo-limite", 120)
 
-if !BASE.include?("staging") && !ARGV.include?("--force")
+if !BASE.include?("staging") && !opcoes.key?("--force")
   abort "A URL (#{BASE}) nao contem 'staging'. Se for intencional, use --force."
 end
 
@@ -70,7 +71,7 @@ routes = File.readlines(routes_file, chomp: true)
              .map(&:strip)
              .reject { |r| r.empty? || r.start_with?("#") }
              .uniq
-routes = routes.first(limit) if limit&.positive?
+routes = routes.first(limit) if limit
 
 # A pasta fica reservada antes do navegador; a que ja tem conteudo aborta aqui.
 saida = SaidaDaCaptura.new(out_dir, routes, "results.json", TEMPO_LIMITE)

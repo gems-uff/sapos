@@ -256,7 +256,8 @@ Rota que vale com problema, refeita ou completada:
 
 As condições são as da base: mesmo papel, mesmo navegador, mesma versão no ar.
 **Recapture o "antes" antes do deploy.** O comparador aborta quando papel, navegador
-ou versão diferem entre as pastas de um lado. Duas condições só você confere:
+ou versão diferem entre as pastas de um lado, e avisa quando o tempo limite difere
+entre os lados. Duas condições só você confere:
 
 - o `capture_binary.rb` não tem `--role` nem registra o papel: usa o que a última
   captura ou sonda deixou ativo na conta. Rode-o logo depois de um
@@ -271,21 +272,23 @@ lá o comparador aborta e diz quais são.
 
 A rota sai com `ERRO` e `Net::ReadTimeout` (binário) ou `TimeoutError` (tela)
 quando passa do limite por rota: 300 s no `capture_binary.rb`, 120 s no
-`capture_html.rb` (e metade disso para o AJAX da tela). O relatório completo e a exibição de um edital grande chegam
-lá. `--tempo-limite=<segundos>` troca o limite nos dois scripts, e o
-`captura.json` registra o usado, em `tempo_limite_s`.
+`capture_html.rb` (e metade disso para o AJAX da tela). O relatório completo e a
+exibição de um edital grande chegam lá. `--tempo-limite=<segundos>` troca o
+limite nos dois scripts, e o `captura.json` registra o usado, em
+`tempo_limite_s`.
 
 ```bash
 bundle exec ruby $S/capture_binary.rb $LADO/bin_r1 $LADO/binarios_r1.txt --tempo-limite=900
 ```
 
 - **Os dois lados usam o mesmo limite.** Com limites diferentes, a rota lenta sai
-  com erro num lado só e parece regressão. Recapturou com limite maior num lado,
-  recapture a rota no outro com o mesmo; o limite é a única condição em que a
-  recaptura pode diferir da base.
-- **Aumente quando uma rota estourar, ou quando o "antes" passar de metade do
-  limite** (`ms` no `results.json` ou no `results_binary.json`): o tempo da mesma
-  rota varia entre rodadas, e o "depois" pode estourar sem ter piorado.
+  com erro num lado só e parece regressão; o comparador dá `AVISO`, rota a rota.
+  Recapturou com limite maior num lado, recapture a rota no outro com o mesmo; o
+  limite é a única condição em que a recaptura pode diferir da base.
+- **Aumente quando uma rota estourar, ou quando o `ms` do "antes" passar da metade
+  do limite no binário ou de um quarto na tela**, cujo AJAX só tem metade do
+  limite: o tempo da mesma rota varia entre rodadas, e o "depois" pode estourar
+  sem ter piorado. O `ms` está no `results.json` e no `results_binary.json`.
 - **Recapturar responde se o conteúdo é igual, não se ficou mais lento.** Compare
   também o `ms` dos dois lados e, havendo diferença, repita a medida antes de
   atribuí-la à versão.

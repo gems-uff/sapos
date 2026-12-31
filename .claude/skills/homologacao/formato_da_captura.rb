@@ -38,14 +38,24 @@ def caiu_no_login?(rota, url_final)
   url_final.to_s.include?("/users/sign_in") && !["/users/sign_in", "/users/sign_out"].include?(rota)
 end
 
-# O valor de --tempo-limite=<segundos>, ou o padrao do script.
-def tempo_limite_pedido(argumentos, padrao)
-  valor = argumentos.grep(/\A--tempo-limite(=|\z)/).last
-  return padrao if valor.nil?
-
-  segundos = valor[/\A--tempo-limite=([1-9]\d*)\z/, 1]
-  abort "uso: --tempo-limite=<segundos>, inteiro (padrao #{padrao})" if segundos.nil?
-  segundos.to_i
+# Separa a linha de comando da captura, em qualquer ordem: [pasta, arquivo de
+# rotas, { "--role" => "Aluno", ... }]. `aceitas`: opcao => :inteiro, :texto ou
+# nil (sem valor). Aborta no que nao reconhece: opcao ignorada calada captura
+# outra coisa e parece ter funcionado.
+def ler_argumentos(argumentos, aceitas, uso)
+  opcoes, posicionais = argumentos.partition { |a| a.start_with?("-") }
+  valores = opcoes.to_h do |opcao|
+    nome, valor = opcao.split("=", 2)
+    vale = aceitas.key?(nome) && case aceitas[nome]
+                                 when :inteiro then valor.to_s.match?(/\A[1-9]\d*\z/)
+                                 when :texto then !valor.to_s.empty?
+                                 else valor.nil?
+                                 end
+    abort "opcao nao reconhecida ou sem valor valido: #{opcao}\n#{uso}" unless vale
+    [nome, aceitas[nome] == :inteiro ? valor.to_i : valor]
+  end
+  abort uso unless posicionais.size.between?(1, 2)
+  [*posicionais.first(2), *([nil] * (2 - posicionais.size)), valores]
 end
 
 class SaidaDaCaptura
@@ -210,6 +220,7 @@ class LadoDaComparacao
     lados = %w[antes depois].zip(args).map { |nome, arg| new(nome, arg, resultados, identidade) }
     lados.each(&:mostrar_recapturas)
     separar_nao_comparadas(*lados)
+    avisar_tempo_limite(*lados)
     lados
   end
 
@@ -233,6 +244,19 @@ class LadoDaComparacao
     rotas.each { |rota| [antes, depois].each { |lado| lado.rotas.delete(rota) } }
   end
 
+  # Limites diferentes fazem a rota lenta sair com erro num lado so, e isso parece
+  # regressao. Captura antiga nao registra o limite, e nao e avisada.
+  def self.avisar_tempo_limite(antes, depois)
+    diferentes = (antes.rotas.keys & depois.rotas.keys).filter_map do |rota|
+      limites = [antes, depois].map { |lado| lado.rotas[rota]["tempo_limite_s"] }
+      "#{rota} (antes #{limites[0]} s, depois #{limites[1]} s)" if limites.all? && limites.uniq.size > 1
+    end
+    return if diferentes.empty?
+
+    warn "AVISO: tempo limite diferente entre os lados em #{diferentes.size} rota(s): " \
+         "#{diferentes.first(5).join(", ")}#{", ..." if diferentes.size > 5}. Recapture com o mesmo --tempo-limite."
+  end
+
   private
     def ler(dir, rotulo, resultados, identidade)
       abort "#{nome}: a pasta #{dir.inspect} nao existe." unless Dir.exist?(dir)
@@ -241,7 +265,7 @@ class LadoDaComparacao
       # Sem o JSON de resultados: interrompida antes da primeira rota, ou outra coisa.
       abort "#{nome}: #{dir} nao tem #{resultados}; nao e uma captura." unless File.exist?(arquivo) || (captura && !captura["terminou"])
       entradas = File.exist?(arquivo) ? JSON.parse(File.read(arquivo)) : []
-      rotas = entradas.to_h { |r| [r["route"], r.merge("pasta" => dir)] }
+      rotas = entradas.to_h { |r| [r["route"], r.merge("pasta" => dir, "tempo_limite_s" => captura&.fetch("tempo_limite_s", nil))] }
       Pasta.new(dir, rotulo, captura, rotas, identidade.to_h { |nome_arq| [nome_arq, primeira_linha(dir, nome_arq)] })
     end
 

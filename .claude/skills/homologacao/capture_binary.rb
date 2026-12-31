@@ -38,11 +38,12 @@ BASE = env!("SAPOS_STAGING_URL").sub(%r{/\z}, "")
 USER = env!("SAPOS_STAGING_USER")
 PASS = env!("SAPOS_STAGING_PASS")
 
-out_dir = ARGV[0] or abort "uso: ruby capture_binary.rb <dir_saida> [arquivo_rotas] [--tempo-limite=<segundos>]"
-routes_file = ARGV[1] && !ARGV[1].start_with?("--") ? ARGV[1] : File.join(__dir__, "routes_binary.txt")
-TEMPO_LIMITE = tempo_limite_pedido(ARGV, 300)
+out_dir, routes_file, opcoes = ler_argumentos(ARGV, { "--tempo-limite" => :inteiro, "--force" => nil },
+  "uso: ruby capture_binary.rb <dir_saida> [arquivo_rotas] [--tempo-limite=<segundos>]")
+routes_file ||= File.join(__dir__, "routes_binary.txt")
+TEMPO_LIMITE = opcoes.fetch("--tempo-limite", 300)
 
-if !BASE.include?("staging") && !ARGV.include?("--force")
+if !BASE.include?("staging") && !opcoes.key?("--force")
   abort "A URL (#{BASE}) nao contem 'staging'. Se for intencional, use --force."
 end
 
