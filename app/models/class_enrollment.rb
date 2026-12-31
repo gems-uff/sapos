@@ -32,6 +32,10 @@ class ClassEnrollment < ApplicationRecord
   )
   SITUATIONS = [REGISTERED, APPROVED, DISAPPROVED]
 
+  # Nota digitada: inteiro e, depois da vírgula ou do ponto, uma casa decimal.
+  # Zeros a mais não mudam a nota (8,50 é 8,5).
+  TYPED_GRADE = /\A(?=.*\d)(\d*)(?:[,.](\d?)0*)?\z/
+
   validates :enrollment, presence: true
   validates :course_class, presence: true
   validates :course_class, uniqueness: { scope: :enrollment_id }
@@ -103,18 +107,32 @@ class ClassEnrollment < ApplicationRecord
     self.try(:course_class).try(:course).try(:course_type).blank? || self.course_class.course.course_type.has_score
   end
 
+  # A nota é guardada em décimos: 9,0 vira 90. O texto que não é uma nota com
+  # uma casa decimal não altera a nota: fica guardado para a validação recusar e
+  # para o formulário devolver o que foi digitado.
   def grade=(new_grade)
-    if new_grade.is_a?(String) && !new_grade.blank?
-      split = new_grade.split(/[,.]/)
-      # convert the float to grade integer
-      # ex: if new_grade is 9.0, it will be converted to 90
-      new_grade = split[0].to_i * 10 + split[1].to_i
+    @refused_grade = nil
+    if new_grade.is_a?(String) && new_grade.present?
+      typed = TYPED_GRADE.match(new_grade.strip)
+      return @refused_grade = new_grade if typed.nil?
+
+      new_grade = typed[1].to_i * 10 + typed[2].to_i
     end
     super(new_grade)
   end
 
+  def reload(*)
+    @refused_grade = nil
+    super
+  end
+
   def grade_to_view
     grade.nil? ? nil : (grade / 10.0)
+  end
+
+  # O campo de texto do Rails mostra este valor no lugar do grade_to_view.
+  def grade_to_view_before_type_cast
+    @refused_grade || grade_to_view
   end
 
   def disapproved_by_absence_to_view
@@ -138,7 +156,9 @@ class ClassEnrollment < ApplicationRecord
 
   private
     def grade_for_situation
-      if course_has_grade
+      if @refused_grade && course_has_grade
+        self.errors.add(:grade, :grade_not_typed_with_one_decimal)
+      elsif course_has_grade
         unless self.grade.blank?
           self.errors.add(:grade, :grade_gt_100) if self.grade > 100
           self.errors.add(:grade, :grade_lt_0) if self.grade < 0
@@ -167,7 +187,7 @@ class ClassEnrollment < ApplicationRecord
       else
         self.errors.add(
           :grade, :grade_filled_for_course_without_score
-        ) if self.grade.present?
+        ) if self.grade.present? || @refused_grade
       end
       self.errors.blank?
     end
@@ -194,6 +214,7 @@ class ClassEnrollment < ApplicationRecord
           ).to_s.tr(".", ",")
         ) if self.disapproved_by_absence &&
           course_has_grade &&
+          @refused_grade.nil? &&
           grade_of_disapproval.present? &&
           ((self.grade.blank?) || (self.grade > grade_of_disapproval))
       end

@@ -206,6 +206,62 @@ RSpec.describe ClassEnrollment, type: :model do
           class_enrollment.grade = "08.5"
           expect(class_enrollment.grade).to eq 85
         end
+        {
+          "0" => 0, "10" => 100, "10,0" => 100, "8.50" => 85, "8,500" => 85, "8.00" => 80, " 8,5 " => 85,
+          ",5" => 5, "8," => 80
+        }.each do |typed, grade|
+          it "converts #{typed.inspect} to #{grade}" do
+            class_enrollment.grade = typed
+            expect(class_enrollment.grade).to eq grade
+          end
+        end
+      end
+      context "parameter is a String that is not a grade with one decimal" do
+        before(:each) do
+          class_enrollment.situation = ClassEnrollment::DISAPPROVED
+          allow(class_enrollment).to receive(:course_has_grade).and_return(true)
+        end
+
+        [
+          "6.25", "1.50.1", "5,95", "8.05", "abc", "8x", "x8", ",", ".", "-0.5", "-1", "+5", "1e1", "8,5\n9", "1.234,5"
+        ].each do |typed|
+          it "refuses #{typed.inspect}, keeping the grade and what was typed" do
+            class_enrollment.grade = 30
+            class_enrollment.grade = typed
+            expect(class_enrollment.grade).to eq 30
+            expect(class_enrollment.grade_to_view_before_type_cast).to eq typed
+            expect(class_enrollment).to have_error(:grade_not_typed_with_one_decimal).on :grade
+          end
+        end
+        it "does not add the errors of a missing grade" do
+          class_enrollment.disapproved_by_absence = true
+          CustomVariable.create!(variable: "grade_of_disapproval_for_absence", value: "0.0")
+          class_enrollment.grade = "6.25"
+          class_enrollment.valid?
+          expect(class_enrollment.errors.details[:grade]).to eq [{ error: :grade_not_typed_with_one_decimal }]
+          expect(class_enrollment.errors.details[:disapproved_by_absence]).to be_empty
+        end
+        it "says that the course has no score when that is the case" do
+          allow(class_enrollment).to receive(:course_has_grade).and_return(false)
+          class_enrollment.grade = "abc"
+          class_enrollment.valid?
+          expect(class_enrollment.errors.details[:grade]).to eq [{ error: :grade_filled_for_course_without_score }]
+        end
+        ["2.5", "", nil, 25].each do |later|
+          it "forgets the refusal when the grade becomes #{later.inspect}" do
+            class_enrollment.grade = "6.25"
+            class_enrollment.grade = later
+            class_enrollment.valid?
+            expect(class_enrollment.errors.details[:grade]).not_to include(error: :grade_not_typed_with_one_decimal)
+            expect(class_enrollment.grade_to_view_before_type_cast).to eq(later.present? ? 2.5 : nil)
+          end
+        end
+        it "forgets the refusal on reload" do
+          saved = FactoryBot.create(:class_enrollment)
+          saved.grade = "6.25"
+          expect(saved.reload).to be_valid
+          expect(saved.grade_to_view_before_type_cast).to be_nil
+        end
       end
       context "parameter is a blank String" do
         it "clears the grade instead of posting a zero" do

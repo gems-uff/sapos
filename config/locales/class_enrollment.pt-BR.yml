@@ -52,6 +52,7 @@ pt-BR:
           grade_for_situation_registered: "deve estar em branco para situação 'Incompleto'"
           grade_gt_100: "deve ser menor ou igual a 10.0"
           grade_lt_0: "deve ser maior ou igual a 0.0"
+          grade_not_typed_with_one_decimal: "deve ser um número de 0 a 10 com no máximo uma casa decimal (por exemplo, 8,5)"
           changes_to_disallowed_fields: "houve modificação de campos não válidos"
           enrollment_is_held: "está trancada no período da turma"
 
