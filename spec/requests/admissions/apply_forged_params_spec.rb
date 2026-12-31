@@ -25,7 +25,7 @@ RSpec.describe "Admissions::ApplyController com parametros fora do formulario", 
   end
 
   # O candidato nao preenche formulario de fase: o que o envio traz deles nao
-  # chega ao registro, e o resto do envio vale.
+  # chega ao registro. O resto do envio vale, e o que so traz isso e recusado.
   describe "resultado de fase" do
     before(:each) do
       template = create_admission_template("Inscricao", {
@@ -114,6 +114,22 @@ RSpec.describe "Admissions::ApplyController com parametros fora do formulario", 
           } } }
         })
       }.not_to change { Admissions::AdmissionPhaseResult.count }
+
+      expect_only_main_form_saved
+    end
+
+    it "recusa o envio sem o formulario de inscricao, e nao manda mensagem" do
+      allow(Notifier).to receive(:send_emails)
+      entry = forged_entry(@shared, "Entrevista", "10")
+
+      put apply_path_for(@application), params: { record: { results_attributes: { "0" => entry } } }
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include I18n.t("errors.admissions.closed_form")
+      expect(field_of(@shared.filled_form, "Entrevista").value).to eq "6"
+      expect(Notifier).not_to have_received(:send_emails)
+
+      submit(entry)
 
       expect_only_main_form_saved
     end

@@ -80,6 +80,44 @@ RSpec.describe "O que volta do envio recusado na página do candidato", type: :r
     expect(digitado_no_aviso).to eq("Candidatura" => { "Dado" => "dado digitado" })
   end
 
+  # A página de uma fase aberta antes de o candidato deixar de ter formulário
+  # nela, ou um envio forjado: nada do que veio é da inscrição. O digitado volta
+  # sem dizer de que formulário ou campo é.
+  describe "o envio só com formulário de fase" do
+    before(:each) do
+      ficha = create_admission_template("Ficha", { "Conceito" => field::STRING })
+      @fase.update!(shared_form: ficha)
+      passar_de_fase
+      resultado = create_phase_result(@inscricao, @fase, Admissions::AdmissionPhaseResult::SHARED, fields: { "Conceito" => "da comissão" })
+      campo = resultado.filled_form.fields.first
+      @so_da_fase = { "results_attributes" => { "0" => { "id" => resultado.id, "filled_form_attributes" => {
+        "fields_attributes" => { "0" => { "id" => campo.id, "form_field_id" => campo.form_field_id, "value" => "texto digitado" } }
+      } } } }
+    end
+
+    def recusa_e_devolve(**motivo)
+      recusa(@so_da_fase, **motivo)
+      expect(sem_rotulo_no_aviso).to eq(["texto digitado"])
+      expect(aviso.text).not_to include("Conceito", "Etapa 1", "Compartilhad")
+    end
+
+    it "é recusado na fase que não o deixa editar a inscrição" do
+      recusa_e_devolve
+    end
+
+    it "é recusado também com o formulário de inscrição aberto" do
+      @fase.update!(candidate_can_edit: true)
+
+      recusa_e_devolve
+    end
+
+    it "devolve o digitado quando o prazo de edição acabou" do
+      @processo.update!(edit_date: Date.current - 1.day)
+
+      recusa_e_devolve(motivo: "closed_process")
+    end
+  end
+
   it "não mostra a área quando nada foi digitado" do
     record = aberta
     passar_de_fase
@@ -168,9 +206,9 @@ RSpec.describe "O que volta do envio recusado na página do candidato", type: :r
     expect(@inscricao.reload.pending_email).to be_nil
   end
 
-  # O formulário de fase é da comissão: o que o envio traz dele é descartado, e
-  # a resposta não diz se ele existe nem o que tem.
-  it "não devolve nem revela nada de formulário de fase citado no envio" do
+  # O formulário de fase é da comissão: o que o envio traz dele volta como veio,
+  # e a resposta não diz se ele existe nem o que tem.
+  it "devolve sem rótulo, e sem revelar nada, o formulário de fase citado no envio" do
     ficha = create_admission_template("Ficha", { "Conceito" => field::STRING })
     @fase.update!(shared_form: ficha)
     passar_de_fase
@@ -184,7 +222,8 @@ RSpec.describe "O que volta do envio recusado na página do candidato", type: :r
           "fields_attributes" => { "0" => { "id" => campo.id, "form_field_id" => campo.form_field_id, "value" => "palpite" } }
         } } }
       })
-      expect(response.body).not_to include("Conceito", "valor-1", "palpite")
+      expect(sem_rotulo_no_aviso).to eq(["palpite"])
+      expect(response.body).not_to include("Conceito", "valor-1")
       aviso.to_s
     end
     expect(areas.uniq.size).to eq(1)

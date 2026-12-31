@@ -191,9 +191,13 @@ class Admissions::ApplyController < Admissions::ProcessBaseController
     # A pagina aberta antes de a inscricao mudar de fase ainda manda o
     # formulario de inscricao, com as cartas, que deixou de estar aberto. O
     # envio e recusado, com o motivo e sem mensagem ao candidato, como na edicao
-    # interna.
+    # interna. O que nao traz nada da inscricao -- so formulario de fase, que o
+    # candidato nao preenche -- tambem: seguir adiante anunciaria a inscricao
+    # editada sem gravar nada.
     def check_closed_form
-      return if !@admission_application.closed_form_submitted?(admission_application_params, check_candidate_permission: true)
+      submitted = admission_application_params
+      return if submitted.present? &&
+        !@admission_application.closed_form_submitted?(submitted, check_candidate_permission: true)
 
       refuse_submission(I18n.t("errors.admissions.closed_form"))
     end
@@ -205,7 +209,7 @@ class Admissions::ApplyController < Admissions::ProcessBaseController
     def refuse_submission(reason)
       flash.now[:alert] = reason
       @refused_submission = Admissions::RefusedSubmission.new(
-        @admission_application, admission_application_params, refilled: false, shown: true, check_candidate_permission: true
+        @admission_application, refused_params, refilled: false, shown: true, check_candidate_permission: true
       )
       prepare_admission_application_fields
       render :show
@@ -265,13 +269,31 @@ class Admissions::ApplyController < Admissions::ProcessBaseController
     # O nome e o e-mail da inscricao a tela nao oferece: eles so mudam pelo
     # campo do formulario sincronizado com cada um.
     def admission_application_params
+      params.require(:record).permit(*admission_application_params_definition)
+    end
+
+    # O que volta para copiar no envio recusado: tambem o que veio em
+    # formulario de fase, que so se le, e sem dizer de que formulario ou campo e
+    # (RefusedSubmission).
+    def refused_params
       params.require(:record).permit(
+        *admission_application_params_definition,
+        results_attributes: [
+          :id, :mode, :admission_phase_id,
+          filled_form_attributes:
+            Admissions::FilledFormsController.filled_form_params_definition
+        ]
+      )
+    end
+
+    def admission_application_params_definition
+      [
         filled_form_attributes:
           Admissions::FilledFormsController.filled_form_params_definition,
         letter_requests_attributes: [
           :id, :email, :name, :telephone,
           :_destroy
         ]
-      )
+      ]
     end
 end
