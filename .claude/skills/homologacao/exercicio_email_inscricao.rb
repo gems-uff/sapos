@@ -32,6 +32,7 @@
 # link. A inscricao de teste fica na copia: apague-a ao fim (ver SKILL.md).
 
 require_relative "explore_common"
+require "time"
 
 abort "URL sem 'staging': #{BASE}" unless BASE.include?("staging")
 
@@ -69,7 +70,7 @@ def relato(driver, rotulo)
       desistencia: !!document.querySelector('.cancel-email-change')
     };
   JS
-  puts "#{rotulo}: #{mascarado(tela['caminho'])}"
+  puts "[#{Time.now.iso8601}] #{rotulo}: #{mascarado(tela['caminho'])}"
   tela["avisos"].each { |aviso| puts "  aviso: #{mascarado(aviso)[0, 260]}" }
   tela["barrados"].each { |campo| puts "  barrado pelo navegador: #{campo}" }
   puts "  captcha na tela: #{tela['captcha']} | botao de desistencia: #{tela['desistencia']}"

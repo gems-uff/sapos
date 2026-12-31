@@ -657,9 +657,25 @@ e não acha a inscrição pelo antigo.
   desligado e esquecido atravessa o deploy seguinte. O desfazer é o `git
   checkout` do arquivo, conferido pelo `git status` e pela tela — não "o
   próximo deploy conserta".
-- **Cliente de e-mail que agrupa por assunto esconde o segundo pedido.** O link
-  do segundo pedido de troca vira a segunda mensagem da conversa do primeiro:
-  leia a conversa inteira, não o resumo da busca, que mostra só a primeira.
+- **O e-mail demora de 20 s a mais de 1 min para aparecer na busca.** Espere 30 s
+  e repita a busca, até 5 min, antes de concluir que ele não saiu. Passado o
+  teto, confira nesta ordem: o aviso que o passo imprimiu (a tela diz quando o
+  sistema não está enviando), a trava (`conferir_redirect_email.rb destravada`) e
+  o log do servidor:
+
+  ```bash
+  na_instancia "grep -aE 'Notif|redirect_email' log/production.log | tail -20"
+  ```
+
+  `is empty. Stoping process` é a trava fechada; `not delivered` é falha na
+  entrega, com o motivo na linha; `Notifying:` é mensagem que a aplicação
+  entregou, e o atraso está no servidor de e-mail ou na caixa.
+- **Vale o código, ou o link, da última mensagem da conversa.** Cliente de e-mail
+  que agrupa por assunto junta na mesma conversa o código deste lado, o do outro
+  e o de rodadas anteriores, e o segundo pedido de troca com o primeiro; o resumo
+  da busca pode mostrar qualquer um. Abra a conversa inteira e compare a hora: a
+  mensagem certa é posterior à hora que o passo imprimiu, entre colchetes no
+  começo da linha (`tela do edital`, na pré-inscrição). Sem mensagem posterior, ela ainda não chegou.
 - **O código vem no resumo da mensagem e o link no corpo.** A sonda os mascara
   no que imprime; não os copie para relatório, issue ou PR.
 
