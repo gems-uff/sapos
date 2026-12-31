@@ -68,6 +68,10 @@ RSpec.describe "Admissions::ApplyController", type: :request do
     {
       "a loose text" => { record: "abc" },
       "a list" => { record: ["abc"] },
+      "without any field of the form" => { record: { x: "" } },
+      "a list in the place of the fields of the form" => { record: { filled_form_attributes: ["abc"] } },
+      "the fields of the form in a shape that the screen does not send" =>
+        { record: { filled_form_attributes: { enable_submission: { a: "1" } } } },
     }.each do |shape, params|
       it "keeps the candidate on the application with a message, when the record is #{shape}" do
         send_raw(params)
@@ -81,10 +85,6 @@ RSpec.describe "Admissions::ApplyController", type: :request do
     end
 
     {
-      "a list in the place of the fields of the form" => { record: { filled_form_attributes: ["abc"] } },
-      "the fields of the form in a shape that the screen does not send" =>
-        { record: { filled_form_attributes: { enable_submission: { a: "1" } } } },
-      "no field of the form" => { record: { x: "" } },
       "the submission of the form turned off" => { record: { filled_form_attributes: { enable_submission: "0" } } },
       "the fields of the form as one loose field, out of a list" =>
         { record: { filled_form_attributes: { fields_attributes: { value: "x" } } } },
@@ -101,7 +101,7 @@ RSpec.describe "Admissions::ApplyController", type: :request do
         send_raw(params)
 
         expect(response).to have_http_status(:ok)
-        expect(response.body).to include("Campo obrigatorio")
+        expect(response.body).to include("Campo obrigatorio #{I18n.t("activerecord.errors.models.admissions/filled_form_field.blank")}")
         expect(@application.reload.filled_form.is_filled).to be(false)
         expect(@application.filled_form_id).to eq(filled_form_id)
         expect(@application.submission_time).to be_nil

@@ -118,6 +118,19 @@ RSpec.describe "O que volta do envio recusado na página do candidato", type: :r
     end
   end
 
+  # Nenhum campo do que a página manda: antes dos parâmetros permitidos parece um
+  # formulário, e depois deles não resta nada a gravar.
+  { "formulário" => { "filled_form_attributes" => { "foo" => "1" } },
+    "conjunto de cartas" => { "letter_requests_attributes" => { "foo" => "1" } } }.each do |nome, record|
+    it "recusa o #{nome} sem campo conhecido, na fase que não deixa editar" do
+      passar_de_fase
+
+      recusa(record)
+
+      expect(aviso).to be_nil
+    end
+  end
+
   it "não mostra a área quando nada foi digitado" do
     record = aberta
     passar_de_fase

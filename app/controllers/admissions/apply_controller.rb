@@ -180,8 +180,10 @@ class Admissions::ApplyController < Admissions::ProcessBaseController
     # recebe a página crua de erro do Rails, sem entender o que houve nem o
     # que fazer.
     def check_submitted_record
-      return if submitted_record?
+      refuse_empty_submission if !submitted_record?
+    end
 
+    def refuse_empty_submission
       redirect_to admission_apply_path(
         admission_id: @admission_process.simple_id,
         id: @admission_application.token
@@ -191,15 +193,26 @@ class Admissions::ApplyController < Admissions::ProcessBaseController
     # A pagina aberta antes de a inscricao mudar de fase ainda manda o
     # formulario de inscricao, com as cartas, que deixou de estar aberto. O
     # envio e recusado, com o motivo e sem mensagem ao candidato, como na edicao
-    # interna. O que nao traz nada da inscricao -- so formulario de fase, que o
-    # candidato nao preenche -- tambem: seguir adiante anunciaria a inscricao
-    # editada sem gravar nada.
+    # interna. O que nao traz nada da inscricao tambem e recusado: seguir adiante
+    # anunciaria a inscricao editada sem gravar nada.
     def check_closed_form
       submitted = admission_application_params
-      return if submitted.present? &&
-        !@admission_application.closed_form_submitted?(submitted, check_candidate_permission: true)
+      closed = @admission_application.closed_form_submitted?(submitted, check_candidate_permission: true)
+      return if !closed && submitted.to_h.any? { |_, attributes| attributes.present? }
+      return refuse_submission(I18n.t("errors.admissions.closed_form")) if closed || brings_closed_form?
 
-      refuse_submission(I18n.t("errors.admissions.closed_form"))
+      refuse_empty_submission
+    end
+
+    # Se o envio cita formulario que o candidato nao preenche agora, mesmo sem
+    # campo que a pagina mandaria: o de fase, sempre, e o da inscricao, com as
+    # cartas, na fase que nao o deixa editar.
+    def brings_closed_form?
+      forms = [:results_attributes]
+      if !@admission_application.can_edit_main_form?(check_candidate_permission: true)
+        forms += [:filled_form_attributes, :letter_requests_attributes]
+      end
+      forms.any? { |form| params[:record][form].present? }
     end
 
     # Nada e gravado, e volta a pagina da inscricao, com o motivo e, junto dele,
