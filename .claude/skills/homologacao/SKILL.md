@@ -78,6 +78,8 @@ URL e erraria junto com ela. Instância de homologação com outro nome precisa
 de `staging` na URL e na conta.
 
 Carregue com `set -a; source ~/.sapos_staging_env; set +a` antes de cada script.
+Num zsh interativo, rode também `setopt interactive_comments`: sem isso o `#` dos
+exemplos vira argumento do comando.
 
 ## Ordem de execução
 
@@ -592,17 +594,17 @@ bundle exec ruby $S/conferir_redirect_email.rb          # tem de sair 1 (destrav
 
 # 2. os passos, lendo o código e o link na caixa de teste entre um e outro
 export EXPLORE_OUT=$DEPOIS/email
-E="bundle exec ruby $S/exercicio_email_inscricao.rb"
-$E pre       <edital> "ZZ-TESTE-HOMOLOG Candidata" zz-teste-homolog-a@example.com
-$E enviar    <edital> zz-teste-homolog-a@example.com <código>
-$E enviar    <edital> zz-teste-homolog-a@example.com <código> zz-teste-homolog-b@example.com
-$E desistir  <edital> zz-teste-homolog-a@example.com <código>
-$E confirmar <link do pedido desistido>
-$E enviar    <edital> zz-teste-homolog-a@example.com <código> zz-teste-homolog-b@example.com
-$E confirmar <link do pedido novo>          # e de novo: o link vale uma vez
-$E abrir     <edital> zz-teste-homolog-a@example.com <código antigo>
-$E abrir     <edital> zz-teste-homolog-b@example.com <código novo>
-$E recuperar <edital> zz-teste-homolog-b@example.com
+exercicio() { bundle exec ruby $S/exercicio_email_inscricao.rb "$@"; }
+exercicio pre       <edital> "ZZ-TESTE-HOMOLOG Candidata" zz-teste-homolog-a@example.com
+exercicio enviar    <edital> zz-teste-homolog-a@example.com <código>
+exercicio enviar    <edital> zz-teste-homolog-a@example.com <código> zz-teste-homolog-b@example.com
+exercicio desistir  <edital> zz-teste-homolog-a@example.com <código>
+exercicio confirmar "<link do pedido desistido>"
+exercicio enviar    <edital> zz-teste-homolog-a@example.com <código> zz-teste-homolog-b@example.com
+exercicio confirmar "<link do pedido novo>"          # e de novo: o link vale uma vez
+exercicio abrir     <edital> zz-teste-homolog-a@example.com <código antigo>
+exercicio abrir     <edital> zz-teste-homolog-b@example.com <código novo>
+exercicio recuperar <edital> zz-teste-homolog-b@example.com
 
 # 3. desfazer, nesta ordem, e conferir pela tela
 runner $S/trava_email.rb VAZIA
