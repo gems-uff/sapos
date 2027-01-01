@@ -109,7 +109,7 @@ RSpec.describe "AdmissionPhases features", type: :feature do
       visit url_path
       accept_confirm { find("#as_#{plural_name}-destroy-#{phase.id}-link").click }
 
-      expect(page).to have_css(".error-message", text: "Não é possível excluir a fase Entrevista: há 1 candidatura nela.")
+      expect(page).to have_css(".error-message", text: "A fase não pode ser removida porque tem 1 candidatura.")
       expect(page).to have_css("td.name-column", text: "Entrevista")
     end
   end

@@ -9,8 +9,8 @@ RSpec.describe Admissions::AdmissionPhase, type: :model do
   it { should be_able_to_be_destroyed }
   it { should have_many(:admission_phase_committees).dependent(:destroy) }
   it { should have_many(:admission_committees).through(:admission_phase_committees) }
-  it { should have_many(:admission_phase_results).dependent(:destroy) }
-  it { should have_many(:admission_phase_evaluations).dependent(:destroy) }
+  it { should have_many(:admission_phase_results).dependent(:restrict_with_exception) }
+  it { should have_many(:admission_phase_evaluations).dependent(:restrict_with_exception) }
   it { should have_many(:admission_process_phases).dependent(:destroy) }
   it { should have_many(:admission_applications).dependent(:restrict_with_exception) }
   it { should have_many(:admission_pendencies).dependent(:destroy) }

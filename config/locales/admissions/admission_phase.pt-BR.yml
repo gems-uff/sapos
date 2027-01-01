@@ -22,12 +22,17 @@ pt-BR:
     errors:
       models:
         admissions/admission_phase:
-          phase_with_applications:
-            one: "Não é possível excluir a fase %{phase}: há %{count} candidatura nela."
-            other: "Não é possível excluir a fase %{phase}: há %{count} candidaturas nela."
-          phase_with_evaluations:
-            one: "Não é possível excluir a fase %{phase}: %{count} candidatura que já passou por ela tem parecer ou resultado preenchido nela, que seria apagado."
-            other: "Não é possível excluir a fase %{phase}: %{count} candidaturas que já passaram por ela têm parecer ou resultado preenchido nela, que seria apagado."
+          phase_in_use: "A fase não pode ser removida porque tem %{records}."
+          kept_records:
+            admission_applications:
+              one: "%{count} candidatura"
+              other: "%{count} candidaturas"
+            admission_phase_evaluations:
+              one: "%{count} avaliação"
+              other: "%{count} avaliações"
+            admission_phase_results:
+              one: "%{count} resultado"
+              other: "%{count} resultados"
 
     models:
       admissions/admission_phase:

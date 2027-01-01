@@ -6,7 +6,9 @@
 require "rails_helper"
 
 # Excluir a fase no cadastro de Fases levava junto as candidaturas que estavam
-# nela e os pareceres e resultados dados nela.
+# nela e as avaliações e os resultados dela. Aqui a avaliação e o resultado em
+# branco também barram; tirar a fase do edital só conta os preenchidos
+# (admission_process_phase_removal_spec.rb).
 RSpec.describe "Excluir uma fase no cadastro de Fases", type: :request do
   before(:each) do
     sign_in create_confirmed_user([FactoryBot.create(:role_coordenacao)], "coord.fase@ic.uff.br", "Coord")
@@ -65,57 +67,47 @@ RSpec.describe "Excluir uma fase no cadastro de Fases", type: :request do
     expect(phase_exists?).to be(true)
   end
 
-  it "com candidatura nela, diz a fase e quantas são, contando a já decidida, e não apaga nada" do
-    exam = FactoryBot.create(:admission_phase, name: "Prova")
-    apply(@phase, status: Admissions::AdmissionApplication::REPROVED)
-    application = apply(@phase, process: FactoryBot.create(:admission_process, name: "Outro"))
-    [@phase, exam].each { |phase| FactoryBot.create(:admission_phase_committee, admission_phase: phase) }
-    FactoryBot.create(:admission_pendency, admission_phase: @phase, admission_application: application)
-    fill(:admission_phase_evaluation, application)
-    fill(:admission_phase_result, application, is_filled: false)
+  it "com tudo o que barra e o que não barra, conta os registros que barram e não apaga nada" do
+    other = FactoryBot.create(:admission_process, name: "Outro")
+    applications = [apply(@phase, status: Admissions::AdmissionApplication::REPROVED), apply(@phase, process: other)]
+    past = apply(nil)
+    [*applications, past].each { |application| fill(:admission_phase_evaluation, application) }
+    fill(:admission_phase_result, past, is_filled: false)
+    FactoryBot.create(:admission_phase_committee, admission_phase: @phase)
+    FactoryBot.create(:admission_pendency, admission_phase: @phase, admission_application: past)
     FactoryBot.create(:admission_process_ranking, admission_process: @process.reload, admission_phase: @phase)
 
-    expect_refusal("Não é possível excluir a fase Entrevista: há 2 candidaturas nela.")
-    expect(response.body).not_to include("passou por ela", "passaram por ela")
+    expect_refusal("A fase não pode ser removida porque tem 2 candidaturas, 3 avaliações e 1 resultado.")
   end
 
-  { "parecer" => :admission_phase_evaluation, "resultado" => :admission_phase_result }.each do |name, factory|
-    it "só com #{name} preenchido, de candidatura que já passou por ela, recusa" do
-      fill(factory, apply(FactoryBot.create(:admission_phase, name: "Prova")))
+  it "com candidaturas nela, lista só as candidaturas" do
+    2.times { apply(@phase) }
 
-      expect_refusal("Não é possível excluir a fase Entrevista: 1 candidatura que já passou por ela tem parecer")
-      expect(response.body).not_to include("candidatura nela")
+    expect_refusal("A fase não pode ser removida porque tem 2 candidaturas.")
+  end
+
+  it "com uma candidatura e três avaliações dela, conta cada avaliação" do
+    application = apply(@phase)
+    3.times { fill(:admission_phase_evaluation, application) }
+
+    expect_refusal("A fase não pode ser removida porque tem 1 candidatura e 3 avaliações.")
+  end
+
+  { "avaliação" => :admission_phase_evaluation, "resultado" => :admission_phase_result }.each do |name, factory|
+    { "enviado" => true, "em branco" => false }.each do |state, is_filled|
+      it "só com #{name} de formulário #{state}, de candidatura que já passou por ela, recusa" do
+        fill(factory, apply(FactoryBot.create(:admission_phase, name: "Prova")), is_filled: is_filled)
+
+        expect_refusal("A fase não pode ser removida porque tem 1 #{name}.")
+      end
     end
   end
 
-  it "recusa também a fase que já não está em edital nenhum" do
+  it "com dois resultados, recusa no plural, mesmo fora de qualquer edital" do
     @link.destroy!
-    fill(:admission_phase_result, apply(nil))
+    2.times { fill(:admission_phase_result, apply(nil)) }
 
-    expect_refusal("1 candidatura que já passou por ela tem parecer")
-  end
-
-  it "conta cada candidatura uma vez, separando a que está na fase da que passou por ela" do
-    fill(:admission_phase_result, apply(@phase))
-    exam = FactoryBot.create(:admission_phase, name: "Prova")
-    2.times do
-      application = apply(exam)
-      fill(:admission_phase_evaluation, application)
-      fill(:admission_phase_result, application)
-    end
-
-    expect_refusal("há 1 candidatura nela", "2 candidaturas que já passaram por ela têm parecer")
-  end
-
-  it "com parecer e resultado não preenchidos, exclui, e a candidatura fica" do
-    application = apply(FactoryBot.create(:admission_phase, name: "Prova"))
-    fill(:admission_phase_evaluation, application, is_filled: false)
-    fill(:admission_phase_result, application, is_filled: false)
-    destroy_phase
-
-    expect(phase_exists?).to be(false)
-    expect(Admissions::AdmissionApplication.exists?(application.id)).to be(true)
-    expect(application.evaluations.reload + application.results.reload).to be_empty
+    expect_refusal("A fase não pode ser removida porque tem 2 resultados.")
   end
 
   it "ligada a edital sem candidatura nela, exclui, e a ligação sai junto" do
@@ -128,6 +120,17 @@ RSpec.describe "Excluir uma fase no cadastro de Fases", type: :request do
     expect(phase_exists?).to be(false)
     expect(Admissions::AdmissionProcessPhase.pluck(:id)).to eq([exam_link.id])
     expect(application.reload.admission_phase).to eq(exam)
+  end
+
+  it "sem uso, com comitê, pendência e ranking do edital, exclui, e o ranking fica sem fase" do
+    FactoryBot.create(:admission_phase_committee, admission_phase: @phase)
+    FactoryBot.create(:admission_pendency, admission_phase: @phase, admission_application: apply(nil))
+    ranking = FactoryBot.create(:admission_process_ranking, admission_process: @process.reload, admission_phase: @phase)
+    destroy_phase
+
+    expect(phase_exists?).to be(false)
+    expect([Admissions::AdmissionPhaseCommittee, Admissions::AdmissionPendency].map(&:count)).to eq([0, 0])
+    expect(ranking.reload.admission_phase_id).to be_nil
   end
 
   it "exclui a cópia da fase em uso" do
